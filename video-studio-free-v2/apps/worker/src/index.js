@@ -89,30 +89,33 @@ async function handleScript(request, env, cors) {
       ? `USER SCRIPT (keep exact wording, map to beats + Scene JSON):\n${String(body.input).trim()}`
       : `VIDEO IDEA:\n${String(body.input).trim()}\n\nREQUIRED STRUCTURE: Output AT LEAST ${Math.max(4, Math.round(opts.durationSec / 4.5))} distinct sequential scenes in BOTH script_lines AND scene_json.scenes covering the full ${opts.durationSec}s duration (never return just 1 scene!). Keep scene headlines & narration in natural Arabic and avoid raw English director notes.\n\nMusic Mood/BPM preference: ${body.music_mood || "auto"} / ${body.bpm || "auto"}`;
 
-  const generated = await generateWithRouter(env, systemPrompt, userPrompt);
-  const rawResult = generated.result && typeof generated.result === "object" ? { ...generated.result } : {};
+  const minScenes = opts.durationSec >= 15 ? Math.max(4, Math.floor(opts.durationSec / 6)) : 1;
   const fallbackMeta = {
-    platform: opts.platform,
-    style: opts.style,
-    custom_style: opts.customStyle,
-    aspect_ratio: opts.aspectRatio,
-    fps: opts.fps,
-    duration_sec: opts.durationSec,
-    dialect: opts.dialect,
-    archetype: opts.archetype,
-    brand_preset: opts.brandPreset,
+    platform: opts.platform, style: opts.style, custom_style: opts.customStyle,
+    aspect_ratio: opts.aspectRatio, fps: opts.fps, duration_sec: opts.durationSec,
+    dialect: opts.dialect, archetype: opts.archetype, brand_preset: opts.brandPreset,
     no_prices_rule: opts.madarNoPrices,
   };
-  if (Array.isArray(rawResult.script_lines) && rawResult.script_lines.length > 0) {
-    rawResult.script_lines = normalizeLinesTiming(rawResult.script_lines, Math.max(3, Math.round(opts.durationSec / rawResult.script_lines.length)));
+  let bestGenerated = null; let bestResult = null;
+  for (const [attempt, maxTokens] of [[0, 4096], [1, 6144], [2, 8192]]) {
+    const attemptPrompt = attempt === 0
+      ? userPrompt
+      : `${userPrompt}\n\nCRITICAL RETRY #${attempt}: Previous output had too few scenes (${bestResult?.scene_json?.scenes?.length || 0}/${minScenes}). Return a SINGLE valid JSON object with AT LEAST ${minScenes} complete scenes in "scenes" covering the full ${opts.durationSec}s (start_sec, end_sec, headline, narration).`;
+    const gen = await generateWithRouter(env, systemPrompt, attemptPrompt, { maxTokens });
+    const raw = gen.result && typeof gen.result === "object" ? { ...gen.result } : {};
+    const normalized = normalizeSceneJson(raw, fallbackMeta);
+    raw.scene_json = normalized;
+    raw.script_lines = normalizeLinesTiming(
+      Array.isArray(raw.script_lines) && raw.script_lines.length >= normalized.scenes.length ? raw.script_lines : normalized.scenes,
+      Math.max(3, Math.round(opts.durationSec / Math.max(1, normalized.scenes.length)))
+    );
+    if (!bestResult || normalized.scenes.length > bestResult.scene_json.scenes.length) { bestGenerated = gen; bestResult = raw; }
+    if (normalized.scenes.length >= minScenes) break;
   }
-  if (Array.isArray(rawResult.beats) && rawResult.beats.length > 0) {
-    rawResult.beats = normalizeLinesTiming(rawResult.beats, 4);
+  if ((bestResult?.scene_json?.scenes?.length || 0) === 0) {
+    return jsonResponse({ ok: false, error: "الذكاء الاصطناعي رجّع 0 مشاهد بعد 3 محاولات. جرّب إعادة المحاولة أو اختصر الفكرة.", scenes_count: 0, min_required: minScenes }, 502, cors);
   }
-  rawResult.scene_json = normalizeSceneJson(rawResult.scene_json || rawResult, fallbackMeta);
-  if (!Array.isArray(rawResult.script_lines) || rawResult.script_lines.length === 0) {
-    rawResult.script_lines = normalizeLinesTiming(rawResult.scene_json.scenes, 4);
-  }
+  const generated = bestGenerated; const rawResult = bestResult;
   return jsonResponse(
     {
       ok: true,

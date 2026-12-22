@@ -568,7 +568,10 @@ async function generateScript() {
     if (!res.ok || !json.ok) throw new Error(json.error || `HTTP ${res.status}`);
 
     const data = json.data || {};
-    const scene_json = normalizeSceneLocal(data.scene_json || data, input.slice(0, 48));
+    const scene_json = normalizeSceneLocal(data, input.slice(0, 48));
+    if (!scene_json.scenes || scene_json.scenes.length === 0) {
+      throw new Error("الخادم رجّع 0 مشاهد — اضغط توليد السكريبت مرة تانية");
+    }
     const proj = {
       id: `proj_${Date.now()}`,
       title: scene_json.meta.title,
