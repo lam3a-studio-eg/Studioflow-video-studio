@@ -1,5 +1,5 @@
 /**
- * StudioFlow AI — Video Studio v4.0 (Mobile-First RTL Arabic)
+ * StudioFlow AI — Video Studio v5.0 (Mobile-First RTL Arabic)
  * - Custom styled dropdown menus (no plain native <select>)
  * - Visual style picker card grid (15 styles + custom)
  * - Live Render Tracker with honest progress percentage & Arabic steps
@@ -24,7 +24,57 @@ const STYLES_CATALOG = [
   { id: "stickman", icon: "🧍", name: "ستيك مان", badge: "خفيف", desc: "شخصيات خطية سريعة وممتعة" },
   { id: "shotcraft", icon: "🎥", name: "شوت كرافت", badge: "إعلاني", desc: "لقطات منتجات سريعة واحترافية" },
   { id: "custom", icon: "✨", name: "ستايل مخصص", badge: "حر", desc: "اكتب وصفك الخاص للستايل" },
+  { id: "isometric-3d", icon: "🧊", name: "أيزومتريك 3D / طبقات مجسمة", badge: "3D جديد", desc: "طبقات مجسمة ثلاثية الأبعاد بعمق واضح" },
+  { id: "parallax-depth-3d", icon: "🌀", name: "عمق 3D / بارالاكس", badge: "3D جديد", desc: "حركة كاميرا وعمق متعدد الطبقات" },
+  { id: "glassmorphism-ui", icon: "🪟", name: "واجهة زجاجية / Glassmorphism", badge: "عصري", desc: "بطاقات زجاجية شفافة وإضاءة ناعمة" },
+  { id: "stickman-2d", icon: "✏️", name: "ستيكمان 2D / شرح مبسط", badge: "تعليمي", desc: "شرح سريع بشخصيات خطية معبرة" },
+  { id: "ascii-terminal", icon: "💻", name: "تيرمينال / ASCII ريترو", badge: "تقني", desc: "أسلوب كود وشاشة طرفية ريترو" },
+  { id: "podcast-studio", icon: "🎧", name: "بودكاست استوديو / حوار متعدد", badge: "حوار", multiSpeaker: true, desc: "شخصيات متعددة مع إضاءة وموجة للمتحدث" },
+  { id: "debate-clash", icon: "⚔️", name: "مناظرة / جدال", badge: "حوار", multiSpeaker: true, desc: "شاشة منقسمة ومقياس حجج ديناميكي" },
+  { id: "comedy-duo", icon: "🎭", name: "ثنائي كوميدي / خناقة طريفة", badge: "حوار", multiSpeaker: true, desc: "شخصيتان 2D بحركة فم وتفاعلات طريفة" },
+  { id: "apple-keynote", icon: "⬛", name: "كي نوت سينمائي / إطلاق مبسط", badge: "سينمائي", desc: "مسرح مظلم مينيمال وعرض فخم" },
 ];
+
+const VISUAL_TYPES_AR = [
+  { id: "comparison_clocks", label: "مقارنة بساعتين" },
+  { id: "split_compare", label: "مقارنة منقسمة" },
+  { id: "big_stat_counter", label: "رقم كبير متحرك" },
+  { id: "animated_bar_chart", label: "رسم بياني بالأعمدة" },
+  { id: "timeline_steps", label: "خط زمني" },
+  { id: "iso_stack_diagram", label: "رسم أيزومتريك ثلاثي" },
+  { id: "quote_spotlight", label: "اقتباس مميز" },
+  { id: "flow_connectors", label: "مخطط خطوات" },
+  { id: "dialogue_bubbles", label: "حوار وفقاعات" },
+  { id: "wave_visualizer", label: "موجة صوتية" },
+  { id: "map_route", label: "مسار وخريطة" },
+  { id: "keynote_card", label: "بطاقة عرض رئيسية" },
+  { id: "whiteboard_draw", label: "رسم سبورة" },
+  { id: "comic_beat", label: "مشهد كوميدي" },
+  { id: "podcast_stage", label: "استوديو بودكاست" },
+  { id: "debate_split", label: "مناظرة منقسمة (VS)" },
+  { id: "comedy_duo_stage", label: "شخصيتان كوميدي" },
+  { id: "chat_thread", label: "محادثة شات تفاعلية" },
+];
+
+const CAST_PRESETS_UI = {
+  host_guest: [
+    { id: "host", name_ar: "المذيع", role: "host", dialect: "eg", voice_archetype: "teach", tone: "curious", avatar_color: "#06D6A0", side: "right" },
+    { id: "guest", name_ar: "الضيف الخبير", role: "guest", dialect: "eg", voice_archetype: "story", tone: "confident", avatar_color: "#38BDF8", side: "left" },
+  ],
+  debate_two: [
+    { id: "side_a", name_ar: "الطرف الأول", role: "pro", dialect: "eg", voice_archetype: "news", tone: "assertive", avatar_color: "#FF4D4D", side: "right" },
+    { id: "side_b", name_ar: "الطرف الثاني", role: "con", dialect: "eg", voice_archetype: "doc", tone: "skeptical", avatar_color: "#38BDF8", side: "left" },
+  ],
+  comedy_friends: [
+    { id: "friend_a", name_ar: "أحمد", role: "host", dialect: "eg", voice_archetype: "comedy", tone: "excited", avatar_color: "#FFD166", side: "right" },
+    { id: "friend_b", name_ar: "كريم", role: "guest", dialect: "eg", voice_archetype: "story", tone: "sarcastic", avatar_color: "#EF476F", side: "left" },
+  ],
+  panel_three: [
+    { id: "host", name_ar: "المدير", role: "host", dialect: "eg", voice_archetype: "teach", tone: "calm", avatar_color: "#06D6A0", side: "right" },
+    { id: "expert_a", name_ar: "سارة", role: "guest", dialect: "eg", voice_archetype: "doc", tone: "analytical", avatar_color: "#38BDF8", side: "center" },
+    { id: "expert_b", name_ar: "طارق", role: "guest", dialect: "eg", voice_archetype: "comedy", tone: "playful", avatar_color: "#FFD166", side: "left" },
+  ],
+};
 
 const DROPDOWN_CONFIGS = {
   platform: {
@@ -52,6 +102,7 @@ const DROPDOWN_CONFIGS = {
       { value: "9:16", icon: "▯", title: "9:16 عمودي (Reels/Shorts)", desc: "1080×1920 — مناسب للهاتف" },
       { value: "16:9", icon: "▭", title: "16:9 أفقي (YouTube)", desc: "1920×1080 — عرضي" },
       { value: "1:1", icon: "◻", title: "1:1 مربع", desc: "1080×1080 — فيد السوشيال" },
+      { value: "4:5", icon: "▯", title: "4:5 بورتريه (LinkedIn)", desc: "1080×1350 — ممتاز للفيد" },
     ],
   },
   duration: {
@@ -62,6 +113,9 @@ const DROPDOWN_CONFIGS = {
       { value: "45", icon: "🎬", title: "45 ثانية", desc: "شرح متوسط متوازن" },
       { value: "60", icon: "📽", title: "60 ثانية", desc: "تفصيل كامل للقصة" },
       { value: "90", icon: "🎞", title: "90 ثانية", desc: "وثائقي قصير معمّق" },
+      { value: "600", icon: "🎬", title: "10 دقائق (وثائقي)", desc: "5 فصول مترابطة — يُنصح بـ 16:9" },
+      { value: "900", icon: "📽", title: "15 دقيقة (وثائقي)", desc: "8 فصول مترابطة — يُنصح بـ 16:9" },
+      { value: "1200", icon: "🎥", title: "20 دقيقة (وثائقي)", desc: "10 فصول مترابطة — يُنصح بـ 16:9" },
     ],
   },
   archetype: {
@@ -115,7 +169,12 @@ const state = {
   archetype: "teach",
   brand: "none", // strictly OFF by default
   fps: "30",
-  mood: "ambient_clean",
+  mood: "documentary_drone",
+  rhythm: "balanced",
+  autoMixStyles: false,
+  secondaryStyles: [],
+  castPreset: "host_guest",
+  cast: CAST_PRESETS_UI.host_guest.map((c) => ({ ...c })),
   workerUrl: (localStorage.getItem(STORAGE_KEYS.workerUrl) || window.STUDIO_CONFIG?.WORKER_BASE_URL || "").replace(/\/$/, ""),
   project: null, // { title, hooks, scene_json, created_at, job_id?, download_mp4_url?, download_url? }
   activeJobId: null,
@@ -153,11 +212,17 @@ function formatSec(sec) {
 }
 
 function normalizeSceneLocal(raw, fallbackTitle = "مشروع جديد") {
-  let obj = raw && typeof raw === "object" ? { ...raw } : {};
-  const outerC = [obj.script_lines, obj.beats, obj.script, obj.scenes].filter((a) => Array.isArray(a) && a.length > 0);
-  if (obj.scene_json && typeof obj.scene_json === "object") obj = obj.scene_json;
-  const innerC = [obj.scenes, obj.script_lines, obj.beats, obj.script].filter((a) => Array.isArray(a) && a.length > 0);
-  const list = [...innerC, ...outerC].sort((a, b) => b.length - a.length)[0] || [];
+  const root = raw && typeof raw === "object" ? raw : {};
+  const obj = root.scene_json && typeof root.scene_json === "object" ? root.scene_json : root;
+  const keys = ["scenes", "script_lines", "beats", "script", "segments", "shots", "slides", "frames", "timeline"];
+  const candidates = [];
+  for (const src of [root, obj, root.data].filter((x) => x && typeof x === "object")) {
+    for (const k of keys) {
+      if (Array.isArray(src[k]) && src[k].length > 0) candidates.push(src[k]);
+    }
+  }
+  candidates.sort((a, b) => b.length - a.length);
+  const list = candidates[0] || [];
   let cursor = 0;
   const scenes = list.map((s, idx) => {
     const startRaw = Number(s?.start_sec ?? s?.start);
@@ -202,6 +267,11 @@ function normalizeSceneLocal(raw, fallbackTitle = "مشروع جديد") {
     },
     audio: {
       music_mood: state.mood,
+        rhythm: state.rhythm,
+        auto_mix_styles: state.autoMixStyles,
+        multi_speaker: Boolean((STYLES_CATALOG.find((s) => s.id === state.style) || {}).multiSpeaker),
+        cast_preset: state.castPreset,
+        cast: state.cast,
       bpm: 100,
       sfx_enabled: true,
     },
@@ -260,6 +330,11 @@ function renderCustomDropdown(key) {
       if (key === "brand") {
         $("customBrandWrap").classList.toggle("hidden", state.brand !== "custom");
       }
+      if (key === "duration" && Number(state.duration) >= 600 && state.aspect !== "16:9") {
+        state.aspect = "16:9";
+        renderCustomDropdown("aspect");
+        showToast("تم ضبط المقاس على 16:9 تلقائياً للوثائقي الطويل");
+      }
     });
   });
 }
@@ -269,7 +344,43 @@ document.addEventListener("click", () => {
 });
 
 // ---------------- Style Picker Grid ----------------
+function renderCastPanel() {
+  const panel = $("castConfigPanel");
+  const rows = $("castRows");
+  if (!panel || !rows) return;
+  const stObj = STYLES_CATALOG.find((s) => s.id === state.style);
+  const isMulti = Boolean(stObj && stObj.multiSpeaker);
+  panel.classList.toggle("hidden", !isMulti);
+  if (!isMulti) return;
+  rows.innerHTML = (state.cast || []).map((c, idx) => `
+    <div class="cast-row">
+      <input type="text" value="${c.name_ar || ""}" data-cidx="${idx}" data-cf="name_ar" placeholder="الاسم" />
+      <select data-cidx="${idx}" data-cf="dialect">
+        <option value="eg" ${c.dialect === "eg" ? "selected" : ""}>مصري</option>
+        <option value="ms" ${c.dialect === "ms" ? "selected" : ""}>فصحى</option>
+        <option value="sa" ${c.dialect === "sa" ? "selected" : ""}>سعودي</option>
+        <option value="sh" ${c.dialect === "sh" ? "selected" : ""}>شامي</option>
+      </select>
+      <select data-cidx="${idx}" data-cf="voice_archetype">
+        <option value="teach" ${c.voice_archetype === "teach" ? "selected" : ""}>تعليم</option>
+        <option value="story" ${c.voice_archetype === "story" ? "selected" : ""}>سردي</option>
+        <option value="comedy" ${c.voice_archetype === "comedy" ? "selected" : ""}>كوميدي</option>
+        <option value="news" ${c.voice_archetype === "news" ? "selected" : ""}>إخباري</option>
+        <option value="doc" ${c.voice_archetype === "doc" ? "selected" : ""}>وثائقي</option>
+      </select>
+    </div>`).join("");
+  rows.querySelectorAll("input,select").forEach((el) => {
+    el.addEventListener("change", () => {
+      const i = Number(el.dataset.cidx);
+      const f = el.dataset.cf;
+      if (state.cast[i]) state.cast[i][f] = el.value;
+    });
+  });
+}
+
 function renderStyleGrid() {
+  const pill = $("styleCountPill");
+  if (pill) pill.textContent = `${STYLES_CATALOG.length} ستايل`;
   const grid = $("styleGrid");
   grid.innerHTML = STYLES_CATALOG.map((s) => `
     <button type="button" class="style-card ${state.style === s.id ? "active" : ""}" data-style="${s.id}">
@@ -285,6 +396,27 @@ function renderStyleGrid() {
     btn.addEventListener("click", () => {
       state.style = btn.dataset.style;
       renderStyleGrid();
+  renderCastPanel();
+  document.querySelectorAll(".rhythm-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.rhythm = btn.dataset.rhythm || "balanced";
+      document.querySelectorAll(".rhythm-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    });
+  });
+  const amToggle = $("autoMixToggle");
+  if (amToggle) amToggle.addEventListener("change", () => { state.autoMixStyles = Boolean(amToggle.checked); });
+  document.querySelectorAll(".cast-preset-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const pk = btn.dataset.preset;
+      if (CAST_PRESETS_UI[pk]) {
+        state.castPreset = pk;
+        state.cast = CAST_PRESETS_UI[pk].map((c) => ({ ...c }));
+        document.querySelectorAll(".cast-preset-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        renderCastPanel();
+      }
+    });
+  });
+      renderCastPanel();
       $("customStyleWrap").classList.toggle("hidden", state.style !== "custom");
     });
   });
@@ -423,7 +555,7 @@ function renderScenesTab() {
       </div>
       <div class="scene-grid">
         <div class="field-group">
-          <label class="field-label">نوع الرسم (clocks / light / formula / bars / comic)</label>
+          <label class="field-label">تخطيط المشهد</label>
           <input class="studio-input" dir="ltr" data-f="visual_type" value="${escapeHtml(s.visual_type || "")}" />
         </div>
         <div class="field-group">
@@ -545,6 +677,61 @@ async function generateScript() {
   btn.innerHTML = "<span>جارٍ توليد السكريبت...</span>";
 
   try {
+    const durNum = Number(state.duration) || 30;
+    if (durNum >= 600 && state.mode === "idea") {
+      btn.innerHTML = "<span>جارٍ بناء خطة فصول الوثائقي...</span>";
+      const outRes = await fetch(`${state.workerUrl}/api/script-outline`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ input, duration_sec: durNum, dialect: state.dialect, style: state.style }),
+      });
+      const outJson = await outRes.json();
+      if (!outRes.ok || !outJson.ok) throw new Error(outJson.error || `HTTP ${outRes.status}`);
+      const chapters = outJson.chapters || [];
+      const merged = [];
+      const coveredPoints = [];
+      const openLoops = [];
+      let cursor = 0;
+      for (let i = 0; i < chapters.length; i++) {
+        const ch = chapters[i];
+        btn.innerHTML = `<span>جارٍ توليد الفصل ${i + 1} من ${chapters.length}...</span>`;
+        showToast(`توليد الفصل ${i + 1}/${chapters.length}: ${ch.title}`);
+        const chRes = await fetch(`${state.workerUrl}/api/script-chapter`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            topic: outJson.title || input,
+            chapter: ch,
+            covered_points: coveredPoints,
+            open_loops: openLoops,
+            dialect: state.dialect,
+            style: state.style,
+          }),
+        });
+        const chJson = await chRes.json();
+        if (!chRes.ok || !chJson.ok) throw new Error(chJson.error || `فشل الفصل ${i + 1}`);
+        if (Array.isArray(chJson.covered_points)) coveredPoints.push(...chJson.covered_points);
+        if (chJson.open_loop_out) openLoops.push(chJson.open_loop_out);
+        if (ch.title) coveredPoints.push(ch.title);
+        (chJson.scenes || []).forEach((s, si) => {
+          const segDur = Math.max(2, (Number(s.end_sec) || 6) - (Number(s.start_sec) || 0));
+          merged.push({ ...s, id: `ch${i + 1}_s${si + 1}`, chapter_index: i + 1, chapter_title: ch.title, start_sec: Number(cursor.toFixed(2)), end_sec: Number((cursor + segDur).toFixed(2)) });
+          cursor += segDur;
+        });
+      }
+      const docScene = normalizeSceneLocal({
+        meta: { title: outJson.title || input.slice(0, 48), style: state.style, aspect_ratio: state.aspect, duration_sec: Math.ceil(cursor), dialect: state.dialect, archetype: state.archetype, mode: "documentary_longform" },
+        scenes: merged,
+      }, input.slice(0, 48));
+      const docProj = { id: `doc_${Date.now()}`, title: docScene.meta.title, style: docScene.meta.style, status: "draft", created_at: Date.now(), hooks: [], scene_json: docScene, chat_history: [] };
+      state.project = docProj;
+      upsertHistory(docProj);
+      renderScenesTab();
+      switchTab("script");
+      showToast(`اكتمل الوثائقي: ${chapters.length} فصول / ${merged.length} مشاهد!`);
+      return;
+    }
+
     const res = await fetch(`${state.workerUrl}/api/script`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -560,6 +747,11 @@ async function generateScript() {
         aspect_ratio: state.aspect,
         fps: Number(state.fps) || 30,
         music_mood: state.mood,
+        rhythm: state.rhythm,
+        auto_mix_styles: state.autoMixStyles,
+        multi_speaker: Boolean((STYLES_CATALOG.find((s) => s.id === state.style) || {}).multiSpeaker),
+        cast_preset: state.castPreset,
+        cast: state.cast,
         brand_preset: state.brand,
         custom_brand: $("customBrandInput")?.value || "",
       }),
@@ -666,6 +858,8 @@ function renderStatusUI(s) {
 
 function showVideoResult(s) {
   $("videoResultCard").classList.remove("hidden");
+  $("reviewChatCard").classList.remove("hidden");
+  renderReviewChat();
   const mp4Url = s.download_mp4_url || null;
   const zipUrl = s.download_url || null;
   const player = $("videoPlayer");
@@ -832,6 +1026,7 @@ function init() {
   $("btnStartRender").addEventListener("click", startRender);
   $("btnRefreshStatus").addEventListener("click", pollStatusOnce);
   $("btnDownloadMp4").addEventListener("click", downloadMp4Reliable);
+  if ($("btnReviseAndRerender")) $("btnReviseAndRerender").addEventListener("click", reviseAndRerender);
 
   // Scenes Card / JSON switch
   $("viewCardsBtn").addEventListener("click", () => {
@@ -902,6 +1097,76 @@ function init() {
   // Register PWA Service Worker
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+}
+
+
+// ---------------- Post-Render Review & Fix Chat (v5) ----------------
+function renderReviewChat() {
+  const log = $("reviewChatLog");
+  if (!log) return;
+  const msgs = Array.isArray(state.project?.chat_history) ? state.project.chat_history : [];
+  if (msgs.length === 0) {
+    log.innerHTML = `<div class="chat-bubble ai">شاهد الفيديو واكتب أي تعديل (سرعة، تبسيط جملة، تغيير رسم، حذف نص) وسأعدّل المشهد المستهدف فقط وأعيد الريندر!</div>`;
+    return;
+  }
+  log.innerHTML = msgs.map((m) => `
+    <div class="chat-bubble ${m.role === "user" ? "user" : "ai"}">
+      <div>${escapeHtml(m.text)}</div>
+      ${m.changed_ids?.length ? `<small>المشاهد المعدّلة: ${escapeHtml(m.changed_ids.join("، "))}</small>` : ""}
+    </div>
+  `).join("");
+  log.scrollTop = log.scrollHeight;
+}
+
+async function reviseAndRerender() {
+  if (!state.project?.scene_json) return showToast("لا يوجد مشروع مفتوح");
+  if (!state.workerUrl) return showToast("اضبط رابط الـ Worker في الإعدادات");
+  const inp = $("reviewFeedbackInput");
+  const feedback = inp.value.trim();
+  if (!feedback) return showToast("اكتب التعديل المطلوب الأول");
+
+  const btn = $("btnReviseAndRerender");
+  btn.disabled = true;
+  btn.innerHTML = "<span>جارٍ تحليل التعديل وإصلاح المشاهد...</span>";
+
+  state.project.chat_history = Array.isArray(state.project.chat_history) ? state.project.chat_history : [];
+  state.project.chat_history.push({ role: "user", text: feedback, ts: Date.now() });
+  renderReviewChat();
+  inp.value = "";
+
+  try {
+    const res = await fetch(`${state.workerUrl}/api/revise`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        scene_json: state.project.scene_json,
+        feedback,
+        chat_history: state.project.chat_history.slice(-6),
+      }),
+    });
+    const json = await res.json();
+    if (!res.ok || !json.ok) throw new Error(json.error || `HTTP ${res.status}`);
+
+    state.project.scene_json = normalizeSceneLocal(json.scene_json, state.project.title);
+    state.project.chat_history.push({
+      role: "ai",
+      text: json.reply_ar || "تم التعديل وجارٍ إعادة الريندر...",
+      changed_ids: json.changed_scene_ids || [],
+      ts: Date.now(),
+    });
+    upsertHistory(state.project);
+    renderScenesTab();
+    renderReviewChat();
+    showToast(`تم تعديل ${(json.changed_scene_ids || []).length} مشهد — جارٍ إعادة الريندر`);
+    await startRender();
+  } catch (err) {
+    state.project.chat_history.push({ role: "ai", text: `تعذر التعديل: ${err.message}`, ts: Date.now() });
+    renderReviewChat();
+    showToast(`خطأ: ${err.message}`);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = "<span>✨ إصلاح وإعادة الرندر</span>";
   }
 }
 

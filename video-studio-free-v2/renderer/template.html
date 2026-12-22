@@ -5,447 +5,423 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #070A0F;
+      width: 100%; height: 100%; overflow: hidden; background: #070A0F;
       font-family: "Noto Sans Arabic", "Noto Kufi Arabic", "Cairo", "DejaVu Sans", sans-serif;
       color: #F8FAFC;
     }
     #stage {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
+      position: relative; width: 100%; height: 100%; overflow: hidden;
       background: radial-gradient(circle at 50% 25%, #162033 0%, #090D14 60%, #05070B 100%);
     }
-    #bgCanvas {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
+    #bgCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
     .grid-overlay {
-      position: absolute;
-      inset: 0;
+      position: absolute; inset: 0;
       background-image:
         linear-gradient(rgba(180,255,57,0.055) 1px, transparent 1px),
         linear-gradient(90deg, rgba(180,255,57,0.055) 1px, transparent 1px);
-      background-size: 72px 72px;
-      opacity: 0.65;
+      background-size: 72px 72px; opacity: 0.55;
     }
     .vignette {
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(circle at 50% 45%, transparent 38%, rgba(4,6,10,0.78) 100%);
+      position: absolute; inset: 0;
+      background: radial-gradient(circle at 50% 45%, transparent 38%, rgba(4,6,10,0.8) 100%);
       pointer-events: none;
     }
+    .interrupt-flash {
+      position: absolute; inset: 0; pointer-events: none; opacity: 0; z-index: 20;
+      background: radial-gradient(circle, rgba(255,255,255,0.28) 0%, transparent 70%);
+    }
     .top-bar {
-      position: absolute;
-      top: 68px;
-      left: 64px;
-      right: 64px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      z-index: 10;
+      position: absolute; top: 64px; left: 64px; right: 64px;
+      display: flex; align-items: center; justify-content: space-between; z-index: 10;
     }
     .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 12px;
-      padding: 14px 26px;
-      border-radius: 999px;
-      background: rgba(20, 26, 35, 0.86);
-      border: 2px solid rgba(180, 255, 57, 0.45);
-      font-size: 28px;
-      font-weight: 700;
-      color: #F8FAFC;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+      display: inline-flex; align-items: center; gap: 12px;
+      padding: 13px 26px; border-radius: 999px;
+      background: rgba(20, 26, 35, 0.86); border: 1.5px solid rgba(255,255,255,0.14);
+      font-size: 26px; font-weight: 700; color: #E2E8F0; backdrop-filter: blur(8px);
     }
-    .live-dot {
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: var(--accent, #B4FF39);
-      box-shadow: 0 0 16px var(--accent, #B4FF39);
-    }
-    .progress-rail {
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 12px;
-      background: rgba(255,255,255,0.08);
-      z-index: 20;
-    }
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--accent2, #38BDF8), var(--accent, #B4FF39));
-      box-shadow: 0 0 24px var(--accent, #B4FF39);
-    }
-    .content {
-      position: absolute;
-      top: 175px;
-      left: 64px;
-      right: 64px;
-      bottom: 360px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      z-index: 10;
-      text-align: center;
+    .pill .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--accent, #B4FF39); box-shadow: 0 0 18px var(--accent, #B4FF39); }
+    .chapter-badge {
+      padding: 13px 24px; border-radius: 999px;
+      background: rgba(180,255,57,0.14); border: 1.5px solid var(--accent, #B4FF39);
+      color: var(--accent, #B4FF39); font-size: 25px; font-weight: 800;
     }
     .headline-wrap {
-      width: 100%;
-      padding: 28px 34px;
-      border-radius: 34px;
-      background: rgba(16, 22, 32, 0.78);
-      border: 2px solid rgba(255,255,255,0.12);
-      box-shadow: 0 24px 60px rgba(0,0,0,0.45);
-    }
-    .scene-tag {
-      display: inline-block;
-      font-size: 24px;
-      font-weight: 700;
-      color: #0B0F14;
-      background: var(--accent, #B4FF39);
-      padding: 6px 22px;
-      border-radius: 999px;
-      margin-bottom: 18px;
+      position: absolute; top: 158px; left: 64px; right: 64px;
+      text-align: center; z-index: 10;
     }
     .headline {
-      font-size: 62px;
-      line-height: 1.32;
-      font-weight: 800;
-      color: #FFFFFF;
-      text-shadow: 0 6px 24px rgba(0,0,0,0.55);
+      font-size: 58px; font-weight: 900; line-height: 1.24; color: #FFFFFF;
+      text-shadow: 0 6px 28px rgba(0,0,0,0.65); letter-spacing: -0.5px;
+    }
+    .sub-note {
+      margin-top: 16px; display: inline-block; padding: 10px 24px; border-radius: 14px;
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
+      font-size: 26px; color: #CBD5E1; font-weight: 600;
     }
     .visual-stage {
-      width: 100%;
-      flex: 1;
-      margin: 28px 0;
-      border-radius: 40px;
-      background: linear-gradient(160deg, rgba(20, 29, 44, 0.90), rgba(10, 14, 22, 0.94));
-      border: 2px solid rgba(180, 255, 57, 0.30);
-      box-shadow: 0 28px 80px rgba(0,0,0,0.55), inset 0 0 80px rgba(56, 189, 248, 0.08);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 36px;
-      position: relative;
-      overflow: hidden;
+      position: absolute; left: 64px; right: 64px; top: 340px; bottom: 320px;
+      display: flex; align-items: center; justify-content: center; z-index: 6;
     }
-    .visual-svg {
-      width: 100%;
-      height: 100%;
-      max-height: 540px;
-    }
-    .onscreen-note {
-      width: 100%;
-      padding: 20px 28px;
-      border-radius: 22px;
-      background: rgba(11, 15, 20, 0.85);
-      border-right: 8px solid var(--accent, #B4FF39);
-      font-size: 29px;
-      line-height: 1.45;
-      color: #CBD5E1;
-      text-align: right;
+    .visual-card {
+      width: 100%; height: 100%; border-radius: 36px;
+      background: linear-gradient(145deg, rgba(20, 28, 42, 0.88), rgba(10, 14, 22, 0.92));
+      border: 2px solid rgba(255,255,255,0.11);
+      box-shadow: 0 28px 80px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.12);
+      display: flex; align-items: center; justify-content: center;
+      position: relative; overflow: hidden; padding: 28px;
     }
     .captions-box {
-      position: absolute;
-      left: 56px;
-      right: 56px;
-      bottom: 135px;
-      z-index: 15;
-      display: flex;
-      justify-content: center;
+      position: absolute; left: 56px; right: 56px; bottom: 84px; z-index: 12; text-align: center;
     }
     .captions-inner {
-      background: rgba(8, 11, 16, 0.90);
-      border: 2px solid rgba(255,255,255,0.14);
-      border-radius: 28px;
-      padding: 24px 36px;
-      font-size: 46px;
-      font-weight: 800;
-      line-height: 1.5;
-      text-align: center;
-      box-shadow: 0 18px 48px rgba(0,0,0,0.65);
-      max-width: 100%;
+      display: inline-block; max-width: 96%; padding: 20px 32px; border-radius: 26px;
+      background: rgba(7, 10, 15, 0.88); border: 1.5px solid rgba(255,255,255,0.14);
+      box-shadow: 0 16px 48px rgba(0,0,0,0.62); font-size: 46px; font-weight: 800; line-height: 1.44;
     }
-    .word {
-      display: inline-block;
-      margin: 0 6px;
-      color: #E2E8F0;
-      transition: none;
+    .word { display: inline-block; padding: 2px 9px; margin: 2px 3px; border-radius: 12px; color: #CBD5E1; }
+    .word.active { color: #0B0F14; background: var(--accent, #B4FF39); box-shadow: 0 4px 20px rgba(180,255,57,0.45); transform: scale(1.06); }
+    .progress-track {
+      position: absolute; bottom: 32px; left: 64px; right: 64px;
+      height: 10px; border-radius: 999px; background: rgba(255,255,255,0.14); overflow: hidden; z-index: 12;
     }
-    .word.active {
-      color: #0B0F14;
-      background: var(--accent, #B4FF39);
-      padding: 0 12px;
-      border-radius: 12px;
-      transform: scale(1.07);
-    }
-    .brand-foot {
-      position: absolute;
-      bottom: 62px;
-      left: 0;
-      right: 0;
-      text-align: center;
-      font-size: 24px;
-      color: rgba(203,213,225,0.55);
-      letter-spacing: 1px;
-      z-index: 12;
-    }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent, #B4FF39), var(--accent2, #38BDF8)); border-radius: 999px; }
+    body.landscape .top-bar { top: 38px; }
+    body.landscape .headline-wrap { top: 108px; }
+    body.landscape .headline { font-size: 50px; }
+    body.landscape .visual-stage { top: 248px; bottom: 204px; left: 100px; right: 100px; }
+    body.landscape .captions-box { bottom: 48px; }
+    body.landscape .captions-inner { font-size: 38px; padding: 14px 28px; }
   </style>
 </head>
 <body>
   <div id="stage">
-    <div class="progress-rail"><div id="progressFill" class="progress-fill"></div></div>
     <canvas id="bgCanvas"></canvas>
-    <div id="gridOverlay" class="grid-overlay"></div>
+    <div class="grid-overlay"></div>
     <div class="vignette"></div>
+    <div class="interrupt-flash" id="interruptFlash"></div>
 
     <div class="top-bar">
-      <div class="pill"><span class="live-dot"></span><span id="metaTitle">StudioFlow AI</span></div>
-      <div class="pill"><span id="chapterPill">مشهد 01 / 01</span></div>
+      <div class="pill"><span class="dot"></span><span id="sceneTag">StudioFlow AI</span></div>
+      <div class="chapter-badge" id="chapterPill">01 / 01</div>
     </div>
 
-    <div class="content">
-      <div id="headlineWrap" class="headline-wrap">
-        <div id="sceneTag" class="scene-tag">مفهوم أساسي</div>
-        <div id="headline" class="headline">جاري التحميل...</div>
-      </div>
+    <div class="headline-wrap" id="headlineWrap">
+      <div class="headline" id="headline">جارٍ التحميل...</div>
+      <div class="sub-note" id="onscreenNote"></div>
+    </div>
 
-      <div id="visualStage" class="visual-stage">
+    <div class="visual-stage" id="visualStage">
+      <div class="visual-card" id="visualCard">
         <div id="svgHost" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;"></div>
       </div>
-
-      <div id="onscreenNote" class="onscreen-note"></div>
     </div>
 
-    <div id="captionsBox" class="captions-box">
-      <div id="captionsInner" class="captions-inner"></div>
+    <div class="captions-box" id="captionsBox">
+      <div class="captions-inner" id="captionsInner"></div>
     </div>
 
-    <div id="brandFoot" class="brand-foot">StudioFlow AI · RTL Motion Renderer</div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
   </div>
 
   <script>
+    const SCENE = window.__SCENE__ || { meta: {}, scenes: [] };
+    const WORDS = (window.__WORDS__ && window.__WORDS__.words) || [];
+    const W = Number(SCENE.meta?.width || 1080);
+    const H = Number(SCENE.meta?.height || 1920);
+    if (W > H) document.body.classList.add("landscape");
+
+    // ALL 24 distinct style themes (15 original + 9 new v5.1)
     const STYLE_THEMES = {
-      "8bit": { accent: "#B4FF39", accent2: "#4CC9F0", bgA: "#111A2E", bgB: "#060911" },
-      "dark-comedy": { accent: "#FFD166", accent2: "#EF476F", bgA: "#241634", bgB: "#08060D" },
-      "vox-map": { accent: "#FFD166", accent2: "#E63946", bgA: "#231E18", bgB: "#0B0A09" },
-      "data-race": { accent: "#38BDF8", accent2: "#B4FF39", bgA: "#122136", bgB: "#060B12" },
-      "kinetic-promo": { accent: "#B4FF39", accent2: "#38BDF8", bgA: "#15232E", bgB: "#070A0F" },
-      "documentary": { accent: "#F59E0B", accent2: "#38BDF8", bgA: "#192231", bgB: "#070A0F" },
-      "chat-story": { accent: "#06D6A0", accent2: "#38BDF8", bgA: "#0E2429", bgB: "#050B0D" },
+      "kinetic-promo":     { accent: "#B4FF39", accent2: "#38BDF8", bgA: "#13222E", bgB: "#070B10" },
+      "8bit":              { accent: "#B4FF39", accent2: "#4CC9F0", bgA: "#111A2E", bgB: "#060911" },
+      "dark-comedy":       { accent: "#FFD166", accent2: "#EF476F", bgA: "#241634", bgB: "#08060D" },
+      "vox-map":           { accent: "#FFD166", accent2: "#E63946", bgA: "#231E18", bgB: "#0B0A09" },
+      "data-race":         { accent: "#38BDF8", accent2: "#34D399", bgA: "#0E2030", bgB: "#060C14" },
+      "documentary":       { accent: "#F59E0B", accent2: "#38BDF8", bgA: "#1C212A", bgB: "#080B10" },
+      "chat-story":        { accent: "#34D399", accent2: "#60A5FA", bgA: "#0F2224", bgB: "#060D0F" },
+      "whiteboard":        { accent: "#F59E0B", accent2: "#38BDF8", bgA: "#1F242B", bgB: "#0D1014" },
+      "apple-launch":      { accent: "#E2E8F0", accent2: "#38BDF8", bgA: "#161B26", bgB: "#05070B" },
+      "manim":             { accent: "#60A5FA", accent2: "#FBBF24", bgA: "#0E172A", bgB: "#050914" },
+      "audiogram":         { accent: "#06D6A0", accent2: "#38BDF8", bgA: "#0E2429", bgB: "#050B0D" },
+      "swiss-editorial":   { accent: "#FF4D4D", accent2: "#F8FAFC", bgA: "#1A1B20", bgB: "#0B0C0F" },
+      "stickman":          { accent: "#34D399", accent2: "#FBBF24", bgA: "#142220", bgB: "#070D0C" },
+      "shotcraft":         { accent: "#F97316", accent2: "#38BDF8", bgA: "#1E1614", bgB: "#090707" },
+      "custom":            { accent: "#B4FF39", accent2: "#38BDF8", bgA: "#13222E", bgB: "#070B10" },
+      "isometric-3d":      { accent: "#38BDF8", accent2: "#B4FF39", bgA: "#102133", bgB: "#060B14" },
+      "parallax-depth-3d": { accent: "#22D3EE", accent2: "#F472B6", bgA: "#1B1633", bgB: "#080711" },
+      "glassmorphism-ui":  { accent: "#60A5FA", accent2: "#C084FC", bgA: "#162038", bgB: "#080C18" },
+      "stickman-2d":       { accent: "#4ADE80", accent2: "#FACC15", bgA: "#12241E", bgB: "#060C0A" },
+      "ascii-terminal":    { accent: "#22C55E", accent2: "#86EFAC", bgA: "#071A10", bgB: "#030906" },
+      "podcast-studio":    { accent: "#06D6A0", accent2: "#38BDF8", bgA: "#12212B", bgB: "#060A0F" },
+      "debate-clash":      { accent: "#FF4D4D", accent2: "#38BDF8", bgA: "#1D1426", bgB: "#07060C" },
+      "comedy-duo":        { accent: "#FFD166", accent2: "#EF476F", bgA: "#241835", bgB: "#09060E" },
+      "apple-keynote":     { accent: "#F8FAFC", accent2: "#60A5FA", bgA: "#181C24", bgB: "#05070A" },
     };
 
-    let SCENE = null;
-    let WORDS = [];
-    let W = 1080, H = 1920;
+    const VTYPE_ALIASES = {
+      clocks: "comparison_clocks",
+      bars: "animated_bar_chart",
+      comic: "comic_beat",
+      formula: "keynote_card",
+      light: "split_compare",
+      "podcast-studio": "podcast_stage",
+      "debate-clash": "debate_split",
+      "comedy-duo": "comedy_duo_stage",
+      "chat-story": "chat_thread",
+    };
 
-    function pickVisualType(s, idx, meta) {
-      const explicit = String(s.visual_type || "").toLowerCase().trim();
-      const allowed = ["clocks", "light", "formula", "bars", "comic"];
-      if (allowed.includes(explicit)) return explicit;
-
-      // Match only scene headline (never meta.title) so scenes stay visually distinct
-      const h = String(s.headline || "").toLowerCase();
-      if (/e\s*=\s*mc|طاقة|كتلة|معادلة/.test(h)) return "formula";
-      if (/ضوء|فوتون|شعاع|300/.test(h)) return "light";
-      if (/زمن|ساعة|وقت|تمدد/.test(h)) return "clocks";
-      if (/مقارنة|بياني|نسبة|رقم|إحصاء|ترتيب/.test(h)) return "bars";
-      if ((meta.style === "dark-comedy" || meta.style === "stickman") && !/نسبي|فيزياء/.test(h)) return "comic";
-      if (meta.style === "data-race" || meta.style === "swiss-editorial") return "bars";
-
-      const cycle = ["clocks", "light", "formula", "bars"];
-      return cycle[idx % cycle.length];
+    function pickTheme(s) {
+      if (SCENE.meta?.palette_lock && SCENE.meta.palette_lock.accent) return SCENE.meta.palette_lock;
+      if (s?.palette_lock && s.palette_lock.accent) return s.palette_lock;
+      const st = s?.style_override || SCENE.meta?.style || "kinetic-promo";
+      return STYLE_THEMES[st] || STYLE_THEMES["kinetic-promo"];
     }
 
-    function renderDiagramSvg(type, localT, accent, accent2, s) {
-      const pulse = 1 + 0.08 * Math.sin(localT * 4.2);
-      if (type === "clocks") {
-        const a1 = (localT * 110) % 360;
-        const a2 = (localT * 48) % 360;
-        return `
-          <svg class="visual-svg" viewBox="0 0 800 500">
-            <defs>
-              <radialGradient id="cg" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="${accent}" stop-opacity="0.22"/>
-                <stop offset="100%" stop-color="${accent}" stop-opacity="0"/>
-              </radialGradient>
-            </defs>
-            <path d="M 30 410 Q 400 ${340 + Math.sin(localT * 2.5) * 35} 770 410" stroke="${accent2}" stroke-width="4" fill="none" stroke-dasharray="14 10" opacity="0.65"/>
-            <path d="M 30 450 Q 400 ${380 + Math.cos(localT * 2.5) * 30} 770 450" stroke="${accent}" stroke-width="3" fill="none" opacity="0.35"/>
-            <g transform="translate(220,200)">
-              <circle r="135" fill="url(#cg)"/>
-              <circle r="110" fill="#0F172A" stroke="${accent}" stroke-width="8"/>
-              <line x1="0" y1="0" x2="0" y2="-78" stroke="#F8FAFC" stroke-width="8" stroke-linecap="round" transform="rotate(${a1})"/>
-              <line x1="0" y1="0" x2="0" y2="-52" stroke="${accent}" stroke-width="10" stroke-linecap="round" transform="rotate(${a1 * 0.2})"/>
-              <circle r="10" fill="${accent}"/>
-              <text x="0" y="160" fill="#E2E8F0" font-size="30" font-weight="700" text-anchor="middle">الأرض (زمن عادي)</text>
-            </g>
-            <g transform="translate(580,200)">
-              <circle r="135" fill="url(#cg)"/>
-              <circle r="110" fill="#0F172A" stroke="${accent2}" stroke-width="8"/>
-              <line x1="0" y1="0" x2="0" y2="-78" stroke="#F8FAFC" stroke-width="8" stroke-linecap="round" transform="rotate(${a2})"/>
-              <line x1="0" y1="0" x2="0" y2="-52" stroke="${accent2}" stroke-width="10" stroke-linecap="round" transform="rotate(${a2 * 0.2})"/>
-              <circle r="10" fill="${accent2}"/>
-              <text x="0" y="160" fill="${accent2}" font-size="30" font-weight="700" text-anchor="middle">قرب سرعة الضوء</text>
-            </g>
-            <rect x="295" y="18" width="210" height="52" rx="26" fill="${accent}" opacity="0.18" stroke="${accent}" stroke-width="2"/>
-            <text x="400" y="54" fill="${accent}" font-size="28" font-weight="800" text-anchor="middle">v ≈ 0.87 c</text>
-          </svg>`;
-      }
-      if (type === "light") {
-        const px = 90 + ((localT * 360) % 620);
-        const wave = Array.from({ length: 24 }, (_, i) => {
-          const x = 80 + i * 28;
-          const y = 250 + Math.sin(i * 0.65 - localT * 9) * 58;
-          return `${i === 0 ? "M" : "L"}${x},${y}`;
-        }).join(" ");
-        return `
-          <svg class="visual-svg" viewBox="0 0 800 500">
-            <rect x="55" y="95" width="22" height="310" rx="10" fill="${accent2}" opacity="0.85"/>
-            <rect x="723" y="95" width="22" height="310" rx="10" fill="${accent}" opacity="0.85"/>
-            <path d="${wave}" stroke="${accent}" stroke-width="7" fill="none" stroke-linecap="round"/>
-            <circle cx="${px}" cy="250" r="${24 * pulse}" fill="${accent}" opacity="0.28"/>
-            <circle cx="${px}" cy="250" r="14" fill="#FFFFFF"/>
-            <rect x="190" y="34" width="420" height="62" rx="31" fill="rgba(15,23,42,0.9)" stroke="${accent}" stroke-width="3"/>
-            <text x="400" y="75" fill="${accent}" font-size="32" font-weight="800" text-anchor="middle">c = 300,000 km/s ثابت</text>
-            <text x="400" y="455" fill="#CBD5E1" font-size="28" font-weight="700" text-anchor="middle">سرعة الضوء لا تتغير مهما تحرك الراصد</text>
-          </svg>`;
-      }
-      if (type === "formula") {
-        const rot1 = (localT * 65) % 360;
-        const rot2 = (-localT * 45) % 360;
-        return `
-          <svg class="visual-svg" viewBox="0 0 800 500">
-            <g transform="translate(400,235)">
-              <ellipse rx="270" ry="95" fill="none" stroke="${accent2}" stroke-width="4" opacity="0.55" transform="rotate(${rot1})"/>
-              <ellipse rx="270" ry="95" fill="none" stroke="${accent}" stroke-width="4" opacity="0.55" transform="rotate(${rot2 + 60})"/>
-              <circle r="${128 * pulse}" fill="${accent}" opacity="0.14"/>
-              <rect x="-220" y="-82" width="440" height="164" rx="36" fill="#0B1120" stroke="${accent}" stroke-width="6"/>
-              <text x="0" y="28" fill="#FFFFFF" font-size="96" font-weight="900" text-anchor="middle" direction="ltr">E = mc²</text>
-            </g>
-            <text x="400" y="460" fill="${accent}" font-size="30" font-weight="700" text-anchor="middle">الطاقة = الكتلة × مربع سرعة الضوء</text>
-          </svg>`;
-      }
-      if (type === "bars") {
-        const h1 = 120 + 90 * (0.5 + 0.5 * Math.sin(localT * 2.1));
-        const h2 = 210 + 70 * (0.5 + 0.5 * Math.cos(localT * 1.8));
-        const h3 = 290 + 50 * (0.5 + 0.5 * Math.sin(localT * 1.5 + 1));
-        return `
-          <svg class="visual-svg" viewBox="0 0 800 500">
-            <rect x="130" y="${410 - h1}" width="120" height="${h1}" rx="18" fill="${accent2}"/>
-            <rect x="340" y="${410 - h2}" width="120" height="${h2}" rx="18" fill="${accent}"/>
-            <rect x="550" y="${410 - h3}" width="120" height="${h3}" rx="18" fill="#F8FAFC" opacity="0.88"/>
-            <line x1="80" y1="415" x2="720" y2="415" stroke="#475569" stroke-width="5"/>
-            <text x="400" y="465" fill="#CBD5E1" font-size="28" font-weight="700" text-anchor="middle">مقارنة تفاعلية مباشرة</text>
-          </svg>`;
-      }
-      // Default comic/expressive avatar
-      const mouthH = 14 + Math.abs(Math.sin(localT * 11)) * 26;
-      const bob = Math.sin(localT * 5) * 10;
-      return `
-        <svg class="visual-svg" viewBox="0 0 800 500">
-          <g transform="translate(400,${245 + bob})">
-            <circle r="150" fill="#1E293B" stroke="${accent}" stroke-width="10"/>
-            <circle cx="-52" cy="-28" r="24" fill="#FFFFFF"/>
-            <circle cx="52" cy="-28" r="24" fill="#FFFFFF"/>
-            <circle cx="-48" cy="-26" r="10" fill="#0B0F14"/>
-            <circle cx="56" cy="-26" r="10" fill="#0B0F14"/>
-            <rect x="-46" y="34" width="92" height="${mouthH}" rx="18" fill="${accent2}"/>
-          </g>
-          <text x="400" y="460" fill="${accent}" font-size="30" font-weight="700" text-anchor="middle">${(s.expression || "فاعل").toUpperCase()}</text>
-        </svg>`;
-    }
-
-    window.__STUDIO_INIT__ = function (scene, wordsObj, width, height) {
-      SCENE = scene;
-      WORDS = Array.isArray(wordsObj?.words) ? wordsObj.words : [];
-      W = width || scene.meta.width || 1080;
-      H = height || scene.meta.height || 1920;
-
-      const theme = STYLE_THEMES[scene.meta?.style] || STYLE_THEMES["kinetic-promo"];
+    function applyTheme(theme) {
       document.documentElement.style.setProperty("--accent", theme.accent);
       document.documentElement.style.setProperty("--accent2", theme.accent2);
       document.getElementById("stage").style.background =
-        `radial-gradient(circle at 50% 24%, ${theme.bgA} 0%, ${theme.bgB} 68%, #04060A 100%)`;
+        `radial-gradient(circle at 50% 25%, ${theme.bgA} 0%, ${theme.bgB} 68%, #04060A 100%)`;
+    }
 
-      const cv = document.getElementById("bgCanvas");
-      cv.width = W;
-      cv.height = H;
-      document.getElementById("metaTitle").textContent = scene.meta?.title || "StudioFlow AI";
-      document.getElementById("captionsBox").style.display =
-        scene.meta?.captions === "none" ? "none" : "flex";
-    };
+    function getCast() {
+      if (Array.isArray(SCENE.meta?.cast) && SCENE.meta.cast.length >= 2) return SCENE.meta.cast;
+      if (Array.isArray(SCENE.cast) && SCENE.cast.length >= 2) return SCENE.cast;
+      return [
+        { id: "host", name_ar: "المذيع", avatar_color: "#06D6A0", side: "right" },
+        { id: "guest", name_ar: "الضيف", avatar_color: "#38BDF8", side: "left" },
+      ];
+    }
 
-    window.__STUDIO_SEEK__ = function (tSec) {
-      if (!SCENE) return;
-      const meta = SCENE.meta || {};
-      const dur = Math.max(1, Number(meta.duration_sec) || 15);
-      const pct = Math.max(0, Math.min(100, (tSec / dur) * 100));
-      document.getElementById("progressFill").style.width = `${pct}%`;
+    function pickVisualType(scene, idx) {
+      const raw = String(scene?.visual_type || "").toLowerCase().trim();
+      if (VTYPE_ALIASES[raw]) return VTYPE_ALIASES[raw];
+      if (raw && raw !== "documentary") return raw;
+      const st = scene?.style_override || SCENE.meta?.style || "";
+      if (VTYPE_ALIASES[st]) return VTYPE_ALIASES[st];
+      const pool = ["comparison_clocks", "split_compare", "big_stat_counter", "animated_bar_chart", "iso_stack_diagram", "flow_connectors", "quote_spotlight", "timeline_steps"];
+      return pool[idx % pool.length];
+    }
 
-      // Draw deterministic moving particles
-      const cv = document.getElementById("bgCanvas");
-      const ctx = cv.getContext("2d");
-      ctx.clearRect(0, 0, W, H);
-      const theme = STYLE_THEMES[meta.style] || STYLE_THEMES["kinetic-promo"];
-      for (let i = 0; i < 42; i++) {
-        const px = ((i * 197 + tSec * (24 + (i % 5) * 9)) % (W + 80)) - 40;
-        const py = ((i * 313 + Math.sin(tSec * 1.1 + i) * 60) % H + H) % H;
-        const r = 2 + (i % 4) * 1.8;
-        ctx.beginPath();
-        ctx.arc(px, py, r, 0, Math.PI * 2);
-        ctx.fillStyle = i % 3 === 0 ? theme.accent : theme.accent2;
-        ctx.globalAlpha = 0.22 + 0.18 * Math.sin(tSec * 2 + i);
-        ctx.fill();
+    function esc(t) {
+      return String(t || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function renderDiagramHtml(type, t, accent, accent2, scene, sIdx, scenes) {
+      const pulse = 0.5 + 0.5 * Math.sin(t * 5.2);
+      const bob = Math.sin(t * 4.2) * 8;
+      const cast = getCast();
+      const activeSp = String(scene.speaker || cast[0].id).toLowerCase();
+
+      // 1. PODCAST STUDIO (active-speaker spotlight glow + waveform ring + nameplates)
+      if (type === "podcast_stage") {
+        const cards = cast.slice(0, 3).map((c) => {
+          const isActive = c.id.toLowerCase() === activeSp;
+          const col = c.avatar_color || accent;
+          const glow = isActive ? `box-shadow:0 0 ${32 + pulse * 26}px ${col};border-color:${col};transform:translateY(${isActive ? bob * 0.5 - 6 : 6}px) scale(${isActive ? 1.05 : 0.94});opacity:1;` : `opacity:0.55;transform:scale(0.92);`;
+          const bars = [0.4, 0.9, 0.6, 1.0, 0.5].map((h, i) => {
+            const bh = isActive ? Math.round(14 + h * (18 + Math.sin(t * 9 + i) * 16)) : 8;
+            return `<span style="width:8px;height:${bh}px;border-radius:6px;background:${isActive ? col : '#475569'};display:inline-block;"></span>`;
+          }).join("");
+          return `<div style="flex:1;padding:28px 18px;border-radius:28px;background:rgba(15,23,42,0.88);border:3px solid rgba(255,255,255,0.12);text-align:center;${glow}">
+            <div style="width:128px;height:128px;margin:0 auto 18px;border-radius:50%;background:radial-gradient(circle at 35% 30%, ${col}, #0F172A);display:flex;align-items:center;justify-content:center;font-size:58px;border:4px solid ${isActive ? '#fff' : 'transparent'};">🎙</div>
+            <div style="font-size:34px;font-weight:900;color:#fff;">${esc(c.name_ar)}</div>
+            <div style="margin-top:16px;height:42px;display:flex;align-items:center;justify-content:center;gap:6px;">${bars}</div>
+          </div>`;
+        }).join("");
+        return `<div style="width:100%;display:flex;flex-direction:column;gap:28px;">
+          <div style="display:flex;gap:24px;align-items:stretch;justify-content:center;">${cards}</div>
+          <div style="text-align:center;padding:18px 28px;border-radius:18px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);font-size:30px;color:#E2E8F0;font-weight:700;">${esc(scene.narration || scene.headline)}</div>
+        </div>`;
       }
-      ctx.globalAlpha = 1;
 
-      // Active scene
+      // 2. DEBATE CLASH (split-screen VS + dynamic argument meter)
+      if (type === "debate_split") {
+        const a = cast[0] || { id: "side_a", name_ar: "الطرف الأول", avatar_color: accent };
+        const b = cast[1] || { id: "side_b", name_ar: "الطرف الثاني", avatar_color: accent2 };
+        const aActive = activeSp === a.id.toLowerCase();
+        const meter = aActive ? 68 + Math.round(Math.sin(t * 4) * 8) : 32 + Math.round(Math.sin(t * 4) * 8);
+        return `<div style="width:100%;display:flex;flex-direction:column;gap:26px;">
+          <div style="display:flex;align-items:center;gap:22px;">
+            <div style="flex:1;padding:28px;border-radius:26px;background:rgba(255,77,77,${aActive ? 0.24 : 0.08});border:3px solid ${aActive ? accent : 'rgba(255,255,255,0.14)'};text-align:center;transform:scale(${aActive ? 1.04 : 0.94});">
+              <div style="font-size:48px;">🔥</div>
+              <div style="font-size:34px;font-weight:900;margin-top:8px;color:#fff;">${esc(a.name_ar)}</div>
+            </div>
+            <div style="width:94px;height:94px;border-radius:50%;background:linear-gradient(135deg,${accent},${accent2});display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:900;color:#070A0F;flex-shrink:0;">VS</div>
+            <div style="flex:1;padding:28px;border-radius:26px;background:rgba(56,189,248,${!aActive ? 0.24 : 0.08});border:3px solid ${!aActive ? accent2 : 'rgba(255,255,255,0.14)'};text-align:center;transform:scale(${!aActive ? 1.04 : 0.94});">
+              <div style="font-size:48px;">⚡</div>
+              <div style="font-size:34px;font-weight:900;margin-top:8px;color:#fff;">${esc(b.name_ar)}</div>
+            </div>
+          </div>
+          <div style="width:100%;height:26px;border-radius:999px;background:#1E293B;overflow:hidden;display:flex;border:2px solid rgba(255,255,255,0.12);">
+            <div style="width:${meter}%;background:${accent};"></div>
+            <div style="flex:1;background:${accent2};"></div>
+          </div>
+          <div style="text-align:center;font-size:34px;font-weight:800;color:#F8FAFC;line-height:1.45;">"${esc(scene.narration || scene.headline)}"</div>
+        </div>`;
+      }
+
+      // 3. COMEDY DUO (expressive 2D SVG characters reacting + lip-sync + speech bubble)
+      if (type === "comedy_duo_stage") {
+        const a = cast[0] || { id: "friend_a", name_ar: "أحمد", avatar_color: accent };
+        const b = cast[1] || { id: "friend_b", name_ar: "كريم", avatar_color: accent2 };
+        const aActive = activeSp === a.id.toLowerCase();
+        const mouthA = aActive ? 10 + Math.abs(Math.sin(t * 14)) * 18 : 5;
+        const mouthB = !aActive ? 10 + Math.abs(Math.sin(t * 14)) * 18 : 5;
+        const shakeA = aActive ? Math.sin(t * 18) * 6 : 0;
+        const shakeB = !aActive ? Math.sin(t * 18) * 6 : 0;
+        return `<div style="width:100%;display:flex;flex-direction:column;gap:22px;align-items:center;">
+          <div style="max-width:92%;padding:22px 30px;border-radius:28px;background:#FFFFFF;color:#0B0F14;font-size:34px;font-weight:900;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,0.45);border:4px solid ${aActive ? accent : accent2};">${esc(scene.narration || scene.headline)}</div>
+          <svg viewBox="0 0 820 380" style="width:100%;max-height:380px;">
+            <g transform="translate(${220 + shakeA},210)">
+              <circle r="105" fill="#1E293B" stroke="${a.avatar_color || accent}" stroke-width="${aActive ? 10 : 5}"/>
+              <path d="M-42,-36 L-12,${aActive ? -22 : -36} M12,${aActive ? -22 : -36} L42,-36" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
+              <circle cx="-26" cy="-10" r="10" fill="#fff"/><circle cx="26" cy="-10" r="10" fill="#fff"/>
+              <ellipse cx="0" cy="40" rx="28" ry="${mouthA}" fill="${a.avatar_color || accent}"/>
+              <text x="0" y="148" text-anchor="middle" fill="#fff" font-size="30" font-weight="800">${esc(a.name_ar)}</text>
+            </g>
+            <g transform="translate(${600 + shakeB},210)">
+              <circle r="105" fill="#1E293B" stroke="${b.avatar_color || accent2}" stroke-width="${!aActive ? 10 : 5}"/>
+              <path d="M-42,-36 L-12,${!aActive ? -22 : -36} M12,${!aActive ? -22 : -36} L42,-36" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
+              <circle cx="-26" cy="-10" r="10" fill="#fff"/><circle cx="26" cy="-10" r="10" fill="#fff"/>
+              <ellipse cx="0" cy="40" rx="28" ry="${mouthB}" fill="${b.avatar_color || accent2}"/>
+              <text x="0" y="148" text-anchor="middle" fill="#fff" font-size="30" font-weight="800">${esc(b.name_ar)}</text>
+            </g>
+          </svg>
+        </div>`;
+      }
+
+      // 4. CHAT STORY (RTL WhatsApp / iMessage bubbles + typing dots + voice note wave)
+      if (type === "chat_thread") {
+        const start = Math.max(0, sIdx - 2);
+        const visible = scenes.slice(start, sIdx + 1);
+        const bubbles = visible.map((m, idx) => {
+          const isMe = String(m.speaker || "").toLowerCase() === (cast[0]?.id || "host").toLowerCase();
+          const spInfo = cast.find((c) => c.id.toLowerCase() === String(m.speaker || "").toLowerCase()) || cast[0];
+          const isCurrent = start + idx === sIdx;
+          return `<div style="display:flex;justify-content:${isMe ? 'flex-start' : 'flex-end'};width:100%;">
+            <div style="max-width:82%;padding:18px 24px;border-radius:24px;background:${isMe ? accent : '#1E293B'};color:${isMe ? '#070A0F' : '#F8FAFC'};border:2px solid ${isCurrent ? '#fff' : 'transparent'};box-shadow:0 10px 28px rgba(0,0,0,0.35);">
+              <div style="font-size:20px;font-weight:800;opacity:0.78;margin-bottom:6px;">${esc(spInfo?.name_ar || m.speaker)}</div>
+              <div style="font-size:29px;font-weight:800;line-height:1.38;">${esc(m.narration || m.headline)}</div>
+            </div>
+          </div>`;
+        }).join("");
+        return `<div style="width:100%;display:flex;flex-direction:column;gap:18px;padding:12px;">
+          ${bubbles}
+          <div style="display:flex;gap:8px;align-items:center;opacity:${0.45 + 0.55 * pulse};font-size:22px;color:#94A3B8;padding:0 12px;">
+            <span>● ● ●</span><span>جاري الكتابة...</span>
+          </div>
+        </div>`;
+      }
+
+      // 5. Existing + v5.1 single-speaker SVG visuals (clocks, isometric 3D, bars, timeline, keynote, etc.)
+      if (type === "iso_stack_diagram") {
+        const layers = [0, 1, 2].map((i) => {
+          const y = 260 - i * 80 + Math.sin(t * 2.5 + i) * 6;
+          return `<polygon points="410,${y - 45} 610,${y + 20} 410,${y + 85} 210,${y + 20}" fill="${i === 2 ? accent : (i === 1 ? accent2 : '#334155')}" fill-opacity="0.82" stroke="#fff" stroke-opacity="0.3" stroke-width="2"/>`;
+        }).join("");
+        return `<svg viewBox="0 0 820 420" style="width:100%;max-height:420px;">${layers}</svg>`;
+      }
+      if (type === "animated_bar_chart") {
+        const bars = [0.35, 0.55, 0.78, 0.96].map((h, i) => {
+          const bh = Math.round(h * 280 * Math.min(1, t * 1.4 + 0.25));
+          return `<rect x="${120 + i * 160}" y="${360 - bh}" width="110" height="${bh}" rx="18" fill="${i === 3 ? accent : accent2}"/>`;
+        }).join("");
+        return `<svg viewBox="0 0 820 420" style="width:100%;max-height:420px;">${bars}<line x1="80" y1="362" x2="740" y2="362" stroke="#475569" stroke-width="4"/></svg>`;
+      }
+      if (type === "comparison_clocks") {
+        const a1 = (t * 140) % 360, a2 = (t * 58) % 360;
+        return `<svg viewBox="0 0 820 420" style="width:100%;max-height:420px;">
+          <g transform="translate(230,210)"><circle r="135" fill="rgba(15,23,42,0.85)" stroke="${accent}" stroke-width="8"/><line x1="0" y1="0" x2="${Math.sin(a1*Math.PI/180)*95}" y2="${-Math.cos(a1*Math.PI/180)*95}" stroke="${accent}" stroke-width="10" stroke-linecap="round"/><text x="0" y="182" text-anchor="middle" fill="#fff" font-size="28" font-weight="800">الزمن الطبيعي</text></g>
+          <g transform="translate(590,210)"><circle r="135" fill="rgba(15,23,42,0.85)" stroke="${accent2}" stroke-width="8"/><line x1="0" y1="0" x2="${Math.sin(a2*Math.PI/180)*95}" y2="${-Math.cos(a2*Math.PI/180)*95}" stroke="${accent2}" stroke-width="10" stroke-linecap="round"/><text x="0" y="182" text-anchor="middle" fill="#fff" font-size="28" font-weight="800">قرب سرعة الضوء</text></g>
+        </svg>`;
+      }
+      if (type === "wave_visualizer") {
+        const bars = Array.from({ length: 24 }, (_, i) => {
+          const bh = Math.round(28 + Math.abs(Math.sin(t * 6 + i * 0.45)) * 180);
+          return `<rect x="${70 + i * 29}" y="${210 - bh / 2}" width="18" height="${bh}" rx="9" fill="${i % 2 === 0 ? accent : accent2}"/>`;
+        }).join("");
+        return `<svg viewBox="0 0 820 420" style="width:100%;max-height:420px;">${bars}</svg>`;
+      }
+      if (type === "big_stat_counter") {
+        const num = Math.round(10 + pulse * 90);
+        return `<div style="text-align:center;"><div style="font-size:160px;font-weight:900;color:${accent};text-shadow:0 0 40px rgba(180,255,57,0.35);">${num}%</div><div style="font-size:34px;color:#E2E8F0;font-weight:800;">${esc(scene.headline)}</div></div>`;
+      }
+      if (type === "quote_spotlight") {
+        return `<div style="max-width:86%;text-align:center;padding:36px;border-right:10px solid ${accent};background:rgba(255,255,255,0.05);border-radius:20px;"><div style="font-size:44px;font-weight:900;line-height:1.5;color:#fff;">"${esc(scene.narration || scene.headline)}"</div></div>`;
+      }
+      if (type === "split_compare") {
+        return `<div style="width:100%;display:flex;gap:24px;height:80%;">
+          <div style="flex:1;border-radius:26px;padding:28px;background:rgba(255,255,255,0.06);border:3px solid ${accent};display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:900;color:${accent};text-align:center;">الفكرة الأولى</div>
+          <div style="flex:1;border-radius:26px;padding:28px;background:rgba(255,255,255,0.06);border:3px solid ${accent2};display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:900;color:${accent2};text-align:center;">الواقع الفعلي</div>
+        </div>`;
+      }
+      // Default keynote / timeline / flow / whiteboard / map / comic card
+      return `<div style="text-align:center;max-width:88%;">
+        <div style="width:120px;height:12px;border-radius:999px;background:linear-gradient(90deg,${accent},${accent2});margin:0 auto 28px;"></div>
+        <div style="font-size:46px;font-weight:900;line-height:1.45;color:#FFFFFF;">${esc(scene.headline || scene.narration)}</div>
+      </div>`;
+    }
+
+    window.__setTime = function (tSec) {
+      const total = Math.max(0.5, Number(SCENE.meta?.duration_sec || 10));
+      document.getElementById("progressFill").style.width = `${Math.min(100, (tSec / total) * 100).toFixed(2)}%`;
+
       const scenes = SCENE.scenes || [];
       let sIdx = scenes.findIndex((s) => tSec >= Number(s.start_sec) && tSec < Number(s.end_sec));
       if (sIdx === -1) sIdx = tSec >= Number(scenes[scenes.length - 1]?.end_sec || 0) ? scenes.length - 1 : 0;
       const s = scenes[sIdx] || {};
       const localT = Math.max(0, tSec - (Number(s.start_sec) || 0));
 
-      // Crisp entrance spring animation on scene cut
-      const enter = Math.min(1, localT / 0.45);
+      const theme = pickTheme(s);
+      applyTheme(theme);
+
+      const animSpeed = Number(SCENE.meta?.rhythm_spec?.anim_speed || 1.0);
+      const enterDur = Number(SCENE.meta?.rhythm_spec?.enter_sec || 0.45);
+
+      const cv = document.getElementById("bgCanvas");
+      cv.width = W; cv.height = H;
+      const ctx = cv.getContext("2d");
+      ctx.clearRect(0, 0, W, H);
+      for (let i = 0; i < 36; i++) {
+        const px = ((i * 197 + tSec * animSpeed * (24 + (i % 5) * 9)) % (W + 80)) - 40;
+        const py = ((i * 313 + Math.sin(tSec * animSpeed * 1.1 + i) * 55) % H + H) % H;
+        ctx.beginPath();
+        ctx.arc(px, py, 2 + (i % 4) * 1.6, 0, Math.PI * 2);
+        ctx.fillStyle = i % 3 === 0 ? theme.accent : theme.accent2;
+        ctx.globalAlpha = 0.2 + 0.16 * Math.sin(tSec * 2 + i);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      const enter = Math.min(1, localT / Math.max(0.18, enterDur));
       const easeOut = 1 - Math.pow(1 - enter, 3);
       const hWrap = document.getElementById("headlineWrap");
-      hWrap.style.transform = `translateY(${(1 - easeOut) * 32}px) scale(${0.96 + 0.04 * easeOut})`;
+      hWrap.style.transform = `translateY(${(1 - easeOut) * 28}px) scale(${0.96 + 0.04 * easeOut})`;
       hWrap.style.opacity = `${0.25 + 0.75 * easeOut}`;
+      document.getElementById("visualStage").style.transform = `scale(${0.95 + 0.05 * easeOut})`;
 
-      const vStage = document.getElementById("visualStage");
-      vStage.style.transform = `scale(${0.95 + 0.05 * easeOut})`;
+      // Punchy interrupt flash on debate / sudden cuts
+      const flashEl = document.getElementById("interruptFlash");
+      flashEl.style.opacity = (s.interrupt && s.interrupt !== "none" && localT < 0.22) ? String((0.22 - localT) * 2.2) : "0";
 
+      const cast = getCast();
+      const spInfo = cast.find((c) => c.id.toLowerCase() === String(s.speaker || "").toLowerCase());
       document.getElementById("chapterPill").textContent = `مشهد ${String(sIdx + 1).padStart(2, "0")} / ${String(scenes.length).padStart(2, "0")}`;
-      document.getElementById("sceneTag").textContent = s.speaker === "host" ? "الشرح الرئيسي" : (s.speaker || "مشهد");
+      document.getElementById("sceneTag").textContent = s.speaker_name || spInfo?.name_ar || (s.speaker === "host" ? "الشرح الرئيسي" : (s.speaker || "StudioFlow AI"));
       document.getElementById("headline").textContent = s.headline || s.narration || "";
+
       const noteEl = document.getElementById("onscreenNote");
       const rawNote = String(s.on_screen || "").trim();
-      if (!rawNote || /[a-zA-Z]{4,}/.test(rawNote)) {
-        noteEl.style.display = "none";
-      } else {
-        noteEl.style.display = "block";
-        noteEl.textContent = rawNote;
-      }
+      const hasLatinCue = /[a-zA-Z]{4,}/.test(rawNote);
+      noteEl.style.display = (!rawNote || hasLatinCue) ? "none" : "block";
+      if (noteEl.style.display === "block") noteEl.textContent = rawNote;
 
-      const vType = pickVisualType(s, sIdx, meta);
-      document.getElementById("svgHost").innerHTML = renderDiagramSvg(vType, localT, theme.accent, theme.accent2, s);
+      const vType = pickVisualType(s, sIdx);
+      document.getElementById("svgHost").innerHTML = renderDiagramHtml(vType, localT * animSpeed, theme.accent, theme.accent2, s, sIdx, scenes);
 
-      // Synced RTL Karaoke captions
-      if (meta.captions !== "none") {
-        const capInner = document.getElementById("captionsInner");
+      if (SCENE.meta?.captions !== "none") {
         let activeWords = WORDS.filter((w) => w.start >= (Number(s.start_sec) - 0.1) && w.end <= (Number(s.end_sec) + 0.25));
         if (activeWords.length === 0) {
           const toks = String(s.narration || "").trim().split(/\s+/).filter(Boolean);
@@ -456,17 +432,13 @@
             end: Number(s.start_sec) + ((idx + 1) / toks.length) * sDur,
           }));
         }
-        // Show crisp sliding window of up to 7 words so phone text stays giant & legible
         let curIdx = activeWords.findIndex((w) => tSec >= w.start && tSec <= w.end);
         if (curIdx === -1) curIdx = tSec < (activeWords[0]?.start || 0) ? 0 : activeWords.length - 1;
         const winSize = 6;
         const startWin = Math.floor(Math.max(0, curIdx) / winSize) * winSize;
         const slice = activeWords.slice(startWin, startWin + winSize);
-        capInner.innerHTML = slice
-          .map((w, i) => {
-            const globalI = startWin + i;
-            return `<span class="word${globalI === curIdx ? " active" : ""}">${w.word}</span>`;
-          })
+        document.getElementById("captionsInner").innerHTML = slice
+          .map((w, i) => `<span class="word${startWin + i === curIdx ? " active" : ""}">${esc(w.word)}</span>`)
           .join(" ");
       }
     };

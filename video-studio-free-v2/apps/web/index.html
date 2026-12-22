@@ -25,7 +25,7 @@
         <div class="brand-mark">SF</div>
         <div>
           <div class="brand-name">StudioFlow AI</div>
-          <div class="brand-sub">استوديو إنتاج الفيديو العربي · v4.0</div>
+          <div class="brand-sub">استوديو إنتاج الفيديو العربي · v5.1</div>
         </div>
       </div>
       <button id="connPill" class="conn-pill" type="button" data-goto="settings">
@@ -99,9 +99,34 @@
               <h2>اختر الستايل البصري</h2>
               <p>يتم تطبيق الألوان والحركة وتوزيع المشاهد تلقائياً</p>
             </div>
-            <span id="styleCountPill" class="mini-pill">15 ستايل</span>
+            <span id="styleCountPill" class="mini-pill">24 ستايل</span>
           </div>
           <div id="styleGrid" class="style-grid"></div>
+          <div id="hybridMixBar" class="hybrid-mix-bar" style="margin-top:12px;padding:12px;border-radius:14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <label style="font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px;cursor:pointer;">
+                <input type="checkbox" id="autoMixToggle" />
+                <span>توزيع ذكي تلقائي للأساليب (بألوان موحدة)</span>
+              </label>
+              <span id="rhythmLabel" style="font-size:12px;color:#94a3b8;">ريتم الفيديو:</span>
+            </div>
+            <div id="rhythmChips" class="rhythm-chips" style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+              <button type="button" class="mini-pill rhythm-btn" data-rhythm="slow">بطيء</button>
+              <button type="button" class="mini-pill rhythm-btn active" data-rhythm="balanced">متوازن</button>
+              <button type="button" class="mini-pill rhythm-btn" data-rhythm="fast">سريع</button>
+              <button type="button" class="mini-pill rhythm-btn" data-rhythm="dynamic">ديناميكي</button>
+            </div>
+          </div>
+          <div id="castConfigPanel" class="cast-panel hidden" style="margin-top:12px;padding:12px;border-radius:14px;background:rgba(6,214,160,0.06);border:1px solid rgba(6,214,160,0.28);">
+            <div style="font-size:13px;font-weight:800;margin-bottom:8px;">🎙️ شخصيات الحوار (Cast — 2 إلى 4 أصوات)</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+              <button type="button" class="mini-pill cast-preset-btn" data-preset="host_guest">مذيع + ضيف</button>
+              <button type="button" class="mini-pill cast-preset-btn" data-preset="debate_two">مناظرة شخصيتين</button>
+              <button type="button" class="mini-pill cast-preset-btn" data-preset="comedy_friends">اتنين صحاب</button>
+              <button type="button" class="mini-pill cast-preset-btn" data-preset="panel_three">لجنة 3 أشخاص</button>
+            </div>
+            <div id="castRows" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
 
           <div id="customStyleWrap" class="field-group mt-12 hidden">
             <label class="field-label" for="customStyleInput">وصف الستايل المخصص</label>
@@ -258,6 +283,24 @@
             <a id="zipFallbackLink" class="btn btn-ghost hidden" download>تحميل نسخة ZIP</a>
           </div>
           <p id="downloadHint" class="helper-txt hidden"></p>
+        </div>
+
+        <!-- Post-Render Review & Fix Chat (v5) -->
+        <div id="reviewChatCard" class="glass-card hidden">
+          <div class="section-head">
+            <div>
+              <h2>تشات المراجعة والإصلاح</h2>
+              <p>اكتب أي تعديل على الصوت أو المشاهد أو الإيقاع وهيتعدل المستهدف فقط</p>
+            </div>
+            <span class="mini-pill">تعديل ذكي</span>
+          </div>
+          <div id="reviewChatLog" class="chat-log"></div>
+          <div class="chat-input-row mt-12">
+            <textarea id="reviewFeedbackInput" class="studio-textarea" rows="2" placeholder="مثال: بطّأ المشهد التاني وخلي شرح المعادلة أبسط وشيل أي كلام إنجليزي..."></textarea>
+            <button id="btnReviseAndRerender" class="btn btn-primary btn-lg mt-12" type="button">
+              <span>✨ إصلاح وإعادة الرندر</span>
+            </button>
+          </div>
         </div>
       </section>
 

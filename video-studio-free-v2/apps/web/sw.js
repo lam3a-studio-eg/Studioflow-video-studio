@@ -1,4 +1,4 @@
-const CACHE_NAME = "studioflow-ai-v4";
+const CACHE_NAME = "studioflow-ai-v5";
 const ASSETS = [
   "./",
   "./index.html",

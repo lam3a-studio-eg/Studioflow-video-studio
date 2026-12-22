@@ -17,6 +17,9 @@ import { PLATFORM_ROUTING, STYLE_CATALOG, selectActiveSkills } from "./skills-lo
 import { generateWithRouter } from "./llm-router.js";
 import { mapRunProgress } from "./status-mapper.js";
 import { normalizeLinesTiming, normalizeSceneJson } from "./normalize.js";
+import { planChapters, applySelectiveRevision, isPayloadOverDispatchLimit, estimateB64Length, DISPATCH_SAFE_B64_LIMIT } from "./longform.js";
+import { recommendedTemperatureFor, buildArabicQaPrompt } from "./script-qa.js";
+import { buildDocumentaryOutlinePrompt, buildDocumentaryChapterPrompt, enforceVisualVariety, validateChapterDepth } from "./documentary-rules.js";
 
 function corsHeaders(origin, env) {
   const allowed = env.ALLOWED_ORIGINS || "*";
@@ -52,7 +55,7 @@ function githubHeaders(token) {
   return {
     Authorization: `Bearer ${token}`,
     Accept: "application/vnd.github+json",
-    "User-Agent": "StudioFlow-Video-Worker/4.0",
+    "User-Agent": "StudioFlow-Video-Worker/5.1",
   };
 }
 
@@ -73,7 +76,7 @@ async function handleScript(request, env, cors) {
     customStyle: String(body.custom_style || "").slice(0, 600),
     dialect: String(body.dialect || "eg"),
     archetype: String(body.archetype || "comedy"),
-    durationSec: Math.min(180, Math.max(15, Number(body.duration_sec) || 45)),
+    durationSec: Math.min(1800, Math.max(15, Number(body.duration_sec) || 45)),
     aspectRatio: ["9:16", "16:9", "1:1"].includes(body.aspect_ratio) ? body.aspect_ratio : "9:16",
     fps: [24, 30, 60].includes(Number(body.fps)) ? Number(body.fps) : 30,
     brandPreset: String(body.brand_preset || "none"),
@@ -87,35 +90,78 @@ async function handleScript(request, env, cors) {
   const userPrompt =
     opts.mode === "script"
       ? `USER SCRIPT (keep exact wording, map to beats + Scene JSON):\n${String(body.input).trim()}`
-      : `VIDEO IDEA:\n${String(body.input).trim()}\n\nREQUIRED STRUCTURE: Output AT LEAST ${Math.max(4, Math.round(opts.durationSec / 4.5))} distinct sequential scenes in BOTH script_lines AND scene_json.scenes covering the full ${opts.durationSec}s duration (never return just 1 scene!). Keep scene headlines & narration in natural Arabic and avoid raw English director notes.\n\nMusic Mood/BPM preference: ${body.music_mood || "auto"} / ${body.bpm || "auto"}`;
+      : `VIDEO IDEA:\n${String(body.input).trim()}\n\nREQUIRED STRUCTURE: Output AT LEAST ${Math.max(4, Math.round(opts.durationSec / 4.5))} distinct sequential scenes in BOTH script_lines AND scene_json.scenes covering the full ${opts.durationSec}s duration (never return just 1 scene!). Keep scene headlines & narration in natural Arabic and put visual cues in Arabic/short keywords.\n\nMusic Mood/BPM preference: ${body.music_mood || "auto"} / ${body.bpm || "auto"}`;
 
   const minScenes = opts.durationSec >= 15 ? Math.max(4, Math.floor(opts.durationSec / 6)) : 1;
   const fallbackMeta = {
-    platform: opts.platform, style: opts.style, custom_style: opts.customStyle,
-    aspect_ratio: opts.aspectRatio, fps: opts.fps, duration_sec: opts.durationSec,
-    dialect: opts.dialect, archetype: opts.archetype, brand_preset: opts.brandPreset,
+    platform: opts.platform,
+    style: opts.style,
+    custom_style: opts.customStyle,
+    aspect_ratio: opts.aspectRatio,
+    fps: opts.fps,
+    duration_sec: opts.durationSec,
+    dialect: opts.dialect,
+    archetype: opts.archetype,
+    brand_preset: opts.brandPreset,
     no_prices_rule: opts.madarNoPrices,
+    rhythm: String(body.rhythm || "balanced"),
+    secondary_styles: Array.isArray(body.secondary_styles) ? body.secondary_styles : [],
+    auto_mix_styles: Boolean(body.auto_mix_styles),
+    multi_speaker: Boolean(body.multi_speaker),
+    cast: Array.isArray(body.cast) ? body.cast : [],
+    cast_preset: body.cast_preset || "",
+    guest_archetype: String(body.guest_archetype || "story"),
+    music_mood: String(body.music_mood || "documentary_drone"),
+    bpm: Number(body.bpm) || 100,
+    sfx_intensity: String(body.sfx_intensity || "subtle"),
   };
-  let bestGenerated = null; let bestResult = null;
-  for (const [attempt, maxTokens] of [[0, 4096], [1, 6144], [2, 8192]]) {
+
+  let bestGenerated = null;
+  let bestResult = null;
+  const retryTokenBudgets = [4096, 6144, 8192];
+
+  for (let attempt = 0; attempt < retryTokenBudgets.length; attempt++) {
     const attemptPrompt = attempt === 0
       ? userPrompt
-      : `${userPrompt}\n\nCRITICAL RETRY #${attempt}: Previous output had too few scenes (${bestResult?.scene_json?.scenes?.length || 0}/${minScenes}). Return a SINGLE valid JSON object with AT LEAST ${minScenes} complete scenes in "scenes" covering the full ${opts.durationSec}s (start_sec, end_sec, headline, narration).`;
-    const gen = await generateWithRouter(env, systemPrompt, attemptPrompt, { maxTokens });
+      : `${userPrompt}\n\nCRITICAL RETRY #${attempt}: Previous output had too few scenes (${bestResult?.scene_json?.scenes?.length || 0}/${minScenes}). Return a SINGLE valid JSON object containing AT LEAST ${minScenes} complete scenes in "scenes" covering the full ${opts.durationSec}s (each with start_sec, end_sec, headline, narration). No markdown, no commentary.`;
+
+    const gen = await generateWithRouter(env, systemPrompt, attemptPrompt, { maxTokens: retryTokenBudgets[attempt] });
     const raw = gen.result && typeof gen.result === "object" ? { ...gen.result } : {};
+    // ALWAYS pass the ENTIRE raw object (never only raw.scene_json!) so outer script_lines/beats are never dropped
     const normalized = normalizeSceneJson(raw, fallbackMeta);
     raw.scene_json = normalized;
     raw.script_lines = normalizeLinesTiming(
-      Array.isArray(raw.script_lines) && raw.script_lines.length >= normalized.scenes.length ? raw.script_lines : normalized.scenes,
+      Array.isArray(raw.script_lines) && raw.script_lines.length >= normalized.scenes.length
+        ? raw.script_lines
+        : normalized.scenes,
       Math.max(3, Math.round(opts.durationSec / Math.max(1, normalized.scenes.length)))
     );
-    if (!bestResult || normalized.scenes.length > bestResult.scene_json.scenes.length) { bestGenerated = gen; bestResult = raw; }
+
+    if (!bestResult || normalized.scenes.length > bestResult.scene_json.scenes.length) {
+      bestGenerated = gen;
+      bestResult = raw;
+    }
     if (normalized.scenes.length >= minScenes) break;
   }
-  if ((bestResult?.scene_json?.scenes?.length || 0) === 0) {
-    return jsonResponse({ ok: false, error: "الذكاء الاصطناعي رجّع 0 مشاهد بعد 3 محاولات. جرّب إعادة المحاولة أو اختصر الفكرة.", scenes_count: 0, min_required: minScenes }, 502, cors);
+
+  const finalCount = bestResult?.scene_json?.scenes?.length || 0;
+  if (finalCount === 0) {
+    return jsonResponse(
+      {
+        ok: false,
+        error: "الذكاء الاصطناعي رجّع 0 مشاهد بعد 3 محاولات. جرّب إعادة المحاولة أو اختصر الفكرة.",
+        scenes_count: 0,
+        min_required: minScenes,
+        provider: bestGenerated?.provider || null,
+        model: bestGenerated?.model || null,
+      },
+      502,
+      cors
+    );
   }
-  const generated = bestGenerated; const rawResult = bestResult;
+
+  const generated = bestGenerated;
+  const rawResult = bestResult;
   return jsonResponse(
     {
       ok: true,
@@ -201,6 +247,38 @@ async function handleRender(request, env, cors) {
   const ref = env.GITHUB_REF || "main";
   const url = `https://api.github.com/repos/${env.GITHUB_REPO}/actions/workflows/${workflowFile}/dispatches`;
 
+  const normalizedScene = normalizeSceneJson(body.scene_json, { style: body.style || "kinetic-promo" });
+  const sceneJsonStr = JSON.stringify(normalizedScene);
+  let sceneB64 = "";
+  let sceneUrl = "";
+  const reqOrigin = new URL(request.url).origin;
+
+  if (isPayloadOverDispatchLimit(normalizedScene)) {
+    const token = crypto.randomUUID().replace(/-/g, "");
+    const payloadKey = `job_payload_${jobId}`;
+    const metaPayload = JSON.stringify({ token, scene_json: normalizedScene, created_at: Date.now() });
+    if (env.JOB_PAYLOADS && typeof env.JOB_PAYLOADS.put === "function") {
+      await env.JOB_PAYLOADS.put(payloadKey, metaPayload, { expirationTtl: 86400 });
+      sceneUrl = `${reqOrigin}/api/job-payload/${encodeURIComponent(jobId)}?t=${encodeURIComponent(token)}`;
+    } else if (env.JOB_BUCKET && typeof env.JOB_BUCKET.put === "function") {
+      await env.JOB_BUCKET.put(`payloads/${payloadKey}.json`, metaPayload, { httpMetadata: { contentType: "application/json" } });
+      sceneUrl = `${reqOrigin}/api/job-payload/${encodeURIComponent(jobId)}?t=${encodeURIComponent(token)}`;
+    } else {
+      return jsonResponse(
+        {
+          error: `حجم ملف المشاهد (${Math.round(estimateB64Length(normalizedScene) / 1024)} KB) أكبر من حد GitHub Actions (~65 KB). اربط KV namespace باسم JOB_PAYLOADS أو R2 bucket باسم JOB_BUCKET على الـ Worker للوثائقيات الطويلة.`,
+          payload_too_large: true,
+          b64_size: estimateB64Length(normalizedScene),
+          limit: DISPATCH_SAFE_B64_LIMIT,
+        },
+        413,
+        cors
+      );
+    }
+  } else {
+    sceneB64 = toBase64Utf8(sceneJsonStr);
+  }
+
   const ghRes = await fetch(url, {
     method: "POST",
     headers: {
@@ -211,10 +289,11 @@ async function handleRender(request, env, cors) {
       ref,
       inputs: {
         job_id: jobId,
-        scene_json_b64: toBase64Utf8(JSON.stringify(normalizeSceneJson(body.scene_json, { style: body.style || "kinetic-promo" }))),
+        scene_json_b64: sceneB64,
+        scene_url: sceneUrl,
         words_json_b64: body.words_json ? toBase64Utf8(JSON.stringify(body.words_json)) : "",
         voice_url: String(body.voice_url || ""),
-        style: String(body.style || body.scene_json?.meta?.style || "dark-comedy"),
+        style: String(body.style || normalizedScene.meta?.style || "kinetic-promo"),
         dry_run: body.dry_run ? "true" : "false",
       },
     }),
@@ -582,6 +661,187 @@ async function handleDownloadMp4(urlObj, env, cors) {
   return new Response(mp4Bytes, { status: 200, headers: outHeaders });
 }
 
+
+async function handleScriptOutline(request, env, cors) {
+  const body = await request.json().catch(() => null);
+  if (!body || !body.input || !String(body.input).trim()) {
+    return jsonResponse({ error: "Missing required field: input" }, 400, cors);
+  }
+  const durationSec = Math.min(1800, Math.max(60, Number(body.duration_sec) || 600));
+  const chapterPlan = planChapters(durationSec);
+  const dialect = String(body.dialect || "ms");
+  const style = String(body.style || "documentary");
+
+  const { systemPrompt, userPrompt } = buildDocumentaryOutlinePrompt({
+    topic: String(body.input).trim(),
+    durationSec,
+    chapterCount: chapterPlan.length,
+    dialect,
+    style,
+  });
+
+  const gen = await generateWithRouter(env, systemPrompt, userPrompt, { maxTokens: 4096 });
+  const raw = gen.result && typeof gen.result === "object" ? gen.result : {};
+  const llmChapters = Array.isArray(raw.chapters) ? raw.chapters : [];
+
+  const chapters = chapterPlan.map((slot, idx) => ({
+    ...slot,
+    title: String(llmChapters[idx]?.title || `الفصل ${idx + 1}`),
+    summary: String(llmChapters[idx]?.summary || String(body.input).trim().slice(0, 120)),
+    open_loop: String(llmChapters[idx]?.open_loop || ""),
+    visual_focus: String(llmChapters[idx]?.visual_focus || "رسوم متحركة ومقارنات"),
+  }));
+
+  return jsonResponse(
+    {
+      ok: true,
+      provider: gen.provider,
+      model: gen.model,
+      title: String(raw.title || String(body.input).trim().slice(0, 60)),
+      logline: String(raw.logline || ""),
+      duration_sec: durationSec,
+      chapters,
+    },
+    200,
+    cors
+  );
+}
+
+async function handleScriptChapter(request, env, cors) {
+  const body = await request.json().catch(() => null);
+  if (!body || !body.chapter) {
+    return jsonResponse({ error: "Missing required field: chapter" }, 400, cors);
+  }
+  const ch = body.chapter;
+  const chDur = Math.min(240, Math.max(30, Number(ch.target_duration_sec) || 120));
+  const dialect = String(body.dialect || "ms");
+  const style = String(body.style || "documentary");
+  const coveredPoints = Array.isArray(body.covered_points) ? body.covered_points.map(String) : [];
+  const openLoops = Array.isArray(body.open_loops) ? body.open_loops.map(String) : [];
+  const isFirst = (Number(ch.chapter_index) || 1) === 1;
+
+  let best = null;
+  let bestCheck = null;
+  let bestGen = null;
+  let bestMeta = {};
+  let retryNote = "";
+
+  for (const [attempt, maxTokens] of [[0, 4096], [1, 6144], [2, 8192]]) {
+    const { systemPrompt, userPrompt } = buildDocumentaryChapterPrompt({
+      topic: String(body.topic || ch.title || ""),
+      chapter: ch,
+      targetDurationSec: chDur,
+      dialect,
+      style,
+      coveredPoints,
+      openLoops,
+      retryNote,
+    });
+    const gen = await generateWithRouter(env, systemPrompt, userPrompt, { maxTokens });
+    const raw = gen.result && typeof gen.result === "object" ? gen.result : {};
+    const norm = normalizeSceneJson(raw, { duration_sec: chDur, style, dialect });
+    // Guarantee visual variety across consecutive scenes automatically
+    norm.scenes = enforceVisualVariety(norm.scenes);
+    const check = validateChapterDepth(norm.scenes, chDur, isFirst);
+
+    if (!bestCheck || check.wordCount > bestCheck.wordCount || (check.ok && !bestCheck.ok)) {
+      best = norm;
+      bestCheck = check;
+      bestGen = gen;
+      bestMeta = {
+        covered_points: Array.isArray(raw.covered_points) ? raw.covered_points.map(String) : [],
+        open_loop_out: String(raw.open_loop_out || ch.open_loop || ""),
+      };
+    }
+    if (check.ok) break;
+    retryNote = `Retry #${attempt + 1}: previous chapter failed depth check — ${check.issues.join(" | ")}. Write richer Arabic narration reaching ${check.targetMinWords}-${check.targetMaxWords} words.`;
+  }
+
+  if (!best || best.scenes.length === 0) {
+    return jsonResponse({ ok: false, error: `تعذر توليد مشاهد الفصل ${ch.chapter_index} بعد 3 محاولات` }, 502, cors);
+  }
+
+  return jsonResponse(
+    {
+      ok: true,
+      provider: bestGen?.provider,
+      model: bestGen?.model,
+      chapter_index: Number(ch.chapter_index) || 1,
+      title: String(ch.title || `الفصل ${ch.chapter_index}`),
+      scenes: best.scenes,
+      covered_points: bestMeta.covered_points,
+      open_loop_out: bestMeta.open_loop_out,
+      depth_check: bestCheck,
+    },
+    200,
+    cors
+  );
+}
+
+async function handleRevise(request, env, cors) {
+  const body = await request.json().catch(() => null);
+  if (!body || !body.scene_json || !body.feedback || !String(body.feedback).trim()) {
+    return jsonResponse({ error: "Missing required fields: scene_json, feedback" }, 400, cors);
+  }
+  const baseScene = normalizeSceneJson(body.scene_json, {});
+  const feedback = String(body.feedback).trim().slice(0, 1200);
+  const history = Array.isArray(body.chat_history) ? body.chat_history.slice(-6) : [];
+
+  const compactScenes = baseScene.scenes.map((s) => ({
+    id: s.id, start_sec: s.start_sec, end_sec: s.end_sec,
+    headline: s.headline, narration: s.narration, visual_type: s.visual_type,
+  }));
+
+  const sysPrompt = `You are a surgical video editor assistant for StudioFlow AI.
+Given a scene_json and user feedback in Arabic, modify ONLY the scenes that need fixing. Leave all other scenes untouched (do NOT include untouched scenes in updated_scenes).
+Return ONLY valid JSON:
+{"reply_ar":"رد مختصر بالعربية يوضح ماذا عدّلت","updated_scenes":[{"id":"exact_id","headline":"...","narration":"...","on_screen":"...","visual_type":"clocks|light|formula|bars|comic","duration_sec":5}],"remove_scene_ids":[]}`;
+
+  const usrPrompt = `USER FEEDBACK: ${feedback}
+CHAT HISTORY: ${JSON.stringify(history)}
+CURRENT SCENES: ${JSON.stringify(compactScenes)}`;
+
+  const gen = await generateWithRouter(env, sysPrompt, usrPrompt, { maxTokens: 4096 });
+  const raw = gen.result && typeof gen.result === "object" ? gen.result : {};
+  const revised = applySelectiveRevision(baseScene, raw);
+
+  return jsonResponse(
+    {
+      ok: true,
+      provider: gen.provider,
+      model: gen.model,
+      reply_ar: String(raw.reply_ar || (revised.changed_scene_ids.length > 0 ? `تم تعديل المشاهد: ${revised.changed_scene_ids.join("، ")}` : "تمت المراجعة ولم يلزم تعديل أي مشهد.")),
+      changed_scene_ids: revised.changed_scene_ids,
+      scene_json: revised.scene_json,
+    },
+    200,
+    cors
+  );
+}
+
+async function handleJobPayload(urlObj, env, cors) {
+  const match = /^\/api\/job-payload\/([a-zA-Z0-9_-]+)$/.exec(urlObj.pathname);
+  if (!match) return jsonResponse({ error: "Invalid job id" }, 400, cors);
+  const jobId = match[1];
+  const reqToken = urlObj.searchParams.get("t") || "";
+  const payloadKey = `job_payload_${jobId}`;
+
+  let rawStr = null;
+  if (env.JOB_PAYLOADS && typeof env.JOB_PAYLOADS.get === "function") {
+    rawStr = await env.JOB_PAYLOADS.get(payloadKey);
+  } else if (env.JOB_BUCKET && typeof env.JOB_BUCKET.get === "function") {
+    const obj = await env.JOB_BUCKET.get(`payloads/${payloadKey}.json`);
+    if (obj) rawStr = await obj.text();
+  }
+  if (!rawStr) return jsonResponse({ error: "Payload not found or expired" }, 404, cors);
+
+  const stored = JSON.parse(rawStr);
+  if (!reqToken || stored.token !== reqToken) {
+    return jsonResponse({ error: "Invalid payload token" }, 403, cors);
+  }
+  return jsonResponse(stored.scene_json, 200, cors);
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "*";
@@ -600,7 +860,7 @@ export default {
           {
             ok: true,
             service: "studioflow-video-worker",
-            version: "4.0.0",
+            version: "5.1.0",
             groq_model: env.GROQ_MODEL || "qwen/qwen3.8-27b",
             groq_fallback_model: env.GROQ_FALLBACK_MODEL || "openai/gpt-oss-120b",
             configured: {
@@ -658,6 +918,22 @@ export default {
 
       if (path === "/api/download-mp4" && request.method === "GET") {
         return await handleDownloadMp4(urlObj, env, cors);
+      }
+
+      if (path === "/api/script-outline" && request.method === "POST") {
+        return await handleScriptOutline(request, env, cors);
+      }
+
+      if (path === "/api/script-chapter" && request.method === "POST") {
+        return await handleScriptChapter(request, env, cors);
+      }
+
+      if (path === "/api/revise" && request.method === "POST") {
+        return await handleRevise(request, env, cors);
+      }
+
+      if (path.startsWith("/api/job-payload/") && request.method === "GET") {
+        return await handleJobPayload(urlObj, env, cors);
       }
 
       return jsonResponse({ error: "Not Found", path }, 404, cors);

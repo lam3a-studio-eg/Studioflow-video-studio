@@ -27,7 +27,7 @@ export function validateScene(scene) {
     if (!Number.isFinite(meta.width) || meta.width < 320) errors.push("meta.width must be >= 320");
     if (!Number.isFinite(meta.height) || meta.height < 180) errors.push("meta.height must be >= 180");
     if (![24, 30, 60].includes(Number(meta.fps))) errors.push(`Invalid meta.fps: ${meta.fps}`);
-    if (!Number.isFinite(meta.duration_sec) || meta.duration_sec < 3 || meta.duration_sec > 600) {
+    if (!Number.isFinite(meta.duration_sec) || meta.duration_sec < 3 || meta.duration_sec > 1800) {
       errors.push("meta.duration_sec must be between 3 and 600");
     }
   }

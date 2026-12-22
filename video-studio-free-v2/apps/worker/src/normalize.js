@@ -1,5 +1,25 @@
+/**
+ * StudioFlow AI v5.1 — Normalizes LLM output & user-edited scene payloads into valid scene.json.
+ *   - Recursively selects the LONGEST array of scene-like objects across all aliases
+ *   - Hard Arabic deduplication (drops verbatim & >=0.85 Jaccard near-duplicates, incl. first==last!)
+ *   - Multi-character Cast Config (2–4 distinct characters) + speaker ID mapping
+ *   - Rhythm timing bounds (slow / balanced / fast / dynamic)
+ *   - Hybrid multi-style mixing with SHARED unified palette lock & distinct visual_type per scene
+ *   - 8 platform presets (including 4:5 LinkedIn Feed) + safe zones
+ */
+import { deduplicateScenes } from "./script-qa.js";
+import {
+  getPlatformSpec,
+  applyRhythmTiming,
+  assignHybridStyles,
+  getRhythmSpec,
+  isMultiSpeakerStyle,
+  normalizeCast,
+} from "./studio-catalog.js";
+
 const SCENE_ARRAY_KEYS = new Set([
-  "scenes", "script_lines", "beats", "script", "segments", "shots", "slides", "frames", "timeline",
+  "scenes", "script_lines", "beats", "script",
+  "segments", "shots", "slides", "frames", "timeline",
 ]);
 
 function isSceneLike(item) {
@@ -38,6 +58,7 @@ export function normalizeLinesTiming(lines = [], defaultDur = 4) {
       start_sec: start,
       end_sec: end,
       speaker: raw?.speaker || "host",
+      emotion: raw?.emotion || raw?.expression || "neutral",
       text: raw?.text || raw?.narration || raw?.voiceover || raw?.line || raw?.headline || "",
       on_screen: raw?.on_screen || raw?.visual || "",
       sfx: raw?.sfx || "none",
@@ -64,61 +85,136 @@ export function normalizeSceneJson(input, fallbackMeta = {}) {
   const metaSrc = inner.meta && typeof inner.meta === "object" ? inner.meta : (root.meta && typeof root.meta === "object" ? root.meta : {});
   const audioSrc = inner.audio && typeof inner.audio === "object" ? inner.audio : (root.audio && typeof root.audio === "object" ? root.audio : {});
 
+  const rawMapped = rawScenes.map((s, idx) => ({
+    ...s,
+    narration: String(s?.narration || s?.voiceover || s?.text || s?.line || s?.caption || s?.headline || `مشهد ${idx + 1}`).trim(),
+    headline: String(s?.headline || s?.narration || s?.text || `مشهد ${idx + 1}`).trim().slice(0, 54),
+  }));
+
+  const deduped = fallbackMeta.skip_dedup
+    ? { scenes: rawMapped, duplicateCount: 0 }
+    : deduplicateScenes(rawMapped, 0.85);
+
+  const primaryStyle = String(metaSrc.style || fallbackMeta.style || "kinetic-promo");
+  const secondaryStyles = metaSrc.secondary_styles || fallbackMeta.secondary_styles || [];
+  const hasDialogueStyle = isMultiSpeakerStyle(primaryStyle) || secondaryStyles.some((s) => isMultiSpeakerStyle(s));
+  const rawCast = inner.cast || metaSrc.cast || root.cast || fallbackMeta.cast;
+  const castPreset = String(metaSrc.cast_preset || fallbackMeta.cast_preset || "");
+  const multiSpeaker = Boolean(
+    hasDialogueStyle ||
+    metaSrc.multi_speaker ||
+    fallbackMeta.multi_speaker ||
+    (Array.isArray(rawCast) && rawCast.length >= 2)
+  );
+  const dialect = String(metaSrc.dialect || fallbackMeta.dialect || "eg");
+  const hostArchetype = String(metaSrc.archetype || fallbackMeta.archetype || "teach");
+  const guestArchetype = String(metaSrc.guest_archetype || fallbackMeta.guest_archetype || "story");
+
+  const cast = multiSpeaker
+    ? normalizeCast(rawCast, {
+        castPreset: castPreset || (primaryStyle === "debate-clash" ? "debate_two" : primaryStyle === "comedy-duo" ? "comedy_friends" : "host_guest"),
+        defaultDialect: dialect,
+        hostArchetype,
+        guestArchetype,
+        requireMulti: true,
+      })
+    : [];
+
+  const platformKey = String(metaSrc.platform || fallbackMeta.platform || "instagram-reels");
+  const pSpec = getPlatformSpec(platformKey);
+  const rhythm = String(metaSrc.rhythm || fallbackMeta.rhythm || "balanced");
+  const aspect = ["9:16", "16:9", "1:1", "4:5"].includes(metaSrc.aspect_ratio || fallbackMeta.aspect_ratio)
+    ? (metaSrc.aspect_ratio || fallbackMeta.aspect_ratio)
+    : pSpec.aspect_ratio;
+  const width = aspect === "16:9" ? 1920 : 1080;
+  const height = aspect === "9:16" ? 1920 : (aspect === "4:5" ? 1350 : 1080);
+  const fpsRaw = Number(metaSrc.fps || fallbackMeta.fps);
+  const fps = [24, 30, 60].includes(fpsRaw) ? fpsRaw : 30;
+
   let cursor = 0;
-  const scenes = rawScenes.map((s, idx) => {
+  let scenes = deduped.scenes.map((s, idx) => {
     const startRaw = Number(s?.start_sec ?? s?.start);
     const start = Number.isFinite(startRaw) && startRaw >= 0 ? startRaw : cursor;
     const endRaw = Number(s?.end_sec ?? s?.end);
-    const durFallback = Number(fallbackMeta.duration_sec) && rawScenes.length > 0
-      ? Math.max(3, Math.round(Number(fallbackMeta.duration_sec) / rawScenes.length))
-      : 4;
+    const durFallback = getRhythmSpec(rhythm).target_sec;
     const end = Number.isFinite(endRaw) && endRaw > start ? endRaw : start + durFallback;
     cursor = end;
-    const narration = String(s?.narration || s?.voiceover || s?.text || s?.line || s?.caption || s?.headline || `مشهد ${idx + 1}`).trim();
+
+    // Resolve speaker strictly to cast[].id when multi-speaker is active
+    let speaker = String(s?.speaker || "host").toLowerCase().trim();
+    if (cast.length >= 2) {
+      const exact = cast.find((c) => c.id.toLowerCase() === speaker);
+      const byRole = cast.find((c) => c.role.toLowerCase() === speaker);
+      speaker = exact ? exact.id : (byRole ? byRole.id : cast[idx % cast.length].id);
+    }
+
+    const emotion = String(s?.emotion || s?.expression || "neutral").trim();
     return {
       id: String(s?.id || `s${idx + 1}`),
       start_sec: start,
       end_sec: end,
-      speaker: String(s?.speaker || "host"),
-      narration,
+      speaker,
+      emotion,
+      narration: s.narration,
       on_screen: String(s?.on_screen || s?.visual || ""),
-      headline: String(s?.headline || narration.slice(0, 48)),
-      visual_type: String(s?.visual_type || metaSrc.style || fallbackMeta.style || "kinetic-promo"),
+      headline: s.headline,
+      visual_type: String(s?.visual_type || ""),
       sfx: String(s?.sfx || "none"),
       interrupt: String(s?.interrupt || "none"),
-      expression: String(s?.expression || "neutral"),
-      palette: Array.isArray(s?.palette) ? s.palette : ["#0B0F14", "#141A23", "#B4FF39"],
+      expression: emotion,
     };
   });
 
-  const aspect = ["9:16", "16:9", "1:1"].includes(metaSrc.aspect_ratio || fallbackMeta.aspect_ratio)
-    ? (metaSrc.aspect_ratio || fallbackMeta.aspect_ratio) : "9:16";
-  const width = Number(metaSrc.width) >= 320 ? Number(metaSrc.width) : (aspect === "16:9" ? 1920 : 1080);
-  const height = Number(metaSrc.height) >= 180 ? Number(metaSrc.height) : (aspect === "9:16" ? 1920 : 1080);
-  const fpsRaw = Number(metaSrc.fps || fallbackMeta.fps);
-  const fps = [24, 30, 60].includes(fpsRaw) ? fpsRaw : 30;
+  // Cohesive hybrid styles + distinct visual_type per scene (never raw "documentary" on every card!)
+  const hybrid = assignHybridStyles(scenes, {
+    primaryStyle,
+    secondaryStyles,
+    autoMix: Boolean(metaSrc.auto_mix_styles || fallbackMeta.auto_mix_styles),
+  });
+
+  // Apply rhythm pacing bounds (slow / balanced / fast / dynamic)
+  scenes = applyRhythmTiming(hybrid.scenes, rhythm);
+
   const computedDur = scenes.length > 0 ? Math.max(3, Math.ceil(scenes[scenes.length - 1].end_sec)) : 0;
   const rawDur = Number(metaSrc.duration_sec || fallbackMeta.duration_sec);
-  const duration_sec = computedDur > 0 ? computedDur : (Number.isFinite(rawDur) && rawDur >= 3 ? rawDur : 15);
+  const duration_sec = computedDur > 0 ? computedDur : (Number.isFinite(rawDur) && rawDur >= 3 && rawDur <= 1800 ? rawDur : 15);
+  const sfxLevel = String(audioSrc.sfx_intensity || fallbackMeta.sfx_intensity || "subtle");
 
   return {
     meta: {
       title: String(metaSrc.title || inner.title || root.title || fallbackMeta.title || "StudioFlow Video"),
-      platform: String(metaSrc.platform || fallbackMeta.platform || "instagram"),
-      style: String(metaSrc.style || fallbackMeta.style || "kinetic-promo"),
+      platform: platformKey,
+      style: primaryStyle,
+      primary_style: hybrid.primary_style,
+      active_styles: hybrid.active_styles,
+      palette_lock: hybrid.palette_lock,
       custom_style: String(metaSrc.custom_style || fallbackMeta.custom_style || ""),
-      aspect_ratio: aspect, width, height, fps, duration_sec,
-      dialect: String(metaSrc.dialect || fallbackMeta.dialect || "eg"),
-      archetype: String(metaSrc.archetype || fallbackMeta.archetype || "teach"),
+      aspect_ratio: aspect,
+      width,
+      height,
+      fps,
+      duration_sec,
+      dialect,
+      archetype: hostArchetype,
+      multi_speaker: multiSpeaker,
+      guest_archetype: guestArchetype,
+      cast_preset: castPreset,
+      cast,
       captions: String(metaSrc.captions || fallbackMeta.captions || "rtl_karaoke"),
+      rhythm,
+      rhythm_spec: getRhythmSpec(rhythm),
+      safe_zone: { top: pSpec.safe_top, bottom: pSpec.safe_bottom, x: pSpec.safe_x },
       brand_preset: String(metaSrc.brand_preset || fallbackMeta.brand_preset || "none"),
       no_prices_rule: Boolean(metaSrc.no_prices_rule || metaSrc.madar_no_prices || fallbackMeta.no_prices_rule),
+      duplicates_removed: deduped.duplicateCount || 0,
     },
     audio: {
-      music_mood: String(audioSrc.music_mood || "ambient_clean"),
-      bpm: Number(audioSrc.bpm) || 100,
-      sfx_enabled: audioSrc.sfx_enabled !== false,
+      music_mood: String(audioSrc.music_mood || fallbackMeta.music_mood || "documentary_drone"),
+      bpm: Number(audioSrc.bpm || fallbackMeta.bpm) || 100,
+      sfx_intensity: sfxLevel,
+      sfx_enabled: sfxLevel !== "off",
     },
+    ...(cast.length > 0 ? { cast } : {}),
     scenes,
   };
 }

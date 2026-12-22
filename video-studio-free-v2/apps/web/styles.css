@@ -636,3 +636,25 @@ html, body {
 .hidden { display: none !important; }
 .mt-12 { margin-top: 12px; }
 .mt-16 { margin-top: 16px; }
+
+/* Post-Render Review Chat (v5) */
+.chat-log { display: flex; flex-direction: column; gap: 9px; max-height: 280px; overflow-y: auto; padding: 6px 2px; }
+.chat-bubble { padding: 10px 13px; border-radius: 14px; font-size: 13px; line-height: 1.6; max-width: 92%; }
+.chat-bubble.user { align-self: flex-start; background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.3); color: #e0f2fe; }
+.chat-bubble.ai { align-self: flex-end; background: rgba(180, 255, 57, 0.1); border: 1px solid rgba(180, 255, 57, 0.25); color: #ecfccb; }
+.chat-bubble small { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
+.chat-input-row { display: flex; flex-direction: column; }
+
+/* StudioFlow AI v5.1 Mobile RTL Fixes & Dialogue UI */
+.rhythm-btn.active, .cast-preset-btn.active {
+  background: #b4ff39 !important;
+  color: #0b0f14 !important;
+  border-color: #b4ff39 !important;
+  font-weight: 800;
+}
+.scene-field-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 520px) { .scene-field-grid { grid-template-columns: 1.5fr 1fr; } }
+.field-label { white-space: normal; line-height: 1.4; font-size: 12.5px; }
+.cast-row { display: grid; grid-template-columns: 1.2fr 0.8fr 0.9fr; gap: 6px; align-items: center; }
+.cast-row input, .cast-row select { padding: 7px 8px; border-radius: 10px; background: #0f172a; color: #f8fafc; border: 1px solid rgba(255,255,255,0.14); font-size: 12px; width: 100%; }
+.style-card.secondary-selected { border-color: #38bdf8 !important; box-shadow: 0 0 0 2px rgba(56,189,248,0.28); }

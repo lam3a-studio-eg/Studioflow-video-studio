@@ -79,7 +79,7 @@ async function main() {
 
   const { width, height, fps: outFps, duration_sec: durationSec } = scene.meta;
   // Capture smoothly via Chromium (default 15fps capture encoded to target 30fps MP4 for fast CI renders!)
-  const captureFps = Math.max(5, Math.min(outFps, args.renderFps || (args.dryRun ? 10 : 15)));
+  const captureFps = Math.max(5, Math.min(outFps, args.renderFps || (durationSec > 180 ? 10 : (args.dryRun ? 10 : 15))));
   const totalFrames = Math.max(1, Math.ceil(durationSec * captureFps));
 
   // 2. Synthesize soft ambient bed + subtle transition whoosh

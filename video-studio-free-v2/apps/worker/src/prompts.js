@@ -1,8 +1,13 @@
 /**
- * Strict viral scriptwriting system prompt & dialect/style directives.
- * Zero invented stats, ALL 21 proven hook formulas, anti-slop banlist,
- * retention beat spine, and pattern interrupts every 3-5s.
+ * StudioFlow AI v5.1 — Strict viral scriptwriting system prompt & dialect/style directives.
+ * Supports:
+ *   - 21 proven hook formulas & anti-slop banlist
+ *   - Video rhythm / pacing rules (slow / balanced / fast / dynamic)
+ *   - Arabic naturalness & anti-nonsense rules
+ *   - Multi-character turn-taking dialogue rules (podcast-studio / debate-clash / comedy-duo / chat-story)
+ *   - Optional Madar brand preset (strictly OFF by default)
  */
+import { isMultiSpeakerStyle, getRhythmSpec, normalizeCast } from "./studio-catalog.js";
 
 export const HOOK_FORMULAS = [
   "Countdown / Time pressure",
@@ -45,29 +50,48 @@ export const ANTI_SLOP_BANLIST = [
 ];
 
 const DIALECT_RULES = {
-  eg: "اكتب بالعامية المصرية الطبيعية الحية (لهجة قاهرة ذكية وقريبة من الشارع بدون ابتذال أو مبالغة أو ترجمة حرفية من الإنجليزي)، زي ما صناع المحتوى الكبار في مصر بيتكلموا فعلاً.",
-  ms: "اكتب بالعربية الفصحى السلسة الحديثة (MSA)، جمل قصيرة وإيقاعية ومباشرة.",
-  sa: "اكتب باللهجة الخليجية الطبيعية الواضحة والمألوفة.",
+  eg: "اكتب بالعامية المصرية الطبيعية الحية (لهجة قاهرة ذكية وقريبة من الشارع بدون ابتذال أو مبالغة أو ترجمة حرفية من الإنجليزي)، وتجنب تماماً التشبيهات الغريبة أو غير المنطقية أو أخطاء الضمائر.",
+  ms: "اكتب بالعربية الفصحى السلسة الحديثة (MSA)، جمل قصيرة وإيقاعية ومباشرة وسليمة نحوياً.",
+  sa: "اكتب باللهجة السعودية / الخليجية الطبيعية الواضحة والمألوفة.",
+  ae: "اكتب باللهجة الإماراتية الطبيعية الواضحة والمألوفة.",
+  kw: "اكتب باللهجة الكويتية الطبيعية السلسة.",
+  qa: "اكتب باللهجة القطرية الطبيعية الواضحة.",
+  bh: "اكتب باللهجة البحرينية الطبيعية السلسة.",
+  om: "اكتب باللهجة العمانية الطبيعية السلسة.",
   sh: "اكتب باللهجة الشامية الطبيعية السلسة.",
+  lb: "اكتب باللهجة اللبنانية الطبيعية السلسة.",
+  jo: "اكتب باللهجة الأردنية الطبيعية السلسة.",
+  ps: "اكتب باللهجة الفلسطينية الطبيعية السلسة.",
+  ma: "اكتب بالدارجة المغربية المبسطة والواضحة للجمهور العربي.",
   en: "Write in crisp, conversational, high-retention English.",
 };
 
 export function buildSystemPrompt({
   mode = "idea",
-  platform = "instagram",
-  style = "dark-comedy",
+  platform = "instagram-reels",
+  style = "kinetic-promo",
   customStyle = "",
   dialect = "eg",
-  archetype = "comedy",
+  archetype = "teach",
   durationSec = 45,
   aspectRatio = "9:16",
   fps = 30,
+  rhythm = "balanced",
+  multiSpeaker = false,
+  cast = [],
+  castPreset = "",
   brandPreset = "none",
   customBrand = "",
   madarNoPrices = false,
   selectedSkillRules = [],
 }) {
   const dialectRule = DIALECT_RULES[dialect] || DIALECT_RULES.eg;
+  const rSpec = getRhythmSpec(rhythm);
+  const isDialogue = Boolean(multiSpeaker || isMultiSpeakerStyle(style));
+  const resolvedCast = isDialogue
+    ? normalizeCast(cast, { castPreset, defaultDialect: dialect, hostArchetype: archetype, requireMulti: true })
+    : [];
+
   const brandClause =
     brandPreset === "madar" || madarNoPrices
       ? "\n- OPTIONAL BRAND PRESET (MADAR): NEVER mention, estimate, or display ANY price, fee, currency amount, or package cost. Focus on deliverables/value and end with a custom-quote CTA."
@@ -85,6 +109,17 @@ export function buildSystemPrompt({
       ? `CUSTOM STYLE: ${customStyle}`
       : `STYLE PRESET: ${style}`;
 
+  const rhythmClause = `\nVIDEO RHYTHM (${rSpec.id.toUpperCase()} — ${rSpec.label_ar}): Target ${rSpec.min_sec}–${rSpec.max_sec}s per scene (avg ~${rSpec.target_sec}s).`;
+
+  const dialogueClause = isDialogue
+    ? `\nMULTI-CHARACTER DIALOGUE RULES (MANDATORY — NEVER WRITE LONG MONOLOGUES):
+- Cast (${resolvedCast.length} distinct characters):
+${resolvedCast.map((c) => `  • id="${c.id}" | name="${c.name_ar}" | role="${c.role}" | dialect="${c.dialect}" | archetype="${c.voice_archetype}" | tone="${c.tone}"`).join("\n")}
+- Write lively, natural TURN-TAKING back-and-forth dialogue! Every single scene is ONE short, punchy line spoken by one character (typically 5–14 words).
+- Alternate speakers frequently — include natural interruptions, skeptical reactions, witty comebacks, or quick follow-up questions matching the style (${style}).
+- Every scene MUST set "speaker" to an exact cast[].id from above, and set "emotion" (e.g. excited, sarcastic, curious, shocked, calm, confident, laughing, frustrated).`
+    : "";
+
   const skillBlock = selectedSkillRules.length
     ? `\nACTIVE SKILL RULES:\n${selectedSkillRules.map((r) => `- ${r}`).join("\n")}`
     : "";
@@ -95,7 +130,7 @@ CORE MANDATE:
 - ${modeClause}
 - Platform target: ${platform.toUpperCase()} | Aspect Ratio: ${aspectRatio} | Duration target: ~${durationSec}s | FPS: ${fps} | Archetype: ${archetype}
 - ${styleDirective}
-- LANGUAGE / DIALECT: ${dialectRule}
+- LANGUAGE / DIALECT: ${dialectRule}${rhythmClause}${dialogueClause}
 
 RETENTION BEAT SPINE (TARGET PACING):
 - 0–3s (Hook): Immediate visual + verbal curiosity gap or tension. Zero intro fluff.
@@ -107,15 +142,16 @@ RETENTION BEAT SPINE (TARGET PACING):
 ALL 21 PROVEN HOOK FORMULAS (PICK 3 DISTINCT ONES FOR hook_options):
 ${HOOK_FORMULAS.map((h, i) => `${i + 1}. ${h}`).join("\n")}
 
-VIRAL RETENTION RULES (NON-NEGOTIABLE):
+VIRAL & ARABIC QUALITY RULES (NON-NEGOTIABLE):
 1. Killer 0–3s hook using the 21 formulas above.
 2. Pattern interrupt (visual switch, zoom, cutaway, prop gag, sound cue, or kinetic text change) EVERY 3–5 seconds.
-3. Visual-first storytelling: every beat MUST have an explicit [ON SCREEN] visual description that teaches or entertains even on mute.
-4. Max 15 words per spoken line / caption beat. One idea per shot.
-5. Strong payoff or loop-friendly ending CTA.
-6. ZERO INVENTED STATS OR NUMBERS: Never fabricate percentages, scientific claims, prices, view counts, or studies. If a number is not provided by the user or common established fact, describe it qualitatively.
-7. ANTI-SLOP BANLIST (NEVER USE): ${ANTI_SLOP_BANLIST.join(" | ")}.
-8. VOICE-READY OUTPUT: Keep spoken lines clean for dry TTS (no emojis or bracketed stage directions inside spoken narration text).${brandClause}${skillBlock}
+3. NEVER repeat the exact same scene or hook verbatim as the ending! Every scene must advance the idea.
+4. Vary "visual_type" across scenes (e.g. comparison_clocks, split_compare, big_stat_counter, animated_bar_chart, timeline_steps, iso_stack_diagram, quote_spotlight, flow_connectors, dialogue_bubbles, wave_visualizer, map_route, keynote_card, whiteboard_draw, comic_beat${isDialogue ? ", podcast_stage, debate_split, comedy_duo_stage, chat_thread" : ""}) — NEVER write raw "documentary" on every scene.
+5. Max 15 words per spoken line / caption beat. One idea per shot.
+6. ZERO nonsensical/translated metaphors and ZERO pronoun mismatches (e.g. always match أنا/إنت/هو verbs accurately).
+7. ZERO INVENTED STATS OR NUMBERS: Never fabricate percentages, scientific claims, prices, view counts, or studies.
+8. ANTI-SLOP BANLIST (NEVER USE): ${ANTI_SLOP_BANLIST.join(" | ")}.
+9. VOICE-READY OUTPUT: Keep spoken lines clean for dry TTS (no emojis or bracketed stage directions inside spoken narration text).${brandClause}${skillBlock}
 
 OUTPUT FORMAT:
 Return STRICT valid JSON only (no markdown fences, no commentary) matching this exact schema:
@@ -127,7 +163,7 @@ Return STRICT valid JSON only (no markdown fences, no commentary) matching this 
     {"formula": "Exact formula name from 1-21", "text": "Alt hook 3", "visual": "[ON SCREEN] direction"}
   ],
   "script_lines": [
-    {"id": 1, "start_sec": 0, "end_sec": 3, "speaker": "host", "text": "...", "on_screen": "...", "sfx": "whoosh|vine_boom|boing|pop|sparkle|sad_trombone|none", "interrupt": "zoom_in|shake|cutaway|split|text_pop|none"}
+    {"id": 1, "start_sec": 0, "end_sec": 3, "speaker": "${isDialogue ? resolvedCast[0].id : "host"}", "emotion": "excited", "text": "...", "on_screen": "...", "sfx": "whoosh|vine_boom|boing|pop|sparkle|sad_trombone|none", "interrupt": "zoom_in|shake|cutaway|split|text_pop|none"}
   ],
   "platform_packaging": {
     "title_suggestion": "...",
@@ -141,37 +177,39 @@ Return STRICT valid JSON only (no markdown fences, no commentary) matching this 
       "title": "...",
       "platform": "${platform}",
       "style": "${style}",
+      "rhythm": "${rSpec.id}",
       "custom_style": ${JSON.stringify(customStyle || "")},
       "aspect_ratio": "${aspectRatio}",
       "width": ${aspectRatio === "16:9" ? 1920 : 1080},
-      "height": ${aspectRatio === "9:16" ? 1920 : 1080},
+      "height": ${aspectRatio === "9:16" ? 1920 : (aspectRatio === "4:5" ? 1350 : 1080)},
       "fps": ${fps},
       "duration_sec": ${durationSec},
       "dialect": "${dialect}",
       "archetype": "${archetype}",
+      "multi_speaker": ${isDialogue},
       "captions": "rtl_karaoke",
       "brand_preset": "${brandPreset}",
       "no_prices_rule": ${Boolean(brandPreset === "madar" || madarNoPrices)}
     },
     "audio": {
-      "music_mood": "upbeat_funky",
-      "bpm": 116,
+      "music_mood": "documentary_drone",
+      "bpm": 100,
       "sfx_enabled": true
     },
     "scenes": [
       {
         "id": "s1",
         "start_sec": 0,
-        "end_sec": 3,
-        "speaker": "host",
+        "end_sec": ${rSpec.target_sec},
+        "speaker": "${isDialogue ? resolvedCast[0].id : "host"}",
+        "emotion": "excited",
         "narration": "...",
         "on_screen": "...",
         "headline": "...",
-        "visual_type": "${style}",
+        "visual_type": "${isDialogue ? (style === "debate-clash" ? "debate_split" : style === "comedy-duo" ? "comedy_duo_stage" : style === "chat-story" ? "chat_thread" : "podcast_stage") : "keynote_card"}",
         "sfx": "whoosh",
         "interrupt": "zoom_in",
-        "expression": "excited",
-        "palette": ["#0B0F14", "#141A23", "#B4FF39"]
+        "expression": "excited"
       }
     ]
   }
