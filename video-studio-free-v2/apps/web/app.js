@@ -396,15 +396,31 @@ const CAST_PRESETS_UI = {
   ],
 };
 
+const PLATFORM_BRAND_SVGS = {
+  tiktok: `<svg class="platform-svg-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="#25F4EE" d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 0 1-2.59 2.5c-1.42 0-2.6-1.16-2.6-2.6 0-1.72 1.66-3.01 3.37-2.48V9.66c-3.45-.46-6.47 2.22-6.47 5.64 0 3.33 2.76 5.7 5.69 5.7 3.14 0 5.69-2.55 5.69-5.7V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3s-1.88.09-3.24-1.48Z" transform="translate(-0.6 -0.4)"/><path fill="#FE2C55" d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 0 1-2.59 2.5c-1.42 0-2.6-1.16-2.6-2.6 0-1.72 1.66-3.01 3.37-2.48V9.66c-3.45-.46-6.47 2.22-6.47 5.64 0 3.33 2.76 5.7 5.69 5.7 3.14 0 5.69-2.55 5.69-5.7V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3s-1.88.09-3.24-1.48Z" transform="translate(0.6 0.4)"/><path fill="#FFFFFF" d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 0 1-2.59 2.5c-1.42 0-2.6-1.16-2.6-2.6 0-1.72 1.66-3.01 3.37-2.48V9.66c-3.45-.46-6.47 2.22-6.47 5.64 0 3.33 2.76 5.7 5.69 5.7 3.14 0 5.69-2.55 5.69-5.7V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3s-1.88.09-3.24-1.48Z"/></svg>`,
+  instagram_reels: `<svg class="platform-svg-ico" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="igReelsG" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="#FEDA75"/><stop offset="35%" stop-color="#FA7E1E"/><stop offset="65%" stop-color="#D62976"/><stop offset="100%" stop-color="#4F5BD5"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="5.5" fill="url(#igReelsG)"/><path fill="#FFFFFF" d="M2 8h20v1.8H2zM7.2 2l2.6 6H7.6L5 2zm6.1 0l2.6 6h-2.2l-2.6-6z" opacity="0.92"/><polygon fill="#FFFFFF" points="10,12 10,18.2 15.6,15.1"/></svg>`,
+  instagram_feed: `<svg class="platform-svg-ico" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="igFeedG" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="#FEDA75"/><stop offset="35%" stop-color="#FA7E1E"/><stop offset="65%" stop-color="#D62976"/><stop offset="100%" stop-color="#4F5BD5"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="5.5" fill="url(#igFeedG)"/><rect x="6" y="6" width="12" height="12" rx="3.8" fill="none" stroke="#FFFFFF" stroke-width="1.8"/><circle cx="12" cy="12" r="3.1" fill="none" stroke="#FFFFFF" stroke-width="1.8"/><circle cx="15.8" cy="8.2" r="1.1" fill="#FFFFFF"/></svg>`,
+  youtube_shorts: `<svg class="platform-svg-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="#FF0033" d="M17.77 10.32l-1.2-.5L18 9.06a3.74 3.74 0 0 0-3.5-6.62L6 6.94a3.74 3.74 0 0 0 .23 6.74l1.2.49L6 14.93a3.75 3.75 0 0 0 3.5 6.63l8.5-4.5a3.74 3.74 0 0 0-.23-6.74Z"/><polygon fill="#FFFFFF" points="10,14.65 15,12 10,9.35"/></svg>`,
+  youtube: `<svg class="platform-svg-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4" fill="#FF0000"/><polygon fill="#FFFFFF" points="10,8.7 15.8,12 10,15.3"/></svg>`,
+  facebook_reels: `<svg class="platform-svg-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5.5" fill="#1877F2"/><path fill="#FFFFFF" d="M2 8h20v1.8H2zM7.2 2l2.6 6H7.6L5 2zm6.1 0l2.6 6h-2.2l-2.6-6z" opacity="0.9"/><polygon fill="#FFFFFF" points="10,12 10,18.2 15.6,15.1"/></svg>`,
+  facebook_feed: `<svg class="platform-svg-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#1877F2"/><path fill="#FFFFFF" d="M13.5 22v-8h2.7l.4-3.1h-3.1V8.9c0-.9.25-1.5 1.54-1.5h1.64V4.6a22 22 0 0 0-2.4-.12c-2.37 0-4 1.45-4 4.1v2.32H7.6V14h2.68v8h3.22Z"/></svg>`,
+  linkedin: `<svg class="platform-svg-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4" fill="#0A66C2"/><path fill="#FFFFFF" d="M7.5 10.2v7.3h2.4v-7.3H7.5ZM8.7 6.4a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8ZM11.6 10.2v7.3H14v-3.8c0-1 .2-2 1.46-2 1.24 0 1.26 1.16 1.26 2.06v3.74h2.4v-4.2c0-2.06-.44-3.64-2.85-3.64-1.16 0-1.93.64-2.25 1.24h-.03v-1.05h-2.39Z"/></svg>`,
+  x_twitter: `<svg class="platform-svg-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" fill="#0F1419" stroke="rgba(255,255,255,0.22)" stroke-width="1"/><path fill="#FFFFFF" d="M16.98 6h2.2l-4.8 5.48L20 18.8h-4.43l-3.47-4.54-3.97 4.54H5.92l5.13-5.86L5.6 6h4.54l3.14 4.15L16.98 6Zm-.77 11.49h1.22L9.47 7.25H8.16l8.05 10.24Z"/></svg>`,
+};
+
 const DROPDOWN_CONFIGS = {
   platform: {
     label: "المنصة المستهدفة",
     options: [
-      { value: "instagram", icon: "📸", title: "Instagram Reels", desc: "هوك سريع + كابشن قصير" },
-      { value: "youtube", icon: "▶", title: "YouTube / Shorts", desc: "احتفاظ عالي + عناوين جذابة" },
-      { value: "tiktok", icon: "🎵", title: "TikTok", desc: "إيقاع سريع ولوب في النهاية" },
-      { value: "linkedin", icon: "💼", title: "LinkedIn", desc: "محتوى مهني وتحليلي واضح" },
-      { value: "general", icon: "🌐", title: "عام", desc: "مناسب لكل المنصات" },
+      { value: "tiktok", icon: PLATFORM_BRAND_SVGS.tiktok, title: "TikTok", desc: "9:16 — إيقاع سريع ومنطقة أمان سفلية 26%" },
+      { value: "instagram_reels", icon: PLATFORM_BRAND_SVGS.instagram_reels, title: "Instagram Reels", desc: "9:16 — هوك سريع ومنطقة أمان سفلية 24%" },
+      { value: "youtube_shorts", icon: PLATFORM_BRAND_SVGS.youtube_shorts, title: "YouTube Shorts", desc: "9:16 — احتفاظ عالي ومنطقة أمان سفلية 23%" },
+      { value: "facebook_reels", icon: PLATFORM_BRAND_SVGS.facebook_reels, title: "Facebook Reels", desc: "9:16 — هوك واضح ومنطقة أمان سفلية 24%" },
+      { value: "instagram_feed", icon: PLATFORM_BRAND_SVGS.instagram_feed, title: "Instagram Feed", desc: "4:5 — تصميم تحريري متوازن للفيد" },
+      { value: "facebook_feed", icon: PLATFORM_BRAND_SVGS.facebook_feed, title: "Facebook Feed", desc: "4:5 — وضوح فوري للتشغيل الصامت" },
+      { value: "youtube", icon: PLATFORM_BRAND_SVGS.youtube, title: "YouTube (16:9)", desc: "16:9 — فصول ومحتوى طويل + End Screen" },
+      { value: "linkedin", icon: PLATFORM_BRAND_SVGS.linkedin, title: "LinkedIn", desc: "4:5 — محتوى مهني وتحليلي واضح" },
+      { value: "x_twitter", icon: PLATFORM_BRAND_SVGS.x_twitter, title: "X / Twitter", desc: "16:9 — بداية صادمة وكابشن عالي التباين" },
     ],
   },
   dialect: {
@@ -490,7 +506,7 @@ const STORAGE_KEYS = {
 const state = {
   mode: "idea",
   style: window.STUDIO_CONFIG?.DEFAULT_STYLE || "kinetic-promo",
-  platform: window.STUDIO_CONFIG?.DEFAULT_PLATFORM || "instagram",
+  platform: window.STUDIO_CONFIG?.DEFAULT_PLATFORM || "instagram_reels",
   dialect: window.STUDIO_CONFIG?.DEFAULT_DIALECT || "eg",
   aspect: "9:16",
   duration: "30",
@@ -596,6 +612,7 @@ function normalizeSceneLocal(raw, fallbackTitle = "مشروع جديد") {
     meta: {
       title: String(obj.meta?.title || fallbackTitle),
       platform: String(obj.meta?.platform || state.platform),
+      archive_resources: obj.meta?.archive_resources || getArchiveResourcesConfig(),
       style: String(obj.meta?.style || state.style),
       custom_style: String(obj.meta?.custom_style || $("customStyleInput")?.value || ""),
       aspect_ratio: aspect,
@@ -1533,6 +1550,8 @@ const DIRECTOR_PLATFORM_SKILLS = {
   tiktok: { label: "TikTok (9:16)", extra: ["beat-sync-editing", "kinetic-typography", "caption-animation", "dramatic-sfx"] },
   instagram_reels: { label: "Reels (9:16)", extra: ["shot-composition", "kinetic-typography", "caption-animation", "color-motion"] },
   instagram_feed: { label: "IG Feed (4:5)", extra: ["shot-composition", "color-motion", "caption-animation"] },
+  facebook_reels: { label: "FB Reels (9:16)", extra: ["shot-composition", "kinetic-typography", "caption-animation", "color-motion"] },
+  facebook_feed: { label: "FB Feed (4:5)", extra: ["shot-composition", "color-motion", "caption-animation"] },
   linkedin: { label: "LinkedIn (4:5)", extra: ["shot-composition", "chart-animation", "caption-animation"] },
   x_twitter: { label: "X (16:9)", extra: ["kinetic-typography", "caption-animation", "soundtrack"] },
 };
@@ -1571,3 +1590,31 @@ function renderActiveDirectorSkills() {
 }
 
 if (typeof document !== 'undefined') { document.addEventListener('DOMContentLoaded', () => setTimeout(renderActiveDirectorSkills, 80)); }
+
+
+// v8.0 Resources from Archive config wired end-to-end
+function getArchiveResourcesConfig() {
+  const enEl = document.getElementById("archiveEnabled");
+  const phEl = document.getElementById("archivePhotos");
+  const vdEl = document.getElementById("archiveVideos");
+  const enabled = enEl ? Boolean(enEl.checked) : true;
+  const include_photos = phEl ? Boolean(phEl.checked) : true;
+  const include_videos = vdEl ? Boolean(vdEl.checked) : true;
+  return { enabled, include_photos, include_videos };
+}
+function bindArchiveResourceToggles() {
+  const enEl = document.getElementById("archiveEnabled");
+  const sub = document.getElementById("archiveSubToggles");
+  if (!enEl || !sub) return;
+  const sync = () => {
+    sub.classList.toggle("hidden", !enEl.checked);
+    state.archive_resources = getArchiveResourcesConfig();
+  };
+  enEl.addEventListener("change", sync);
+  document.getElementById("archivePhotos")?.addEventListener("change", sync);
+  document.getElementById("archiveVideos")?.addEventListener("change", sync);
+  sync();
+}
+if (typeof document !== "undefined") {
+  document.addEventListener("DOMContentLoaded", () => setTimeout(bindArchiveResourceToggles, 60));
+}

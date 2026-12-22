@@ -238,6 +238,78 @@
   body.landscape #visualHost > * { transform: scale(0.68); transform-origin: center top; }
   body.landscape #docTimeline { bottom: 118px !important; }
 
+  
+  /* v8.1 Complete Platform Safe-Zone Matrix (all 9 platforms) */
+  /* Tight Vertical 9:16: TikTok */
+  body[data-platform="tiktok"] .captions-box { bottom: 26% !important; left: 6% !important; right: 16% !important; width: auto !important; max-width: none !important; }
+  body[data-platform="tiktok"] .captions-inner { font-size: 32px !important; padding: 12px 20px !important; line-height: 1.42 !important; max-width: 100% !important; }
+  body[data-platform="tiktok"] #docTimeline { bottom: 39.5% !important; left: 6% !important; right: 16% !important; }
+  body[data-platform="tiktok"] #heroStage { padding: 15% 16% 46% 6% !important; }
+  body[data-platform="tiktok"] .top-bar { top: 11% !important; left: 6% !important; right: 16% !important; }
+  body[data-platform="tiktok"] .progress-track { bottom: 24% !important; left: 6% !important; right: 16% !important; }
+
+  /* Tight Vertical 9:16: Instagram Reels & Facebook Reels */
+  body[data-platform="instagram_reels"] .captions-box,
+  body[data-platform="facebook_reels"] .captions-box { bottom: 24% !important; left: 6% !important; right: 15% !important; width: auto !important; max-width: none !important; }
+  body[data-platform="instagram_reels"] .captions-inner,
+  body[data-platform="facebook_reels"] .captions-inner { font-size: 32px !important; padding: 12px 20px !important; line-height: 1.42 !important; max-width: 100% !important; }
+  body[data-platform="instagram_reels"] #docTimeline,
+  body[data-platform="facebook_reels"] #docTimeline { bottom: 37.5% !important; left: 6% !important; right: 15% !important; }
+  body[data-platform="instagram_reels"] #heroStage,
+  body[data-platform="facebook_reels"] #heroStage { padding: 15% 15% 44% 6% !important; }
+  body[data-platform="instagram_reels"] .top-bar,
+  body[data-platform="facebook_reels"] .top-bar { top: 12% !important; left: 6% !important; right: 15% !important; }
+  body[data-platform="instagram_reels"] .progress-track,
+  body[data-platform="facebook_reels"] .progress-track { bottom: 22% !important; left: 6% !important; right: 15% !important; }
+
+  /* Tight Vertical 9:16: YouTube Shorts */
+  body[data-platform="youtube_shorts"] .captions-box { bottom: 23% !important; left: 6% !important; right: 15% !important; width: auto !important; max-width: none !important; }
+  body[data-platform="youtube_shorts"] .captions-inner { font-size: 32px !important; padding: 12px 20px !important; line-height: 1.42 !important; max-width: 100% !important; }
+  body[data-platform="youtube_shorts"] #docTimeline { bottom: 36.5% !important; left: 6% !important; right: 15% !important; }
+  body[data-platform="youtube_shorts"] #heroStage { padding: 14% 15% 43% 6% !important; }
+  body[data-platform="youtube_shorts"] .top-bar { top: 10% !important; left: 6% !important; right: 15% !important; }
+  body[data-platform="youtube_shorts"] .progress-track { bottom: 21% !important; left: 6% !important; right: 15% !important; }
+
+  body[data-platform="tiktok"] #visualHost,
+  body[data-platform="instagram_reels"] #visualHost,
+  body[data-platform="facebook_reels"] #visualHost,
+  body[data-platform="youtube_shorts"] #visualHost { justify-content: flex-end !important; }
+  body[data-platform="tiktok"] #visualHost > *,
+  body[data-platform="instagram_reels"] #visualHost > *,
+  body[data-platform="facebook_reels"] #visualHost > *,
+  body[data-platform="youtube_shorts"] #visualHost > * { transform: scale(0.86); transform-origin: center bottom; }
+
+  /* Feed 4:5: Instagram Feed, Facebook Feed, LinkedIn */
+  body[data-platform="instagram_feed"] .top-bar,
+  body[data-platform="facebook_feed"] .top-bar { top: 6% !important; left: 5% !important; right: 5% !important; }
+  body[data-platform="instagram_feed"] .captions-box,
+  body[data-platform="facebook_feed"] .captions-box { bottom: 10% !important; left: 5% !important; right: 5% !important; }
+  body[data-platform="instagram_feed"] #docTimeline,
+  body[data-platform="facebook_feed"] #docTimeline { bottom: 21% !important; left: 5% !important; right: 5% !important; }
+  body[data-platform="instagram_feed"] .progress-track,
+  body[data-platform="facebook_feed"] .progress-track { bottom: 4% !important; left: 5% !important; right: 5% !important; }
+
+  body[data-platform="linkedin"] .top-bar { top: 6% !important; left: 6% !important; right: 6% !important; }
+  body[data-platform="linkedin"] .captions-box { bottom: 10% !important; left: 6% !important; right: 6% !important; }
+  body[data-platform="linkedin"] #docTimeline { bottom: 21% !important; left: 6% !important; right: 6% !important; }
+  body[data-platform="linkedin"] .progress-track { bottom: 4% !important; left: 6% !important; right: 6% !important; }
+
+  /* Landscape 16:9: YouTube & X */
+  body[data-platform="youtube"] .top-bar { top: 6% !important; left: 5% !important; right: 5% !important; }
+  body[data-platform="youtube"] .captions-box { bottom: 8% !important; left: 5% !important; right: 5% !important; }
+  body[data-platform="youtube"] #docTimeline { bottom: 18% !important; left: 5% !important; right: 5% !important; }
+  body[data-platform="youtube"] .progress-track { bottom: 3% !important; left: 5% !important; right: 5% !important; }
+
+  body[data-platform="x_twitter"] .top-bar { top: 6% !important; left: 6% !important; right: 6% !important; }
+  body[data-platform="x_twitter"] .captions-box { bottom: 10% !important; left: 6% !important; right: 6% !important; }
+  body[data-platform="x_twitter"] #docTimeline { bottom: 20% !important; left: 6% !important; right: 6% !important; }
+  body[data-platform="x_twitter"] .progress-track { bottom: 3% !important; left: 6% !important; right: 6% !important; }
+
+  /* Subtle warm cinema vignette & crisp legibility */
+  .vignette {
+    background: radial-gradient(ellipse at 48% 44%, transparent 46%, rgba(4, 6, 10, 0.72) 100%) !important;
+  }
+
   </style>
 </head>
 <body data-style="documentary">
@@ -411,7 +483,8 @@ function renderDocumentaryEngine(s, sIdx, scenes, localT, sDur, hasPhoto, colors
 
   // If scene has a REAL verified historical photo: keep frame open & clean! Just a refined lower-third + year stamp!
   if (hasPhoto) {
-    return `<div style="width:100%;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;padding-bottom:130px;padding-left:10px;padding-right:10px;">
+    const padBot = ["tiktok", "instagram_reels", "facebook_reels", "youtube_shorts"].includes(document.body.dataset.platform || "") ? 8 : 130;
+    return `<div style="width:100%;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;padding-bottom:${padBot}px;padding-left:10px;padding-right:10px;">
       <div style="max-width:86%;background:rgba(10,13,18,0.78);border-right:7px solid ${colors.accent};padding:22px 28px;border-radius:10px;backdrop-filter:blur(10px);box-shadow:0 18px 46px rgba(0,0,0,0.55);transform:translateX(${((1 - ease) * 38).toFixed(1)}px);opacity:${(0.35 + ease * 0.65).toFixed(2)};">
         ${year ? `<div style="font-size:24px;font-weight:900;color:${colors.accent};letter-spacing:2px;margin-bottom:6px;font-variant-numeric:tabular-nums;">${year}</div>` : ""}
         <div style="font-size:40px;font-weight:900;line-height:1.28;color:#FFFFFF;">${esc(kicker)}</div>
@@ -754,9 +827,43 @@ window.__setTime = function (tSec) {
   if (pSkill && document.body.dataset.platform !== pSkill.id) {
     document.body.dataset.platform = pSkill.id;
   }
-  const capWrap = document.getElementById("captionBox") || document.querySelector(".caption-bar");
-  if (capWrap && pSkill && Number.isFinite(Number(pSkill.caption_bottom_px))) {
-    capWrap.style.bottom = W > H ? "28px" : `${Math.max(40, Math.min(180, Number(pSkill.caption_bottom_px) * 0.68)).toFixed(0)}px`;
+  // v8.1 Complete Platform Safe-Zone & Attention-Grid Engine (all 9 platforms)
+  const sz = pSkill?.safe_zone || {};
+  const platId = pSkill?.id || document.body.dataset.platform || "";
+  const isVert = H > W;
+  const isTightVert = isVert && ["tiktok", "instagram_reels", "facebook_reels", "youtube_shorts"].includes(platId);
+  const topPct = Number(sz.top_pct) || (isTightVert ? 12 : 6);
+  const leftPct = Number(sz.left_pct) || (isTightVert ? 6 : 5);
+  const rightPct = Number(sz.right_pct) || (isTightVert ? 15 : 5);
+  const capBottomPct = Number(sz.caption_bottom_pct ?? sz.bottom_pct) || (isTightVert ? 24 : isVert ? 10 : 8);
+  const capWrap = document.getElementById("captionsBox") || document.querySelector(".captions-box");
+  if (capWrap) {
+    capWrap.style.bottom = `${capBottomPct}%`;
+    capWrap.style.left = `${leftPct}%`;
+    capWrap.style.right = `${rightPct}%`;
+    capWrap.style.width = "auto";
+  }
+  const tlSafe = document.getElementById("docTimeline");
+  if (tlSafe) {
+    tlSafe.style.bottom = `${isTightVert ? Math.min(41, capBottomPct + 13.5) : isVert ? Math.max(19, capBottomPct + 10) : Math.max(17, capBottomPct + 9.5)}%`;
+    tlSafe.style.left = `${leftPct}%`;
+    tlSafe.style.right = `${rightPct}%`;
+  }
+  const topHud = document.querySelector(".top-bar");
+  if (topHud) {
+    topHud.style.top = `${topPct}%`;
+    topHud.style.left = `${leftPct}%`;
+    topHud.style.right = `${rightPct}%`;
+  }
+  const heroSafe = document.getElementById("heroStage");
+  if (heroSafe && isTightVert) {
+    heroSafe.style.padding = `${topPct + 3}% ${rightPct}% ${Math.min(48, capBottomPct + 20)}% ${leftPct}%`;
+  }
+  const progSafe = document.querySelector(".progress-track");
+  if (progSafe) {
+    progSafe.style.bottom = `${Math.max(3, capBottomPct - (isTightVert ? 2 : 5))}%`;
+    progSafe.style.left = `${leftPct}%`;
+    progSafe.style.right = `${rightPct}%`;
   }
 
   // Documentary timeline ribbon

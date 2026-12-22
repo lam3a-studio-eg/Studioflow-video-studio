@@ -11,7 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 
-const UA = "StudioFlowAI/7.0 (educational documentary renderer; free-license archival fetcher)";
+const UA = "StudioFlowAI/8.0 (educational documentary renderer; free-license archival fetcher)";
 const ALLOWED_RE = /(public\s*domain|\bpd[-_\s]|\bcc0\b|\bcc\s*by(?:[-\s]sa)?\s*\d|\bcreative\s*commons\s*zero)/i;
 const REJECT_LIC_RE = /(\bnc\b|non[-\s]?commercial|\bnd\b|no[-\s]?deriv|fair\s*use|all\s*rights\s*reserved|copyrighted)/i;
 
@@ -20,7 +20,63 @@ export const JUNK_MEDIA_RE = /(?:^|[\s_\-.(\[])(logo|logos|icon|icons|emblem|sea
 
 const HISTORICAL_BONUS_RE = /(bundesarchiv|nara|national\s+archives|usmc|u\.s\.\s*navy|u\.s\.\s*army|signal\s+corps|imperial\s+war\s+museum|royal\s+air\s+force|library\s+of\s+congress|restoration|archival|archive|historical|war\s+museum|liberation|surrender|troops|soldiers|tanks|aircraft|battlefield|newsreel|prelinger|19\d\d)/i;
 
-const MIN_RELEVANCE_SCORE = 30;
+const MIN_RELEVANCE_SCORE = 34;
+
+// v8.0 Hard-reject pharmaceutical / product ads (fixes Burroughs Wellcome 1939 ad bug!)
+export const AD_PRODUCT_RE = /(?:^|[\s_\-.(\[])(chemist|druggist|burroughs|wellcome|tablet|tabloid|medicine|medicament|pharmacy|pharmaceutical|catalogue|catalog|advertisement|advert|price[\s_-]?list|product[\s_-]?ad|brochure|leaflet|ergometrine|vitamin|tonic|elixir|capsule|pills?|bottle|packaging|label[\s_-]?of)(?:$|[\s_\-.)\]])/i;
+
+// v8.0 Hard-reject modern politics/brands when topic is historical pre-1990 (fixes Trump Air Force One bug!)
+export const MODERN_POLITICS_RE = /(?:^|[\s_\-.(\[])(trump|biden|obama|clinton|bush|putin|macron|zelensky|netanyahu|air[\s_-]?force[\s_-]?one|iphone|ipad|tesla|spacex|covid|coronavirus|pandemic|smartphone|laptop|uber|airbnb|modern[\s_-]?day|contemporary)(?:$|[\s_\-.)\]])/i;
+
+export function extractTopicEraAnchor(scene = {}) {
+  const title = String(scene.meta?.title || "");
+  const allText = `${title} ${(scene.scenes || []).map((s) => `${s.headline || ""} ${s.narration || ""} ${s.broll_query || ""}`).join(" ")}`;
+  const lower = allText.toLowerCase();
+  const years = extractYears(allText);
+  const histYears = years.filter((y) => y < 1995);
+
+  if (/(world war ii|world war 2|wwii|ww2|الحرب العالمية الثانية|1939|1941|1944|1945|بولندا|برلين|باريس)/.test(lower)) {
+    return { anchor: "World War II", minYear: 1938, maxYear: 1946, isHistorical: true, years: [1939, 1945] };
+  }
+  if (/(world war i|world war 1|wwi|ww1|الحرب العالمية الأولى|1914|1918)/.test(lower)) {
+    return { anchor: "World War I", minYear: 1914, maxYear: 1919, isHistorical: true, years: [1914, 1918] };
+  }
+  if (histYears.length > 0) {
+    const lo = Math.min(...histYears);
+    const hi = Math.max(...histYears);
+    return { anchor: `${lo}${hi > lo ? `-${hi}` : ""}`, minYear: Math.max(1800, lo - 3), maxYear: Math.min(1995, hi + 3), isHistorical: true, years: histYears };
+  }
+  return { anchor: "", minYear: 1800, maxYear: 2030, isHistorical: false, years: [] };
+}
+
+/**
+ * Measure mean pixel luminance (0–255) of a downloaded image using FFmpeg raw gray output.
+ * Returns null if FFmpeg probe fails, otherwise 0..255.
+ */
+export function measureImageLuminance(imgPath) {
+  try {
+    const raw = execFileSync(
+      "ffmpeg",
+      ["-v", "error", "-i", imgPath, "-vf", "scale=48:48,format=gray", "-f", "rawvideo", "-frames:v", "1", "pipe:1"],
+      { maxBuffer: 64 * 1024 }
+    );
+    if (!raw || raw.length === 0) return null;
+    let sum = 0;
+    for (let i = 0; i < raw.length; i++) sum += raw[i];
+    return Number((sum / raw.length).toFixed(1));
+  } catch {
+    return null;
+  }
+}
+
+export function isAcceptableBrightness(imgPath) {
+  const luma = measureImageLuminance(imgPath);
+  if (luma === null) return { ok: true, luma: null };
+  // Reject pitch-black (< 28) or washed-out blank white (> 238)
+  if (luma < 28) return { ok: false, luma, reason: `too_dark (luma=${luma})` };
+  if (luma > 238) return { ok: false, luma, reason: `too_bright (luma=${luma})` };
+  return { ok: true, luma };
+}
 
 export function isFreeLicense(label = "") {
   const s = String(label || "").trim();
@@ -33,7 +89,8 @@ export function isJunkMediaCandidate(title = "", description = "", mime = "", ur
   const m = String(mime || "").toLowerCase();
   const u = String(url || "").toLowerCase();
   if (m.includes("svg") || u.endsWith(".svg") || u.endsWith(".gif") || m.includes("gif")) return true;
-  if (JUNK_MEDIA_RE.test(t)) return true;
+  if (JUNK_MEDIA_RE.test(t) || AD_PRODUCT_RE.test(t)) return true;
+  if (AD_PRODUCT_RE.test(String(description || "").slice(0, 320))) return true;
   const d = String(description || "").slice(0, 260).toLowerCase();
   if (/\b(logo of|icon of|coat of arms of|flag of|deutsche welle|tv station logo|broadcast logo)\b/i.test(d)) return true;
   return false;
@@ -65,7 +122,7 @@ export function extractYears(text = "") {
  * Computes strict historical + topical relevance score.
  * Returns -100 if candidate is junk (logo, icon, modern broadcast graphic, etc.).
  */
-export function scoreCandidate(cand, query = "", sceneContext = "") {
+export function scoreCandidate(cand, query = "", sceneContext = "", eraInfo = null) {
   const title = String(cand.title || "");
   const desc = String(cand.description || "");
   const cats = String(cand.categories || "");
@@ -73,6 +130,14 @@ export function scoreCandidate(cand, query = "", sceneContext = "") {
   const url = String(cand.download_url || "");
 
   if (isJunkMediaCandidate(title, desc, mime, url)) return -100;
+  const hayAll = `${title} ${desc} ${cats}`.toLowerCase();
+  const isHistTopic = Boolean(eraInfo?.isHistorical) || (extractYears(`${query} ${sceneContext}`).some((y) => y < 1990));
+  const polMatch = hayAll.match(MODERN_POLITICS_RE);
+  if (polMatch && !`${query} ${sceneContext}`.toLowerCase().includes(polMatch[1].toLowerCase())) return -120;
+  if ((eraInfo?.era_mode === "historical" || (eraInfo?.era_mode !== "modern" && isHistTopic)) && cand.date) {
+    const cy = extractYears(String(cand.date));
+    if (cy.length > 0 && Math.min(...cy) >= 2005) return -90;
+  }
 
   const haystack = `${title} ${desc} ${cats}`.toLowerCase();
   const queryTokens = extractTokens(query);
@@ -350,10 +415,18 @@ async function searchOptionalStock(query) {
 }
 
 export async function fetchMediaForScenes(scene, tmpDir, options = {}) {
-  if (options.enabled === false || !scene || !Array.isArray(scene.scenes)) {
+  const archCfg = scene?.meta?.archive_resources || options.archive_resources || {};
+  const archEnabled = archCfg.enabled !== undefined ? Boolean(archCfg.enabled) : (options.enabled !== false);
+  const allowPhotos = archCfg.include_photos !== undefined ? Boolean(archCfg.include_photos) : true;
+  const allowVideos = archCfg.include_videos !== undefined ? Boolean(archCfg.include_videos) : true;
+
+  if (!archEnabled || (!allowPhotos && !allowVideos) || !scene || !Array.isArray(scene.scenes)) {
+    console.log(`[media-fetch] Archive resources disabled (enabled=${archEnabled}, photos=${allowPhotos}, videos=${allowVideos})`);
     return { matched: 0, updatedScene: scene, attributionsPath: null };
   }
   fs.mkdirSync(tmpDir, { recursive: true });
+  const eraInfo = extractTopicEraAnchor(scene);
+  if (eraInfo.anchor) console.log(`[media-fetch] Global era anchor: "${eraInfo.anchor}" (historical=${eraInfo.isHistorical}, range=${eraInfo.minYear}-${eraInfo.maxYear})`);
   const usedIds = new Set();
   const attributions = [];
   let matched = 0;
@@ -361,28 +434,40 @@ export async function fetchMediaForScenes(scene, tmpDir, options = {}) {
   for (let i = 0; i < scene.scenes.length; i++) {
     const s = scene.scenes[i];
     const mType = String(s.media_type || "auto").toLowerCase();
-    const query = deriveFallbackQuery(s, scene.meta || {});
+    let query = deriveFallbackQuery(s, scene.meta || {});
     if (mType === "none" || !query) {
       console.log(`[media-fetch] scene ${i + 1} skipped (type=${mType}, empty query)`);
       continue;
     }
-    if (!s.broll_query) s.broll_query = query;
+    const sceneEraMode = String(s.director?.era_mode || (eraInfo.isHistorical ? "historical" : "timeless"));
+    const sceneAnchor = String(s.director?.era_query_anchor || (sceneEraMode === "historical" ? eraInfo.anchor : "")).trim();
+    const effectiveEraInfo = {
+      ...eraInfo,
+      era_mode: sceneEraMode,
+      isHistorical: sceneEraMode === "historical",
+      anchor: sceneAnchor,
+    };
+    if (sceneEraMode === "historical" && sceneAnchor && !query.toLowerCase().includes(sceneAnchor.toLowerCase()) && !/\b(19[1-4]\d|wwi|wwii|world war)\b/i.test(query)) {
+      query = `${query} ${sceneAnchor}`.trim();
+    }
+    s.broll_query = query;
 
     let candidates = [];
-    const wantVideo = mType === "video" || mType === "auto";
+    const wantVideo = allowVideos && (mType === "video" || mType === "auto");
+    const wantPhoto = allowPhotos && (mType === "image" || mType === "auto");
     if (wantVideo) {
       candidates.push(...(await searchOptionalStock(query).catch(() => [])));
       candidates.push(...(await searchInternetArchive(query).catch(() => [])));
       candidates.push(...(await searchWikimedia(query, true).catch(() => [])));
     }
-    if (mType === "image" || mType === "auto") {
+    if (wantPhoto) {
       candidates.push(...(await searchWikimedia(query, false).catch(() => [])));
     }
 
-    const sceneContext = `${s.headline || ""} ${s.narration || ""} ${scene.meta?.title || ""}`;
+    const sceneContext = `${s.headline || ""} ${s.narration || ""} ${scene.meta?.title || ""} ${eraInfo.anchor}`;
     const ranked = candidates
       .filter((c) => !usedIds.has(c.id))
-      .map((c) => ({ ...c, _score: scoreCandidate(c, query, sceneContext) }))
+      .map((c) => ({ ...c, _score: scoreCandidate(c, query, sceneContext, effectiveEraInfo) }))
       .filter((c) => c._score >= MIN_RELEVANCE_SCORE)
       .sort((a, b) => b._score - a._score);
 
@@ -412,7 +497,15 @@ export async function fetchMediaForScenes(scene, tmpDir, options = {}) {
         if (extractPoster(dest, pOut)) posterPath = pOut;
       }
 
-      picked = { cand, dest, posterPath, info };
+      const br = isAcceptableBrightness(posterPath);
+      if (!br.ok) {
+        console.warn(`[media-fetch] scene ${i + 1} rejected "${cand.title}" -> ${br.reason}`);
+        try { fs.unlinkSync(dest); } catch {}
+        if (posterPath !== dest) { try { fs.unlinkSync(posterPath); } catch {} }
+        continue;
+      }
+
+      picked = { cand, dest, posterPath, info, luma: br.luma };
       break;
     }
 
@@ -431,6 +524,7 @@ export async function fetchMediaForScenes(scene, tmpDir, options = {}) {
       width: picked.info.width,
       height: picked.info.height,
       duration: picked.info.duration,
+      brightness_luma: picked.luma,
     };
     attributions.push({
       scene_index: i + 1,

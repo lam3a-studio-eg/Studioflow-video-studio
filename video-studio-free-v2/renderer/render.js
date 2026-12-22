@@ -65,7 +65,7 @@ async function main() {
   let voiceWav = args.voice && fs.existsSync(args.voice) ? args.voice : null;
   let voiceSource = voiceWav ? "provided_wav" : "none";
   if (!voiceWav) {
-    if (!scene.director_plan || scene.director_plan.version !== "7.1.0") {
+    if (!scene.director_plan || scene.director_plan.version !== "8.1.0") {
     scene = applyMasterDirector(scene);
     console.log(`[director] Active stack (${scene.director_plan.platform_skill.id} + ${scene.director_plan.style_skill.id}): ${scene.director_plan.active_skills.map((k) => k.id).join(", ")}`);
   }

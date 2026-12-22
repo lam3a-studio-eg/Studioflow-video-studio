@@ -375,7 +375,8 @@ html, body {
   cursor: pointer;
 }
 .cdd-opt:hover, .cdd-opt.selected { background: rgba(180, 255, 57, 0.13); }
-.cdd-opt-ico { font-size: 16px; }
+.cdd-opt-ico { font-size: 16px; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; flex-shrink: 0; }
+.platform-svg-ico { width: 19px; height: 19px; display: block; flex-shrink: 0; }
 .cdd-opt-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .cdd-opt-body strong { font-size: 13px; }
 .cdd-opt-body small { font-size: 11px; color: var(--muted); }
@@ -702,3 +703,31 @@ html, body {
 .director-skill-chip.director { background: rgba(255, 209, 102, 0.16); border-color: rgba(255, 209, 102, 0.45); color: #ffd166; }
 .director-skill-chip.platform { background: rgba(76, 201, 240, 0.14); border-color: rgba(76, 201, 240, 0.4); color: #72d5f5; }
 .director-skill-chip.style { background: rgba(230, 57, 70, 0.16); border-color: rgba(230, 57, 70, 0.45); color: #ff8b94; }
+
+/* v8.0 Resources from Archive Control */
+.archive-resources-panel {
+  margin-top: 12px;
+  padding: 10px 13px;
+  border-radius: 12px;
+  background: rgba(16, 20, 31, 0.72);
+  border: 1px solid rgba(114, 213, 245, 0.22);
+}
+.archive-master-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #f0f4f8;
+  cursor: pointer;
+}
+.archive-sub-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 8px;
+  padding-inline-start: 22px;
+  font-size: 11.5px;
+  color: #cbd5e1;
+}
+.archive-sub-row label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.archive-sub-row.hidden { display: none; }

@@ -867,14 +867,14 @@ export default {
         const style = url.searchParams.get("style") || "documentary";
         const aspect_ratio = url.searchParams.get("aspect_ratio") || "";
         const plan = resolveExecutableStack({ platform, style, aspect_ratio });
-        return jsonResponse({ ok: true, version: "7.1.0", director_skill: "master-director", ...plan }, 200, corsHeaders);
+        return jsonResponse({ ok: true, version: "8.1.0", director_skill: "master-director", ...plan }, 200, corsHeaders);
       }
       if (path === "/api/health" && request.method === "GET") {
         return jsonResponse(
           {
             ok: true,
             service: "studioflow-video-worker",
-            version: "7.1.0",
+            version: "8.1.0",
             groq_model: env.GROQ_MODEL || "qwen/qwen3.8-27b",
             groq_fallback_model: env.GROQ_FALLBACK_MODEL || "openai/gpt-oss-120b",
             configured: {

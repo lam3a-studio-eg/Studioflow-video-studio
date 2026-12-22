@@ -1,5 +1,5 @@
 /**
- * StudioFlow AI v7.0 — Unified Executable Skill Runtime Engine.
+ * StudioFlow AI v8.1 — Unified Executable Skill Runtime Engine.
  * Runs identically in Cloudflare Workers (apps/worker/src/) and Node Renderer (renderer/).
  *
  * Honesty note:
@@ -36,7 +36,7 @@ export const EXECUTABLE_PLATFORM_SKILLS = Object.freeze({
       aspect_ratio: "16:9",
       width: 1920,
       height: 1080,
-      safe_zone: { top_px: 64, bottom_px: 130, side_px: 96 },
+      safe_zone: { top_px: 64, bottom_px: 130, side_px: 96, top_pct: 6, bottom_pct: 8, left_pct: 5, right_pct: 5, caption_bottom_pct: 8 },
       hook_window_sec: 15,
       cut_cadence_sec: 5.5,
       loop_ending: false,
@@ -65,7 +65,7 @@ export const EXECUTABLE_PLATFORM_SKILLS = Object.freeze({
       aspect_ratio: "9:16",
       width: 1080,
       height: 1920,
-      safe_zone: { top_px: 150, bottom_px: 340, side_px: 72 },
+      safe_zone: { top_px: 192, bottom_px: 442, side_px: 65, top_pct: 10, bottom_pct: 23, left_pct: 6, right_pct: 15, caption_bottom_pct: 23 },
       hook_window_sec: 2.5,
       cut_cadence_sec: 3.2,
       loop_ending: true,
@@ -95,7 +95,7 @@ export const EXECUTABLE_PLATFORM_SKILLS = Object.freeze({
       aspect_ratio: "9:16",
       width: 1080,
       height: 1920,
-      safe_zone: { top_px: 150, bottom_px: 380, side_px: 76 },
+      safe_zone: { top_px: 211, bottom_px: 499, side_px: 76, top_pct: 11, bottom_pct: 26, left_pct: 6, right_pct: 16, caption_bottom_pct: 26 },
       hook_window_sec: 2.0,
       cut_cadence_sec: 2.8,
       loop_ending: true,
@@ -124,7 +124,7 @@ export const EXECUTABLE_PLATFORM_SKILLS = Object.freeze({
       aspect_ratio: "9:16",
       width: 1080,
       height: 1920,
-      safe_zone: { top_px: 140, bottom_px: 320, side_px: 72 },
+      safe_zone: { top_px: 230, bottom_px: 461, side_px: 65, top_pct: 12, bottom_pct: 24, left_pct: 6, right_pct: 15, caption_bottom_pct: 24 },
       hook_window_sec: 2.5,
       cut_cadence_sec: 3.3,
       loop_ending: true,
@@ -152,7 +152,7 @@ export const EXECUTABLE_PLATFORM_SKILLS = Object.freeze({
       aspect_ratio: "4:5",
       width: 1080,
       height: 1350,
-      safe_zone: { top_px: 96, bottom_px: 160, side_px: 64 },
+      safe_zone: { top_px: 81, bottom_px: 135, side_px: 54, top_pct: 6, bottom_pct: 10, left_pct: 5, right_pct: 5, caption_bottom_pct: 10 },
       hook_window_sec: 3.0,
       cut_cadence_sec: 4.5,
       loop_ending: false,
@@ -163,6 +163,63 @@ export const EXECUTABLE_PLATFORM_SKILLS = Object.freeze({
       loudness_lufs: -14,
     },
     audio_rules: { music_gain_scale: 0.96, sfx_density: "subtle" },
+    voice_rules: { speed_bias: 0.0, pause_scale: 1.0 },
+    companion_skills: ["shot-composition", "color-motion", "caption-animation"],
+  },
+  facebook_reels: {
+    id: "facebook_reels",
+    name_ar: "فيسبوك ريلز (9:16)",
+    name_en: "Facebook Reels (9:16)",
+    category: "platform",
+    execution_layer: "runtime_engine",
+    prompt_rules: [
+      "Open with a clear visual hook inside the first 1.5-3.0 seconds tailored for broad mobile scrolling.",
+      "Keep headlines punchy and legible inside Facebook Reels safe zones (clear of header, bottom caption, and right action rail).",
+      "Close with a clean payoff or loopable beat encouraging shares and comments.",
+    ],
+    platform_rules: {
+      aspect_ratio: "9:16",
+      width: 1080,
+      height: 1920,
+      safe_zone: { top_px: 230, bottom_px: 461, side_px: 65, top_pct: 12, bottom_pct: 24, left_pct: 6, right_pct: 15, caption_bottom_pct: 24 },
+      hook_window_sec: 2.5,
+      cut_cadence_sec: 3.4,
+      loop_ending: true,
+      chapter_markers: false,
+      end_screen_safe: false,
+      caption_bottom_px: 118,
+      caption_max_words: 5,
+      loudness_lufs: -14,
+    },
+    audio_rules: { music_gain_scale: 1.03, sfx_density: "balanced" },
+    voice_rules: { speed_bias: 0.02, pause_scale: 0.9 },
+    companion_skills: ["shot-composition", "kinetic-typography", "caption-animation", "color-motion"],
+  },
+  facebook_feed: {
+    id: "facebook_feed",
+    name_ar: "فيسبوك بوست (4:5)",
+    name_en: "Facebook Feed (4:5)",
+    category: "platform",
+    execution_layer: "runtime_engine",
+    prompt_rules: [
+      "Optimize framing for clean 4:5 mobile Facebook feed autoplay with instant visual clarity.",
+      "Keep high-contrast RTL captions concise so the message works with or without sound.",
+    ],
+    platform_rules: {
+      aspect_ratio: "4:5",
+      width: 1080,
+      height: 1350,
+      safe_zone: { top_px: 81, bottom_px: 135, side_px: 54, top_pct: 6, bottom_pct: 10, left_pct: 5, right_pct: 5, caption_bottom_pct: 10 },
+      hook_window_sec: 3.0,
+      cut_cadence_sec: 4.5,
+      loop_ending: false,
+      chapter_markers: false,
+      end_screen_safe: false,
+      caption_bottom_px: 70,
+      caption_max_words: 6,
+      loudness_lufs: -14,
+    },
+    audio_rules: { music_gain_scale: 0.98, sfx_density: "subtle" },
     voice_rules: { speed_bias: 0.0, pause_scale: 1.0 },
     companion_skills: ["shot-composition", "color-motion", "caption-animation"],
   },
@@ -180,7 +237,7 @@ export const EXECUTABLE_PLATFORM_SKILLS = Object.freeze({
       aspect_ratio: "4:5",
       width: 1080,
       height: 1350,
-      safe_zone: { top_px: 88, bottom_px: 150, side_px: 64 },
+      safe_zone: { top_px: 81, bottom_px: 135, side_px: 65, top_pct: 6, bottom_pct: 10, left_pct: 6, right_pct: 6, caption_bottom_pct: 10 },
       hook_window_sec: 3.5,
       cut_cadence_sec: 4.8,
       loop_ending: false,
@@ -208,7 +265,7 @@ export const EXECUTABLE_PLATFORM_SKILLS = Object.freeze({
       aspect_ratio: "16:9",
       width: 1920,
       height: 1080,
-      safe_zone: { top_px: 60, bottom_px: 120, side_px: 80 },
+      safe_zone: { top_px: 65, bottom_px: 108, side_px: 115, top_pct: 6, bottom_pct: 10, left_pct: 6, right_pct: 6, caption_bottom_pct: 10 },
       hook_window_sec: 2.0,
       cut_cadence_sec: 3.8,
       loop_ending: false,
@@ -376,7 +433,7 @@ export const EXECUTABLE_STYLE_SKILLS = Object.freeze({
     vignette: 0.45,
     voice_defaults: { dialect: "ms", archetype: "doc", narrator_label_ar: "الراوي الوثائقي" },
     skill_stack: ["vox-explainer", "archival-ken-burns", "map-animation", "kinetic-typography", "soundtrack", "dramatic-sfx", "color-motion", "caption-animation", "shot-composition", "voice-director"],
-    allowed_visual_modes: ["archival_photo", "archival_video", "vox_map", "timeline_ribbon", "dossier_clipping", "kinetic_quote"],
+    allowed_visual_modes: ["archival_video", "archival_photo", "vox_map", "whiteboard_draw", "timeline_ribbon", "dossier_clipping", "kinetic_quote"],
     prompt_rules: [
       "STRICT Modern Standard Arabic (الفصحى الوثائقية الرصينة) — NEVER Egyptian colloquialisms (no فـ 1941, ده, دي, اللي, كده, عشان).",
       "Alternating visual grammar: archival photo -> strategic map -> timeline/dossier -> shock quote -> solemn aftermath.",
@@ -715,6 +772,8 @@ export function normalizePlatformId(platform = "", aspectRatio = "") {
   if (p === "tiktok" || p === "tt") return "tiktok";
   if (p === "instagram_reels" || p === "reels" || p === "instagram" || p === "ig" || p === "ig_reels") return "instagram_reels";
   if (p === "instagram_feed" || p === "ig_feed" || p === "feed" || p === "post") return "instagram_feed";
+  if (p === "facebook_reels" || p === "fb_reels" || p === "fbreels") return "facebook_reels";
+  if (p === "facebook_feed" || p === "fb_feed" || p === "facebook" || p === "fb" || p === "fb_post") return "facebook_feed";
   if (p === "linkedin" || p === "li") return "linkedin";
   if (p === "x" || p === "twitter" || p === "x_twitter") return "x_twitter";
   if (aspectRatio === "16:9") return "youtube";

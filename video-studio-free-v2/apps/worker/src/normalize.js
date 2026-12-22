@@ -249,6 +249,7 @@ export function normalizeSceneJson(input, fallbackMeta = {}) {
       guest_archetype: guestArchetype,
       media_mode: mediaMode,
       allow_archival_footage: allowArchival,
+      archive_resources: metaSrc.archive_resources || fallbackMeta.archive_resources || { enabled: allowArchival, include_photos: true, include_videos: true },
       cast_preset: castPreset,
       cast,
       captions: String(metaSrc.captions || fallbackMeta.captions || "rtl_karaoke"),

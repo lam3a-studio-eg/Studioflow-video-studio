@@ -101,6 +101,33 @@ const DATA_RE = /(%|نسبة|مليون|مليار|إحصائ|رقم|أرقام|
 const TECH_RE = /(كود|برمجة|ذكاء|نظام|خوارزمية|تطبيق|سيرفر|أتمتة|تكنولوجيا|code|ai|algorithm|server|tech|hack|terminal|software|api|automation)/i;
 const YEAR_RE = /\b(1[5-9]\d{2}|20[0-3]\d)\b/;
 
+
+const MODERN_BRIDGE_RE = /(اليوم|الآن|حالياً|حاليا|في عصرنا|العالم الحديث|لا تزال|حتى اليوم|أوروبا الحديثة|في وقتنا|today|nowadays|modern|currently|present\s+day|still\s+shapes?|remains?\s+today|legacy\s+today)/i;
+
+function classifySceneEra(text, topicTitle, globalIsHistorical, globalAnchor) {
+  // Closing/bridging scenes connecting past to present intelligently shift to "modern"!
+  if (MODERN_BRIDGE_RE.test(text) && !/\b(19[0-4]\d|18\d\d)\b/.test(text)) {
+    return { era_mode: "modern", era_range: "2010-2026", era_query_anchor: "" };
+  }
+  const sceneYears = (String(text || "").match(/\b(1[89]\d{2}|20[0-2]\d)\b/g) || []).map(Number);
+  if (sceneYears.length > 0) {
+    const minY = Math.min(...sceneYears);
+    const maxY = Math.max(...sceneYears);
+    if (maxY < 1995) {
+      return {
+        era_mode: "historical",
+        era_range: minY === maxY ? `${minY}` : `${minY}-${maxY}`,
+        era_query_anchor: globalAnchor ? `${globalAnchor} ${minY}` : `${minY}`,
+      };
+    }
+    return { era_mode: "modern", era_range: `${minY}-${maxY}`, era_query_anchor: "" };
+  }
+  if (globalIsHistorical) {
+    return { era_mode: "historical", era_range: "historical", era_query_anchor: globalAnchor || "" };
+  }
+  return { era_mode: "timeless", era_range: "", era_query_anchor: "" };
+}
+
 function clamp(v, lo, hi) {
   return Math.max(lo, Math.min(hi, v));
 }
@@ -158,8 +185,11 @@ function chooseVisualMode(s, idx, total, styleSkill, text, hasRealMedia, mediaTy
     return "kinetic_quote";
   }
 
-  // Documentary & Vox-map intelligent scene alternation
-  if (MAP_RE.test(text) && allowed.includes("vox_map")) return "vox_map";
+  // Documentary & Vox-map intelligent hybrid multi-style alternation
+  const hybridAllowed = Array.isArray(s._hybrid_modes) && s._hybrid_modes.length > 0 ? s._hybrid_modes : null;
+  const canUse = (m) => allowed.includes(m) && (!hybridAllowed || hybridAllowed.includes(m));
+  if (MAP_RE.test(text) && canUse("vox_map")) return "vox_map";
+  if (/(توضيح|شرح|كيف|سبب|مخطط|علاقة|خطة|مقارنة|رابط|بينما|explain|why|how|link|plan)/i.test(text) && canUse("whiteboard_draw")) return "whiteboard_draw";
   if (DOC_RE.test(text) && allowed.includes("dossier_clipping")) return "dossier_clipping";
   if (YEAR_RE.test(text) && idx > 0 && idx < total - 1 && allowed.includes("timeline_ribbon")) return "timeline_ribbon";
   if (SHOCK_RE.test(text) && allowed.includes("kinetic_quote")) return "kinetic_quote";
@@ -372,6 +402,14 @@ export function applyMasterDirector(scene = {}, overrides = {}) {
   const emotionalArc = [];
   const directedScenes = [];
 
+  const globalTitleText = `${meta.title || ""} ${scenes.map((x) => `${x.headline || ""} ${x.narration || ""}`).join(" ")}`;
+  const globalIsHistorical = /(world war|wwii|ww2|wwi|ww1|الحرب العالمية|1939|1941|1944|1945|1914|1918|تاريخ|التاريخ)/.test(globalTitleText.toLowerCase());
+  const globalAnchor = /(world war ii|world war 2|wwii|ww2|الحرب العالمية الثانية|1939|1944|1945)/i.test(globalTitleText)
+    ? "World War II"
+    : /(world war i|world war 1|wwi|ww1|الحرب العالمية الأولى|1914|1918)/i.test(globalTitleText)
+    ? "World War I"
+    : "";
+
   for (let i = 0; i < total; i++) {
     const s = scenes[i];
     const text = `${s.headline || ""} ${s.narration || s.text || s.line || ""}`.trim();
@@ -392,6 +430,7 @@ export function applyMasterDirector(scene = {}, overrides = {}) {
     const transition_in = chooseTransition(beat, i, platformSkill.id);
     const skill_stack = buildSceneSkillStack({ visualMode: visual_mode, sfxCues: sfx_cues, styleSkill, platformSkill });
 
+    const eraMeta = classifySceneEra(text, meta.title || "", globalIsHistorical, globalAnchor);
     const reason = `${beat} (${Math.round(intensity * 100)}%) → ${visual_mode}, cam=${camera_move}, voice=${voice_direction.emotion}@${voice_direction.speed}x, music=${music_cue.curve}`;
 
     emotionalArc.push({ scene_index: i + 1, narrative_beat: beat, intensity, emotion: voice_direction.emotion, music_curve: music_cue.curve });
@@ -409,15 +448,24 @@ export function applyMasterDirector(scene = {}, overrides = {}) {
         camera_move,
         transition_in,
         narrative_beat: beat,
+        era_mode: eraMeta.era_mode,
+        era_range: eraMeta.era_range,
+        era_query_anchor: eraMeta.era_query_anchor,
         intensity,
         platform_safe_zone: platformSkill.platform_rules.safe_zone,
+        film_direction: {
+          act: i === 0 ? "Act I — Hook" : i === total - 1 ? "Act III — Resolution" : beat === "climax" ? "Act II — Climax" : "Act II — Escalation",
+          audio_cut: beat === "shock_reveal" || beat === "climax" ? "j_cut_lead_200ms" : beat === "aftermath" ? "l_cut_trail_350ms" : "clean_sync",
+          focal_rule: platformSkill.platform_rules.aspect_ratio === "9:16" ? "upper_center_safe_grid" : "rule_of_thirds",
+          montage_note: beat === "climax" ? "contrast_high_energy_against_next_silence" : "continuity_flow",
+        },
         reason,
       },
     });
   }
 
   const director_plan = {
-    version: "7.1.0",
+    version: "8.1.0",
     director_skill: "master-director",
     generated_at: new Date().toISOString(),
     platform_skill: {
