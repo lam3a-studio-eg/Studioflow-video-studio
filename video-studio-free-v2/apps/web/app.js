@@ -1,3 +1,31 @@
+const PLATFORM_ASPECT_MAP = {
+  youtube: "16:9",
+  x_twitter: "16:9",
+  youtube_shorts: "9:16",
+  tiktok: "9:16",
+  instagram_reels: "9:16",
+  facebook_reels: "9:16",
+  instagram_feed: "4:5",
+  facebook_feed: "4:5",
+  linkedin: "4:5"
+};
+function syncPlatformSelection(plat) {
+  const p = String(plat || state.platform || "tiktok").toLowerCase();
+  const aspect = PLATFORM_ASPECT_MAP[p];
+  if (aspect && state.aspect !== aspect) {
+    state.aspect = aspect;
+    if (typeof renderCustomDropdown === "function") {
+      try { renderCustomDropdown("aspect"); } catch (_) {}
+    }
+  }
+  if (typeof renderActiveSkillsBar === "function") {
+    try { renderActiveSkillsBar(); } catch (_) {}
+  } else if (typeof refreshActiveSkills === "function") {
+    try { refreshActiveSkills(); } catch (_) {}
+  } else if (typeof updateSkillsPreview === "function") {
+    try { updateSkillsPreview(); } catch (_) {}
+  }
+}
 const STYLE_AUTO_PRESETS = {
   "kinetic-promo": {
     "dialect": "eg",
