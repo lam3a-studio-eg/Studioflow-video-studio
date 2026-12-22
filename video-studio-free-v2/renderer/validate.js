@@ -21,7 +21,7 @@ export function validateScene(scene) {
     errors.push("Missing required object: meta");
   } else {
     if (!meta.title) errors.push("meta.title is required");
-    if (!["9:16", "16:9", "1:1"].includes(meta.aspect_ratio)) {
+    if (!["9:16", "16:9", "1:1", "4:5"].includes(meta.aspect_ratio)) {
       errors.push(`Invalid meta.aspect_ratio: ${meta.aspect_ratio}`);
     }
     if (!Number.isFinite(meta.width) || meta.width < 320) errors.push("meta.width must be >= 320");

@@ -1,3 +1,4 @@
+import { applyMasterDirector } from "./director.js";
 /**
  * StudioFlow AI v4 — Real Headless Chromium + FFmpeg Deterministic Renderer.
  * Replaces the old FFmpeg drawbox placeholder with real animated HTML/CSS/SVG/Canvas
@@ -64,7 +65,11 @@ async function main() {
   let voiceWav = args.voice && fs.existsSync(args.voice) ? args.voice : null;
   let voiceSource = voiceWav ? "provided_wav" : "none";
   if (!voiceWav) {
-    const vRes = await generatePerSceneVoice(scene, path.join(tmpDir, "tts"), {
+    if (!scene.director_plan || scene.director_plan.version !== "7.1.0") {
+    scene = applyMasterDirector(scene);
+    console.log(`[director] Active stack (${scene.director_plan.platform_skill.id} + ${scene.director_plan.style_skill.id}): ${scene.director_plan.active_skills.map((k) => k.id).join(", ")}`);
+  }
+  const vRes = await generatePerSceneVoice(scene, path.join(tmpDir, "tts"), {
       requireVoice: args.requireVoice && !args.dryRun,
     });
     if (vRes.ok) {
@@ -99,7 +104,10 @@ async function main() {
   // 2. Synthesize soft ambient bed + subtle transition whoosh
   const bedWav = path.join(tmpDir, "bed.wav");
   const srtPath = path.join(tmpDir, "captions.srt");
-  synthesizeAudioBed(scene, bedWav);
+  // Re-run Master Director after media fetch so archival_photo/video visual_modes reflect verified matched media
+  scene = applyMasterDirector(scene);
+  const bedRes = synthesizeAudioBed(scene, bedWav);
+  console.log(`[audio] Dynamic score=${bedRes.mood} bpm=${bedRes.bpm} sfx=${bedRes.sfxCount} sceneRMS=${(bedRes.sceneRms || []).map((r) => `${r.beat}:${r.rms}`).join(", ")}`);
   const createdSrt = buildSrtCaptions(scene, wordsObj, srtPath);
 
   // 3. Launch Headless Chromium & load template.html
@@ -175,14 +183,14 @@ async function main() {
       throw new Error("template.html __STUDIO_INIT__ threw: " + (initRes.exceptionDetails.text || "JS error"));
     }
     const readyCheck = await browser.send("Runtime.evaluate", {
-      expression: "({ ready: Boolean(window.__STUDIO_READY__), hasSeek: typeof window.__STUDIO_SEEK__ === 'function', headline: document.getElementById('headline')?.textContent || '', chapter: document.getElementById('chapterPill')?.textContent || '' })",
+      expression: "({ ready: Boolean(window.__STUDIO_READY__), hasSeek: typeof window.__STUDIO_SEEK__ === 'function', style: document.body.dataset.style || '', hostLen: (document.getElementById('visualHost')?.innerHTML || '').length, chapter: document.getElementById('chapterPill')?.textContent || '' })",
       returnByValue: true,
     });
     const rc = readyCheck?.result?.value || {};
-    if (!rc.ready || !rc.hasSeek || rc.headline.includes("\u062c\u0627\u0631\u064d \u0627\u0644\u062a\u062d\u0645\u064a\u0644")) {
+    if (!rc.ready || !rc.hasSeek || rc.hostLen === 0) {
       throw new Error("FAIL-FAST: template.html not initialized: " + JSON.stringify(rc));
     }
-    console.log("[render] Template OK:", rc.chapter, rc.headline.slice(0, 48));
+    console.log("[render] Template OK:", rc.chapter, "style=" + rc.style, "visualBytes=" + rc.hostLen);
 
     for (let f = 0; f < totalFrames; f++) {
       const tSec = f / captureFps;

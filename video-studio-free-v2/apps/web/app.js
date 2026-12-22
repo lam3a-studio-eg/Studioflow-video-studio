@@ -289,6 +289,7 @@ const STYLE_AUTO_PRESETS = {
   }
 };
 function applyStyleAutoPreset(styleId) {
+  setTimeout(() => renderActiveDirectorSkills(), 0);
   if (typeof STYLE_AUTO_PRESETS === "undefined" || typeof state === "undefined") return;
   const p = STYLE_AUTO_PRESETS[styleId] || STYLE_AUTO_PRESETS["kinetic-promo"];
   if (!p) return;
@@ -609,8 +610,8 @@ function normalizeSceneLocal(raw, fallbackTitle = "مشروع جديد") {
       allow_archival_footage: obj.meta?.allow_archival_footage !== undefined ? Boolean(obj.meta.allow_archival_footage) : (state.allowArchival !== false),
       auto_mix_styles: Boolean(obj.meta?.auto_mix_styles ?? state.autoMixStyles),
       multi_speaker: Boolean(obj.meta?.multi_speaker ?? (STYLES_CATALOG.find((s) => s.id === state.style) || {}).multiSpeaker),
-      cast_preset: String(obj.meta?.cast_preset || state.castPreset || "host_guest"),
-      cast: Array.isArray(obj.meta?.cast) && obj.meta.cast.length ? obj.meta.cast : state.cast,
+      cast_preset: Boolean(obj.meta?.multi_speaker ?? (STYLES_CATALOG.find((s) => s.id === state.style) || {}).multiSpeaker) ? String(obj.meta?.cast_preset || state.castPreset || "host_guest") : "",
+      cast: Boolean(obj.meta?.multi_speaker ?? (STYLES_CATALOG.find((s) => s.id === state.style) || {}).multiSpeaker) ? (Array.isArray(obj.meta?.cast) && obj.meta.cast.length ? obj.meta.cast : state.cast) : [],
       captions: "rtl_karaoke",
       brand_preset: String(obj.meta?.brand_preset || state.brand || "none"),
       no_prices_rule: (obj.meta?.brand_preset || state.brand) === "madar",
@@ -1523,3 +1524,50 @@ async function reviseAndRerender() {
 }
 
 document.addEventListener("DOMContentLoaded", init);
+
+
+// v7.0 Master Director — Live Active Skills Stack transparency
+const DIRECTOR_PLATFORM_SKILLS = {
+  youtube: { label: "YouTube (16:9)", extra: ["shot-composition", "soundtrack", "color-motion", "caption-animation"] },
+  youtube_shorts: { label: "Shorts (9:16)", extra: ["beat-sync-editing", "kinetic-typography", "caption-animation", "dramatic-sfx"] },
+  tiktok: { label: "TikTok (9:16)", extra: ["beat-sync-editing", "kinetic-typography", "caption-animation", "dramatic-sfx"] },
+  instagram_reels: { label: "Reels (9:16)", extra: ["shot-composition", "kinetic-typography", "caption-animation", "color-motion"] },
+  instagram_feed: { label: "IG Feed (4:5)", extra: ["shot-composition", "color-motion", "caption-animation"] },
+  linkedin: { label: "LinkedIn (4:5)", extra: ["shot-composition", "chart-animation", "caption-animation"] },
+  x_twitter: { label: "X (16:9)", extra: ["kinetic-typography", "caption-animation", "soundtrack"] },
+};
+const DIRECTOR_STYLE_SKILLS = {
+  documentary: ["vox-explainer", "archival-ken-burns", "map-animation", "soundtrack", "dramatic-sfx", "voice-director"],
+  "vox-map": ["vox-explainer", "map-animation", "archival-ken-burns", "soundtrack", "dramatic-sfx", "voice-director"],
+  "data-race": ["chart-animation", "kinetic-typography", "beat-sync-editing", "soundtrack", "dramatic-sfx", "voice-director"],
+  "swiss-editorial": ["chart-animation", "kinetic-typography", "color-motion", "soundtrack", "voice-director"],
+  whiteboard: ["whiteboard-animation", "kinetic-typography", "soundtrack", "dramatic-sfx", "voice-director"],
+  stickman: ["whiteboard-animation", "beat-sync-editing", "soundtrack", "dramatic-sfx", "voice-director"],
+  "8bit": ["kinetic-typography", "beat-sync-editing", "soundtrack", "dramatic-sfx", "voice-director"],
+  "dark-comedy": ["kinetic-typography", "beat-sync-editing", "soundtrack", "dramatic-sfx", "voice-director"],
+  "chat-story": ["beat-sync-editing", "soundtrack", "dramatic-sfx", "caption-animation", "voice-director"],
+  "podcast-studio": ["shot-composition", "color-motion", "soundtrack", "dramatic-sfx", "voice-director"],
+  "debate-clash": ["shot-composition", "beat-sync-editing", "soundtrack", "dramatic-sfx", "voice-director"],
+  "kinetic-promo": ["kinetic-typography", "beat-sync-editing", "color-motion", "soundtrack", "dramatic-sfx", "voice-director"],
+  "apple-launch": ["kinetic-typography", "color-motion", "soundtrack", "dramatic-sfx", "voice-director"],
+  shotcraft: ["kinetic-typography", "beat-sync-editing", "color-motion", "soundtrack", "dramatic-sfx", "voice-director"],
+};
+function renderActiveDirectorSkills() {
+  const wrap = document.getElementById("activeSkillsChips");
+  const meta = document.getElementById("directorSkillsMeta");
+  if (!wrap) return;
+  const platKey = String(state.platform || "instagram_reels").toLowerCase().replace(/[\s-]+/g, "_");
+  const plat = DIRECTOR_PLATFORM_SKILLS[platKey] || DIRECTOR_PLATFORM_SKILLS.instagram_reels;
+  const stId = String(state.style || "documentary").toLowerCase();
+  const stSkills = DIRECTOR_STYLE_SKILLS[stId] || ["kinetic-typography", "soundtrack", "caption-animation", "voice-director"];
+  const chips = [
+    { id: "master-director", cls: "director", label: "master-director" },
+    { id: platKey, cls: "platform", label: plat.label },
+    { id: stId, cls: "style", label: stId },
+    ...Array.from(new Set([...stSkills, ...plat.extra])).map((id) => ({ id, cls: "", label: id })),
+  ];
+  wrap.innerHTML = chips.map((c) => `<span class="director-skill-chip ${c.cls}">${c.label}</span>`).join("");
+  if (meta) meta.textContent = `${chips.length} مهارة تنفيذية مفعّلة`;
+}
+
+if (typeof document !== 'undefined') { document.addEventListener('DOMContentLoaded', () => setTimeout(renderActiveDirectorSkills, 80)); }

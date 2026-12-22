@@ -1,3 +1,4 @@
+import { applyMasterDirector } from "./director.js";
 function trimArabicWords(str, maxLen = 58) {
   const s = String(str || "").replace(/\s+/g, " ").trim();
   if (s.length <= maxLen) return s;
@@ -130,11 +131,12 @@ export function normalizeSceneJson(input, fallbackMeta = {}) {
     fallbackMeta.multi_speaker ||
     (Array.isArray(rawCast) && rawCast.length >= 2)
   );
-  const rawDialect = String(metaSrc.dialect || fallbackMeta.dialect || "eg").toLowerCase();
-  const dialect = rawDialect === "msa" ? "ms" : rawDialect;
+  const isDocStyle = ["documentary", "vox-map", "parallax-depth-3d"].includes(primaryStyle.toLowerCase());
+  const rawDialect = String(metaSrc.dialect || fallbackMeta.dialect || (isDocStyle ? "ms" : "eg")).toLowerCase();
+  const dialect = isDocStyle ? "ms" : (rawDialect === "msa" ? "ms" : rawDialect);
   const mediaMode = String(metaSrc.media_mode || fallbackMeta.media_mode || "auto").toLowerCase();
   const allowArchival = metaSrc.allow_archival_footage !== undefined ? Boolean(metaSrc.allow_archival_footage) : (fallbackMeta.allow_archival_footage !== undefined ? Boolean(fallbackMeta.allow_archival_footage) : mediaMode !== "graphics_only");
-  const hostArchetype = String(metaSrc.archetype || fallbackMeta.archetype || "teach");
+  const hostArchetype = isDocStyle ? "doc" : String(metaSrc.archetype || fallbackMeta.archetype || "teach");
   const guestArchetype = String(metaSrc.guest_archetype || fallbackMeta.guest_archetype || "story");
 
   const cast = multiSpeaker
@@ -227,7 +229,7 @@ export function normalizeSceneJson(input, fallbackMeta = {}) {
   const duration_sec = computedDur > 0 ? computedDur : (targetDur || 15);
   const sfxLevel = String(audioSrc.sfx_intensity || fallbackMeta.sfx_intensity || "subtle");
 
-  return {
+  return applyMasterDirector({
     meta: {
       title: String(metaSrc.title || inner.title || root.title || fallbackMeta.title || "StudioFlow Video"),
       platform: platformKey,
@@ -265,5 +267,5 @@ export function normalizeSceneJson(input, fallbackMeta = {}) {
     },
     ...(cast.length > 0 ? { cast } : {}),
     scenes,
-  };
+  });
 }

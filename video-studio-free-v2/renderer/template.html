@@ -5,142 +5,269 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
-      width: 100%; height: 100%; overflow: hidden; background: #070A0F;
-      font-family: "Noto Sans Arabic", "Noto Kufi Arabic", "Cairo", "DejaVu Sans", sans-serif;
+      width: 100%; height: 100%; overflow: hidden;
+      background: #070A0F;
+      font-family: "Noto Kufi Arabic", "Noto Sans Arabic", "Cairo", "DejaVu Sans", sans-serif;
       color: #F8FAFC;
     }
+
+    /* ==================== STAGE & GLOBAL LAYERS ==================== */
     #stage {
       position: relative; width: 100%; height: 100%; overflow: hidden;
-      background: radial-gradient(circle at 50% 25%, #162033 0%, #090D14 60%, #05070B 100%);
+      background: var(--bg, #070A0F);
     }
-    #bgCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-    .grid-overlay {
-      position: absolute; inset: 0;
+    #archivalWrap {
+      position: absolute; inset: 0; overflow: hidden; z-index: 1; display: none;
+    }
+    #archivalBg {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; transform-origin: center center;
+      filter: contrast(1.08) saturate(0.72) brightness(0.78);
+      will-change: transform;
+    }
+    #archivalScrim {
+      position: absolute; inset: 0; z-index: 2; pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(8,10,14,0.12) 0%, rgba(5,7,10,0.68) 100%),
+        linear-gradient(180deg, rgba(6,8,12,0.78) 0%, rgba(6,8,12,0.18) 32%, rgba(6,8,12,0.22) 60%, rgba(5,7,10,0.92) 100%);
+    }
+    #bgCanvas {
+      position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 3; pointer-events: none;
+    }
+    #grainOverlay {
+      position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0;
       background-image:
-        linear-gradient(rgba(180,255,57,0.055) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(180,255,57,0.055) 1px, transparent 1px);
-      background-size: 72px 72px; opacity: 0.55;
+        repeating-radial-gradient(circle at 20% 30%, rgba(255,255,255,0.035) 0, rgba(255,255,255,0.035) 1px, transparent 1px, transparent 3px),
+        repeating-linear-gradient(90deg, rgba(0,0,0,0.04) 0, rgba(0,0,0,0.04) 1px, transparent 1px, transparent 4px);
     }
-    .vignette {
-      position: absolute; inset: 0;
-      background: radial-gradient(circle at 50% 45%, transparent 38%, rgba(4,6,10,0.8) 100%);
-      pointer-events: none;
+    .grid-overlay {
+      position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0.35;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 72px 72px;
+    }
+    .crt-scanlines {
+      position: absolute; inset: 0; z-index: 15; pointer-events: none; display: none;
+      background: repeating-linear-gradient(0deg, rgba(0,0,0,0.18) 0px, rgba(0,0,0,0.18) 2px, transparent 2px, transparent 4px);
     }
     .interrupt-flash {
-      position: absolute; inset: 0; pointer-events: none; opacity: 0; z-index: 20;
-      background: radial-gradient(circle, rgba(255,255,255,0.28) 0%, transparent 70%);
+      position: absolute; inset: 0; pointer-events: none; opacity: 0; z-index: 25;
+      background: radial-gradient(circle, rgba(255,255,255,0.22) 0%, transparent 72%);
     }
+    .letterbox-bar {
+      position: absolute; left: 0; right: 0; height: 0px; background: #000; z-index: 18; pointer-events: none;
+    }
+    .letterbox-bar.top { top: 0; }
+    .letterbox-bar.bottom { bottom: 0; }
+
+    /* ==================== TOP HUD BAR ==================== */
     .top-bar {
-      position: absolute; top: 64px; left: 64px; right: 64px;
-      display: flex; align-items: center; justify-content: space-between; z-index: 10;
+      position: absolute; top: 58px; left: 56px; right: 56px;
+      display: flex; align-items: center; justify-content: space-between; z-index: 20;
     }
     .pill {
       display: inline-flex; align-items: center; gap: 12px;
-      padding: 13px 26px; border-radius: 999px;
-      background: rgba(20, 26, 35, 0.86); border: 1.5px solid rgba(255,255,255,0.14);
-      font-size: 26px; font-weight: 700; color: #E2E8F0; backdrop-filter: blur(8px);
+      padding: 12px 24px; border-radius: 999px;
+      background: var(--pill-bg, rgba(12, 16, 22, 0.78));
+      border: 1.5px solid var(--pill-border, rgba(255,255,255,0.16));
+      color: var(--ink, #F8FAFC);
+      font-size: 24px; font-weight: 700; backdrop-filter: blur(12px);
     }
-    .pill .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--accent, #B4FF39); box-shadow: 0 0 18px var(--accent, #B4FF39); }
+    .pill .dot {
+      width: 12px; height: 12px; border-radius: 50%;
+      background: var(--accent, #D4A359);
+      box-shadow: 0 0 14px var(--accent, #D4A359);
+    }
     .chapter-badge {
-      padding: 13px 24px; border-radius: 999px;
-      background: rgba(180,255,57,0.14); border: 1.5px solid var(--accent, #B4FF39);
-      color: var(--accent, #B4FF39); font-size: 25px; font-weight: 800;
+      padding: 12px 22px; border-radius: 999px;
+      background: var(--badge-bg, rgba(212,163,89,0.14));
+      border: 1.5px solid var(--accent, #D4A359);
+      color: var(--accent, #D4A359);
+      font-size: 23px; font-weight: 800; letter-spacing: 0.5px;
+      font-variant-numeric: tabular-nums;
+      backdrop-filter: blur(10px);
     }
-    .headline-wrap {
-      position: absolute; top: 158px; left: 64px; right: 64px;
-      text-align: center; z-index: 10;
+
+    /* ==================== VISUAL HERO STAGE ==================== */
+    #heroStage {
+      position: absolute; inset: 0; z-index: 10;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 150px 56px 260px;
     }
-    .headline {
-      font-size: 58px; font-weight: 900; line-height: 1.24; color: #FFFFFF;
-      text-shadow: 0 6px 28px rgba(0,0,0,0.65); letter-spacing: -0.5px;
+    #visualHost {
+      width: 100%; height: 100%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      position: relative;
     }
-    .sub-note {
-      margin-top: 16px; display: inline-block; padding: 10px 24px; border-radius: 14px;
-      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
-      font-size: 26px; color: #CBD5E1; font-weight: 600;
+
+    /* Documentary timeline ribbon + lower-third */
+    #docTimeline {
+      position: absolute; left: 56px; right: 56px; bottom: 256px; z-index: 16;
+      display: none; align-items: center; gap: 14px;
     }
-    .visual-stage {
-      position: absolute; left: 64px; right: 64px; top: 340px; bottom: 320px;
-      display: flex; align-items: center; justify-content: center; z-index: 6;
+    .doc-year-chip {
+      font-size: 28px; font-weight: 900; color: #0B0E12;
+      background: var(--accent, #D4A359);
+      padding: 6px 18px; border-radius: 8px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 1px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      flex-shrink: 0;
     }
-    .visual-card {
-      width: 100%; height: 100%; border-radius: 36px;
-      background: linear-gradient(145deg, rgba(20, 28, 42, 0.88), rgba(10, 14, 22, 0.92));
-      border: 2px solid rgba(255,255,255,0.11);
-      box-shadow: 0 28px 80px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.12);
-      display: flex; align-items: center; justify-content: center;
-      position: relative; overflow: hidden; padding: 28px;
+    .doc-track {
+      flex: 1; height: 4px; background: rgba(255,255,255,0.22); border-radius: 999px; position: relative;
     }
+    .doc-track-fill {
+      height: 100%; background: var(--accent, #D4A359); border-radius: 999px; width: 0%;
+    }
+    .doc-track-dots {
+      position: absolute; inset: -6px 0 0 0; display: flex; justify-content: space-between; pointer-events: none;
+    }
+    .doc-track-dot {
+      width: 14px; height: 14px; border-radius: 50%;
+      background: rgba(255,255,255,0.32); border: 2px solid #0B0E12;
+    }
+    .doc-track-dot.active {
+      background: var(--accent, #D4A359); transform: scale(1.25); box-shadow: 0 0 12px var(--accent, #D4A359);
+    }
+
+    /* ==================== CAPTIONS (SINGLE CLEAN SOURCE) ==================== */
     .captions-box {
-      position: absolute; left: 56px; right: 56px; bottom: 84px; z-index: 12; text-align: center;
+      position: absolute; left: 48px; right: 48px; bottom: 72px; z-index: 22; text-align: center;
     }
     .captions-inner {
-      display: inline-block; max-width: 96%; padding: 20px 32px; border-radius: 26px;
-      background: rgba(7, 10, 15, 0.88); border: 1.5px solid rgba(255,255,255,0.14);
-      box-shadow: 0 16px 48px rgba(0,0,0,0.62); font-size: 46px; font-weight: 800; line-height: 1.44;
+      display: inline-block; max-width: 96%;
+      padding: 18px 30px; border-radius: 22px;
+      background: var(--cap-bg, rgba(8, 11, 16, 0.86));
+      border: 1.5px solid var(--cap-border, rgba(255,255,255,0.14));
+      box-shadow: 0 14px 40px rgba(0,0,0,0.52);
+      font-size: 42px; font-weight: 800; line-height: 1.48;
+      backdrop-filter: blur(10px);
     }
-    .word { display: inline-block; padding: 2px 9px; margin: 2px 3px; border-radius: 12px; color: #CBD5E1; }
-    .word.active { color: #0B0F14; background: var(--accent, #B4FF39); box-shadow: 0 4px 20px rgba(180,255,57,0.45); transform: scale(1.06); }
+    .word {
+      display: inline-block; padding: 1px 8px; margin: 2px 3px; border-radius: 10px;
+      color: var(--cap-dim, #CBD5E1);
+    }
+    .word.active {
+      color: var(--cap-active-ink, #0B0E12);
+      background: var(--accent, #D4A359);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.35);
+      transform: scale(1.04);
+    }
+
     .progress-track {
-      position: absolute; bottom: 32px; left: 64px; right: 64px;
-      height: 10px; border-radius: 999px; background: rgba(255,255,255,0.14); overflow: hidden; z-index: 12;
+      position: absolute; bottom: 28px; left: 56px; right: 56px;
+      height: 8px; border-radius: 999px;
+      background: var(--track-bg, rgba(255,255,255,0.14));
+      overflow: hidden; z-index: 22;
     }
-    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent, #B4FF39), var(--accent2, #38BDF8)); border-radius: 999px; }
-    body.landscape .top-bar { top: 38px; }
-    body.landscape .headline-wrap { top: 108px; }
-    body.landscape .headline { font-size: 50px; }
-    body.landscape .visual-stage { top: 248px; bottom: 204px; left: 100px; right: 100px; }
-    body.landscape .captions-box { bottom: 48px; }
-    body.landscape .captions-inner { font-size: 38px; padding: 14px 28px; }
-  /* STUDIOFLOW_24_SKINS */
-body[data-style="documentary"] { --bg: #0f1318; --accent: #d4a359; --panel: rgba(18,22,28,0.84); }
-body[data-style="vox-map"] { --bg: #16181c; --accent: #facc15; --panel: rgba(24,26,32,0.86); }
-body[data-style="8bit"] { --bg: #0d1021; --accent: #39ff14; --panel: rgba(16,22,42,0.92); }
-body[data-style="dark-comedy"] { --bg: #181024; --accent: #ff5d8f; --panel: rgba(30,18,44,0.88); }
-body[data-style="data-race"] { --bg: #0b1120; --accent: #38bdf8; --panel: rgba(15,23,42,0.88); }
-body[data-style="chat-story"] { --bg: #0b141a; --accent: #25d366; --panel: rgba(17,27,33,0.9); }
-body[data-style="whiteboard"] { --bg: #f6f4ee; --accent: #2563eb; --panel: rgba(255,255,255,0.92); color: #111827; }
-body[data-style="apple-launch"], body[data-style="apple-keynote"] { --bg: #050507; --accent: #f5f5f7; --panel: rgba(20,20,24,0.82); }
-body[data-style="manim"] { --bg: #0c0d14; --accent: #60a5fa; --panel: rgba(15,18,30,0.88); }
-body[data-style="audiogram"] { --bg: #12101a; --accent: #a78bfa; --panel: rgba(24,20,38,0.88); }
-body[data-style="swiss-editorial"] { --bg: #f4f2ec; --accent: #dc2626; --panel: rgba(255,255,255,0.92); color: #111827; }
-body[data-style="stickman"], body[data-style="stickman-2d"] { --bg: #fbfaf5; --accent: #f97316; --panel: rgba(255,255,255,0.94); color: #111827; }
-body[data-style="shotcraft"] { --bg: #111318; --accent: #e11d48; --panel: rgba(20,22,30,0.86); }
-body[data-style="kinetic-promo"] { --bg: #0a0a0f; --accent: #22d3ee; --panel: rgba(16,18,28,0.88); }
-body[data-style="isometric-3d"] { --bg: #0f172a; --accent: #14b8a6; --panel: rgba(18,28,48,0.86); }
-body[data-style="parallax-depth-3d"] { --bg: #090d16; --accent: #f59e0b; --panel: rgba(12,18,28,0.84); }
-body[data-style="glassmorphism-ui"] { --bg: #0f1020; --accent: #818cf8; --panel: rgba(255,255,255,0.12); backdrop-filter: blur(18px); }
-body[data-style="ascii-terminal"] { --bg: #050805; --accent: #22c55e; --panel: rgba(8,20,8,0.92); font-family: monospace; }
-body[data-style="podcast-studio"] { --bg: #141118; --accent: #fb923c; --panel: rgba(28,22,34,0.9); }
-body[data-style="debate-clash"] { --bg: #140c12; --accent: #ef4444; --panel: rgba(32,14,22,0.9); }
-body[data-style="comedy-duo"] { --bg: #1a1220; --accent: #fbbf24; --panel: rgba(34,20,42,0.9); }
-body[data-style="custom"] { --bg: #0e131b; --accent: #38bdf8; --panel: rgba(18,24,34,0.86); }
-.sf-archival-bg { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; transition: transform 0.25s linear; opacity: 0.92; }
-.sf-archival-scrim { position: fixed; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0.52) 55%, rgba(0,0,0,0.82) 100%); pointer-events: none; }
-</style>
+    .progress-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--accent, #D4A359), var(--accent2, #38BDF8));
+      border-radius: 999px;
+    }
+
+    /* Landscape tuning */
+    body.landscape .top-bar { top: 36px; left: 72px; right: 72px; }
+    body.landscape #heroStage { padding: 110px 72px 190px; }
+    body.landscape #docTimeline { bottom: 184px; left: 72px; right: 72px; }
+    body.landscape .captions-box { bottom: 44px; left: 72px; right: 72px; }
+    body.landscape .captions-inner { font-size: 34px; padding: 12px 26px; }
+    body.landscape .progress-track { bottom: 18px; left: 72px; right: 72px; }
+
+    /* ==================== ALL 24 DISTINCT STYLE SKINS ==================== */
+    body[data-style="documentary"] { --bg: #0f1217; --accent: #d4a359; --accent2: #64748b; --ink: #f8fafc; --cap-active-ink: #0b0e12; }
+    body[data-style="vox-map"] { --bg: #151411; --accent: #facc15; --accent2: #ef4444; --ink: #fefce8; --cap-active-ink: #111; }
+    body[data-style="parallax-depth-3d"] { --bg: #090c14; --accent: #f59e0b; --accent2: #22d3ee; --ink: #f8fafc; --cap-active-ink: #090c14; }
+    body[data-style="8bit"] { --bg: #0c0f22; --accent: #39ff14; --accent2: #4cc9f0; --ink: #e2e8f0; --cap-active-ink: #050814; }
+    body[data-style="dark-comedy"] { --bg: #181024; --accent: #ff5d8f; --accent2: #ffd166; --ink: #fdf2f8; --cap-active-ink: #181024; }
+    body[data-style="data-race"] { --bg: #091322; --accent: #38bdf8; --accent2: #34d399; --ink: #f0f9ff; --cap-active-ink: #06101c; }
+    body[data-style="chat-story"] { --bg: #0b141a; --accent: #25d366; --accent2: #60a5fa; --ink: #e9edef; --cap-active-ink: #05140c; }
+    body[data-style="whiteboard"] { --bg: #faf7f0; --accent: #2563eb; --accent2: #f97316; --ink: #111827; --pill-bg: rgba(255,255,255,0.92); --pill-border: rgba(17,24,39,0.16); --badge-bg: rgba(37,99,235,0.1); --cap-bg: rgba(255,255,255,0.94); --cap-border: rgba(17,24,39,0.14); --cap-dim: #334155; --cap-active-ink: #ffffff; --track-bg: rgba(17,24,39,0.14); }
+    body[data-style="apple-launch"], body[data-style="apple-keynote"] { --bg: #050507; --accent: #f5f5f7; --accent2: #60a5fa; --ink: #f5f5f7; --cap-active-ink: #050507; }
+    body[data-style="manim"] { --bg: #0b0e18; --accent: #60a5fa; --accent2: #fbbf24; --ink: #eff6ff; --cap-active-ink: #090e1c; }
+    body[data-style="audiogram"] { --bg: #12101a; --accent: #a78bfa; --accent2: #06d6a0; --ink: #f5f3ff; --cap-active-ink: #0d0a16; }
+    body[data-style="swiss-editorial"] { --bg: #f4f1ea; --accent: #dc2626; --accent2: #111827; --ink: #111827; --pill-bg: rgba(255,255,255,0.92); --pill-border: rgba(17,24,39,0.2); --badge-bg: rgba(220,38,38,0.08); --cap-bg: rgba(17,24,39,0.94); --cap-border: rgba(255,255,255,0.12); --cap-dim: #e5e7eb; --cap-active-ink: #ffffff; --track-bg: rgba(17,24,39,0.18); }
+    body[data-style="stickman"], body[data-style="stickman-2d"] { --bg: #fbfaf5; --accent: #f97316; --accent2: #0f766e; --ink: #111827; --pill-bg: rgba(255,255,255,0.94); --pill-border: rgba(17,24,39,0.18); --badge-bg: rgba(249,115,22,0.12); --cap-bg: rgba(255,255,255,0.95); --cap-border: rgba(17,24,39,0.15); --cap-dim: #334155; --cap-active-ink: #ffffff; --track-bg: rgba(17,24,39,0.14); }
+    body[data-style="shotcraft"] { --bg: #111318; --accent: #e11d48; --accent2: #38bdf8; --ink: #fff1f2; --cap-active-ink: #ffffff; }
+    body[data-style="kinetic-promo"] { --bg: #080b12; --accent: #22d3ee; --accent2: #a3e635; --ink: #f8fafc; --cap-active-ink: #051014; }
+    body[data-style="isometric-3d"] { --bg: #0c1626; --accent: #14b8a6; --accent2: #38bdf8; --ink: #f0fdfa; --cap-active-ink: #041312; }
+    body[data-style="glassmorphism-ui"] { --bg: #0d1022; --accent: #818cf8; --accent2: #c084fc; --ink: #eef2ff; --cap-active-ink: #0b0e1e; }
+    body[data-style="ascii-terminal"] { --bg: #040804; --accent: #22c55e; --accent2: #86efac; --ink: #86efac; --pill-bg: rgba(4,16,6,0.92); --pill-border: rgba(34,197,94,0.45); --badge-bg: rgba(34,197,94,0.14); --cap-bg: rgba(4,14,6,0.94); --cap-border: rgba(34,197,94,0.4); --cap-dim: #4ade80; --cap-active-ink: #041006; font-family: "DejaVu Sans Mono", "Noto Sans Arabic", monospace; }
+    body[data-style="podcast-studio"] { --bg: #141118; --accent: #fb923c; --accent2: #38bdf8; --ink: #fff7ed; --cap-active-ink: #140d07; }
+    body[data-style="debate-clash"] { --bg: #140c12; --accent: #ef4444; --accent2: #38bdf8; --ink: #fef2f2; --cap-active-ink: #ffffff; }
+    body[data-style="comedy-duo"] { --bg: #1a1220; --accent: #fbbf24; --accent2: #ef476f; --ink: #fffbeb; --cap-active-ink: #1a1220; }
+    body[data-style="custom"] { --bg: #0e131b; --accent: #38bdf8; --accent2: #b4ff39; --ink: #f8fafc; --cap-active-ink: #081018; }
+
+    /* Documentary cinematic grain & letterbox */
+    body[data-style="documentary"] #grainOverlay,
+    body[data-style="vox-map"] #grainOverlay,
+    body[data-style="parallax-depth-3d"] #grainOverlay { opacity: 0.72; }
+    body[data-style="documentary"] .grid-overlay,
+    body[data-style="whiteboard"] .grid-overlay,
+    body[data-style="stickman"] .grid-overlay,
+    body[data-style="stickman-2d"] .grid-overlay { opacity: 0; }
+    body[data-style="ascii-terminal"] .crt-scanlines,
+    body[data-style="8bit"] .crt-scanlines { display: block; }
+    body[data-style="documentary"] .letterbox-bar,
+    body[data-style="parallax-depth-3d"] .letterbox-bar { height: 22px; }
+    body[data-style="whiteboard"] #stage,
+    body[data-style="stickman"] #stage,
+    body[data-style="stickman-2d"] #stage {
+      background-image: radial-gradient(rgba(17,24,39,0.14) 2px, transparent 2px);
+      background-size: 38px 38px;
+    }
+    body[data-style="swiss-editorial"] #stage {
+      background-image:
+        linear-gradient(rgba(17,24,39,0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(17,24,39,0.06) 1px, transparent 1px);
+      background-size: 96px 96px;
+    }
+    body[data-style="8bit"] #stage {
+      background-image:
+        linear-gradient(rgba(57,255,20,0.06) 2px, transparent 2px),
+        linear-gradient(90deg, rgba(57,255,20,0.06) 2px, transparent 2px);
+      background-size: 40px 40px;
+    }
+    .sf-archival-bg { display: block; }
+    .sf-archival-scrim { display: block; }
+  
+  /* v7.0 Landscape 16:9 clean vertical spacing (zero map/dossier/timeline overlap) */
+  body.landscape #visualHost { padding-top: 58px !important; padding-bottom: 155px !important; justify-content: flex-start !important; }
+  body.landscape #visualHost > * { transform: scale(0.68); transform-origin: center top; }
+  body.landscape #docTimeline { bottom: 118px !important; }
+
+  </style>
 </head>
-<body>
+<body data-style="documentary">
   <div id="stage">
-    <img id="archivalBg" class="sf-archival-bg" alt="" style="display:none;" />
-    <div id="archivalScrim" class="sf-archival-scrim" style="display:none;"></div>
+    <div id="archivalWrap">
+      <img id="archivalBg" class="sf-archival-bg" alt="" />
+      <div id="archivalScrim" class="sf-archival-scrim"></div>
+    </div>
     <canvas id="bgCanvas"></canvas>
     <div class="grid-overlay"></div>
-    <div class="vignette"></div>
+    <div id="grainOverlay"></div>
+    <div class="crt-scanlines"></div>
+    <div class="letterbox-bar top"></div>
+    <div class="letterbox-bar bottom"></div>
     <div class="interrupt-flash" id="interruptFlash"></div>
 
     <div class="top-bar">
-      <div class="pill"><span class="dot"></span><span id="sceneTag">StudioFlow AI</span></div>
+      <div class="pill"><span class="dot"></span><span id="sceneTag">الراوي الوثائقي</span></div>
       <div class="chapter-badge" id="chapterPill">01 / 01</div>
     </div>
 
-    <div class="headline-wrap" id="headlineWrap">
-      <div class="headline" id="headline">جارٍ التحميل...</div>
-      <div class="sub-note" id="onscreenNote"></div>
+    <div id="heroStage">
+      <div id="visualHost"></div>
     </div>
 
-    <div class="visual-stage" id="visualStage">
-      <div class="visual-card" id="visualCard">
-        <div id="svgHost" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;"></div>
+    <div id="docTimeline">
+      <div class="doc-year-chip" id="docYearChip">1939</div>
+      <div class="doc-track">
+        <div class="doc-track-fill" id="docTrackFill"></div>
+        <div class="doc-track-dots" id="docTrackDots"></div>
       </div>
     </div>
 
@@ -153,371 +280,537 @@ body[data-style="custom"] { --bg: #0e131b; --accent: #38bdf8; --panel: rgba(18,2
 
   <script>
 // SOLO_BLOCK_DIALOGUE
-const SF_DIALOGUE_STYLES = new Set(["podcast-studio","debate-clash","comedy-duo","chat-story"]);
-const SF_DIALOGUE_TYPES = new Set(["debate_split","podcast_stage","comedy_duo_stage","chat_thread"]);
+const SF_DIALOGUE_STYLES = new Set(["podcast-studio", "debate-clash", "debate-split", "comedy-duo", "chat-story"]);
+const SF_DIALOGUE_TYPES = new Set(["debate_split", "podcast_stage", "comedy_duo_stage", "chat_thread"]);
 function sfResolveVisualType(st, vt) {
-  if (!SF_DIALOGUE_STYLES.has(String(st || "")) && SF_DIALOGUE_TYPES.has(String(vt || ""))) return "keynote_card";
-  return vt || "keynote_card";
+  if (!SF_DIALOGUE_STYLES.has(String(st || "")) && SF_DIALOGUE_TYPES.has(String(vt || ""))) return "dossier_card";
+  return vt || "";
 }
 
-    let SCENE = window.__SCENE__ || { meta: {}, scenes: [] };
-    let WORDS = (window.__WORDS__ && window.__WORDS__.words) || [];
-    let W = Number(SCENE.meta?.width || 1080);
-    let H = Number(SCENE.meta?.height || 1920);
-    if (W > H) document.body.classList.add("landscape");
+const STYLE_BADGE_LABELS = {
+  "documentary": "الراوي الوثائقي",
+  "vox-map": "خرائط وتحليل",
+  "parallax-depth-3d": "وثائقي سينمائي",
+  "data-race": "تحليل البيانات",
+  "swiss-editorial": "التقرير التحريري",
+  "whiteboard": "الشرح التوضيحي",
+  "stickman": "قصة مصوّرة",
+  "stickman-2d": "شرح مبسّط",
+  "8bit": "أركيد 8-BIT",
+  "ascii-terminal": "TERMINAL // LIVE",
+  "apple-keynote": "عرض رئيسي",
+  "apple-launch": "إطلاق منتج",
+  "glassmorphism-ui": "واجهة ذكية",
+  "kinetic-promo": "إيقاع بصري",
+  "shotcraft": "شوت كرافت",
+  "manim": "رياضيات وفيزياء",
+  "isometric-3d": "طبقات ثلاثية الأبعاد",
+  "audiogram": "ملخص صوتي",
+  "dark-comedy": "مشهد ساخر",
+  "podcast-studio": "بودكاست",
+  "debate-clash": "مناظرة",
+  "debate-split": "مناظرة",
+  "comedy-duo": "حوار كوميدي",
+  "chat-story": "محادثة",
+  "custom": "StudioFlow AI",
+};
 
-    window.__STUDIO_READY__ = false;
-    window.__STUDIO_INIT__ = function (sceneObj, wordsObj, width, height) {
-      SCENE = sceneObj || { meta: {}, scenes: [] };
-      WORDS = (wordsObj && Array.isArray(wordsObj.words)) ? wordsObj.words : (Array.isArray(wordsObj) ? wordsObj : []);
-      W = Number(width || SCENE.meta?.width || 1080);
-      H = Number(height || SCENE.meta?.height || 1920);
-      document.body.classList.toggle("landscape", W > H);
-      document.body.dataset.style = String(SCENE.meta?.style || SCENE.meta?.primary_style || "kinetic-promo").toLowerCase();
-      window.__SCENE__ = SCENE;
-      window.__WORDS__ = { words: WORDS };
-      window.__STUDIO_READY__ = true;
-      window.__setTime(0);
-      return { ok: true, scenes: (SCENE.scenes || []).length, headline: document.getElementById("headline")?.textContent || "" };
-    };
-    window.__STUDIO_SEEK__ = function (tSec) {
-      return window.__setTime(Number(tSec) || 0);
-    };
+let SCENE = window.__SCENE__ || { meta: {}, scenes: [] };
+let WORDS = (window.__WORDS__ && window.__WORDS__.words) || [];
+let W = Number(SCENE.meta?.width || 1080);
+let H = Number(SCENE.meta?.height || 1920);
+if (W > H) document.body.classList.add("landscape");
 
-    // ALL 24 distinct style themes (15 original + 9 new v5.1)
-    const STYLE_THEMES = {
-      "kinetic-promo":     { accent: "#B4FF39", accent2: "#38BDF8", bgA: "#13222E", bgB: "#070B10" },
-      "8bit":              { accent: "#B4FF39", accent2: "#4CC9F0", bgA: "#111A2E", bgB: "#060911" },
-      "dark-comedy":       { accent: "#FFD166", accent2: "#EF476F", bgA: "#241634", bgB: "#08060D" },
-      "vox-map":           { accent: "#FFD166", accent2: "#E63946", bgA: "#231E18", bgB: "#0B0A09" },
-      "data-race":         { accent: "#38BDF8", accent2: "#34D399", bgA: "#0E2030", bgB: "#060C14" },
-      "documentary":       { accent: "#F59E0B", accent2: "#38BDF8", bgA: "#1C212A", bgB: "#080B10" },
-      "chat-story":        { accent: "#34D399", accent2: "#60A5FA", bgA: "#0F2224", bgB: "#060D0F" },
-      "whiteboard":        { accent: "#F59E0B", accent2: "#38BDF8", bgA: "#1F242B", bgB: "#0D1014" },
-      "apple-launch":      { accent: "#E2E8F0", accent2: "#38BDF8", bgA: "#161B26", bgB: "#05070B" },
-      "manim":             { accent: "#60A5FA", accent2: "#FBBF24", bgA: "#0E172A", bgB: "#050914" },
-      "audiogram":         { accent: "#06D6A0", accent2: "#38BDF8", bgA: "#0E2429", bgB: "#050B0D" },
-      "swiss-editorial":   { accent: "#FF4D4D", accent2: "#F8FAFC", bgA: "#1A1B20", bgB: "#0B0C0F" },
-      "stickman":          { accent: "#34D399", accent2: "#FBBF24", bgA: "#142220", bgB: "#070D0C" },
-      "shotcraft":         { accent: "#F97316", accent2: "#38BDF8", bgA: "#1E1614", bgB: "#090707" },
-      "custom":            { accent: "#B4FF39", accent2: "#38BDF8", bgA: "#13222E", bgB: "#070B10" },
-      "isometric-3d":      { accent: "#38BDF8", accent2: "#B4FF39", bgA: "#102133", bgB: "#060B14" },
-      "parallax-depth-3d": { accent: "#22D3EE", accent2: "#F472B6", bgA: "#1B1633", bgB: "#080711" },
-      "glassmorphism-ui":  { accent: "#60A5FA", accent2: "#C084FC", bgA: "#162038", bgB: "#080C18" },
-      "stickman-2d":       { accent: "#4ADE80", accent2: "#FACC15", bgA: "#12241E", bgB: "#060C0A" },
-      "ascii-terminal":    { accent: "#22C55E", accent2: "#86EFAC", bgA: "#071A10", bgB: "#030906" },
-      "podcast-studio":    { accent: "#06D6A0", accent2: "#38BDF8", bgA: "#12212B", bgB: "#060A0F" },
-      "debate-clash":      { accent: "#FF4D4D", accent2: "#38BDF8", bgA: "#1D1426", bgB: "#07060C" },
-      "comedy-duo":        { accent: "#FFD166", accent2: "#EF476F", bgA: "#241835", bgB: "#09060E" },
-      "apple-keynote":     { accent: "#F8FAFC", accent2: "#60A5FA", bgA: "#181C24", bgB: "#05070A" },
-    };
+window.__STUDIO_READY__ = false;
+window.__STUDIO_INIT__ = function (sceneObj, wordsObj, width, height) {
+  SCENE = sceneObj || { meta: {}, scenes: [] };
+  WORDS = (wordsObj && Array.isArray(wordsObj.words)) ? wordsObj.words : (Array.isArray(wordsObj) ? wordsObj : []);
+  W = Number(width || SCENE.meta?.width || 1080);
+  H = Number(height || SCENE.meta?.height || 1920);
+  document.body.classList.toggle("landscape", W > H);
+  document.body.dataset.style = String(SCENE.meta?.style || SCENE.meta?.primary_style || "documentary").toLowerCase();
+  window.__SCENE__ = SCENE;
+  window.__WORDS__ = { words: WORDS };
+  window.__STUDIO_READY__ = true;
+  window.__setTime(0);
+  return { ok: true, scenes: (SCENE.scenes || []).length, style: document.body.dataset.style };
+};
+window.__STUDIO_SEEK__ = function (tSec) {
+  return window.__setTime(Number(tSec) || 0);
+};
 
-    const VTYPE_ALIASES = {
-      clocks: "comparison_clocks",
-      bars: "animated_bar_chart",
-      comic: "comic_beat",
-      formula: "keynote_card",
-      light: "split_compare",
-      "podcast-studio": "podcast_stage",
-      "debate-clash": "debate_split",
-      "comedy-duo": "comedy_duo_stage",
-      "chat-story": "chat_thread",
-    };
+// Pure deterministic scene lookup — NEVER flashes back to Scene 01 during TTS pauses!
+function findActiveSceneIndex(scenes, tSec) {
+  if (!Array.isArray(scenes) || scenes.length === 0) return 0;
+  for (let i = 0; i < scenes.length; i++) {
+    const st = Number(scenes[i].start_sec) || 0;
+    const en = Number(scenes[i].end_sec) || (st + 4);
+    if (tSec >= st && tSec < en) return i;
+  }
+  // Inside a silent inter-scene gap or past the end: hold the most recently started scene
+  for (let i = scenes.length - 1; i >= 0; i--) {
+    if (tSec >= (Number(scenes[i].start_sec) || 0)) return i;
+  }
+  return 0;
+}
 
-    function pickTheme(s) {
-      if (SCENE.meta?.palette_lock && SCENE.meta.palette_lock.accent) return SCENE.meta.palette_lock;
-      if (s?.palette_lock && s.palette_lock.accent) return s.palette_lock;
-      const st = s?.style_override || SCENE.meta?.style || "kinetic-promo";
-      return STYLE_THEMES[st] || STYLE_THEMES["kinetic-promo"];
-    }
+function esc(t) {
+  return String(t || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
 
-    function applyTheme(theme) {
-      document.documentElement.style.setProperty("--accent", theme.accent);
-      document.documentElement.style.setProperty("--accent2", theme.accent2);
-      document.getElementById("stage").style.background =
-        `radial-gradient(circle at 50% 25%, ${theme.bgA} 0%, ${theme.bgB} 68%, #04060A 100%)`;
-    }
+function shortLabel(s, maxWords = 5) {
+  const raw = String(s?.headline || s?.narration || "").replace(/\s+/g, " ").trim();
+  const words = raw.split(" ").filter(Boolean);
+  if (words.length <= maxWords) return raw;
+  return words.slice(0, maxWords).join(" ");
+}
 
-    function getCast() {
-      if (Array.isArray(SCENE.meta?.cast) && SCENE.meta.cast.length >= 2) return SCENE.meta.cast;
-      if (Array.isArray(SCENE.cast) && SCENE.cast.length >= 2) return SCENE.cast;
-      return [
-        { id: "host", name_ar: "المذيع", avatar_color: "#06D6A0", side: "right" },
-        { id: "guest", name_ar: "الضيف", avatar_color: "#38BDF8", side: "left" },
-      ];
-    }
+function extractYear(s) {
+  const m = /\b(1[89]\d{2}|20[0-2]\d)\b/.exec(`${s?.headline || ""} ${s?.narration || ""}`);
+  return m ? m[1] : "";
+}
 
-    function pickVisualType(scene, idx) {
-      const activeStyle = String(SCENE.meta?.style || scene?.style_override || "").toLowerCase().trim();
-      const raw = String(scene?.visual_type || "").toLowerCase().trim();
-      let resolved = "";
-      if (VTYPE_ALIASES[raw]) resolved = VTYPE_ALIASES[raw];
-      else if (raw && raw !== "documentary") resolved = raw;
-      else if (VTYPE_ALIASES[activeStyle]) resolved = VTYPE_ALIASES[activeStyle];
-      else {
-        const pool = ["comparison_clocks", "split_compare", "big_stat_counter", "animated_bar_chart", "iso_stack_diagram", "flow_connectors", "quote_spotlight", "timeline_steps"];
-        resolved = pool[idx % pool.length];
-      }
-      return sfResolveVisualType(activeStyle, resolved);
-    }
+function getThemeColors() {
+  const cs = getComputedStyle(document.body);
+  return {
+    accent: cs.getPropertyValue("--accent").trim() || "#d4a359",
+    accent2: cs.getPropertyValue("--accent2").trim() || "#38bdf8",
+    ink: cs.getPropertyValue("--ink").trim() || "#f8fafc",
+  };
+}
 
-    function esc(t) {
-      return String(t || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    }
+function getCast() {
+  if (Array.isArray(SCENE.meta?.cast) && SCENE.meta.cast.length >= 2) return SCENE.meta.cast;
+  if (Array.isArray(SCENE.cast) && SCENE.cast.length >= 2) return SCENE.cast;
+  return [
+    { id: "host", name_ar: "المذيع", avatar_color: "#fb923c", side: "right" },
+    { id: "guest", name_ar: "الضيف", avatar_color: "#38bdf8", side: "left" },
+  ];
+}
 
-    function renderDiagramHtml(type, t, accent, accent2, scene, sIdx, scenes) {
-      const pulse = 0.5 + 0.5 * Math.sin(t * 5.2);
-      const bob = Math.sin(t * 4.2) * 8;
-      const cast = getCast();
-      const activeSp = String(scene.speaker || cast[0].id).toLowerCase();
+function posterUrlFor(s) {
+  const ma = s?.media_asset;
+  if (!ma) return "";
+  if (ma.poster_data_url) return ma.poster_data_url;
+  if (!ma.poster_path) return "";
+  const p = String(ma.poster_path);
+  if (p.startsWith("file://") || p.startsWith("http") || p.startsWith("data:")) return p;
+  return "file://" + encodeURI(p);
+}
 
-      // 1. PODCAST STUDIO (active-speaker spotlight glow + waveform ring + nameplates)
-      if (type === "podcast_stage") {
-        const cards = cast.slice(0, 3).map((c) => {
-          const isActive = c.id.toLowerCase() === activeSp;
-          const col = c.avatar_color || accent;
-          const glow = isActive ? `box-shadow:0 0 ${32 + pulse * 26}px ${col};border-color:${col};transform:translateY(${isActive ? bob * 0.5 - 6 : 6}px) scale(${isActive ? 1.05 : 0.94});opacity:1;` : `opacity:0.55;transform:scale(0.92);`;
-          const bars = [0.4, 0.9, 0.6, 1.0, 0.5].map((h, i) => {
-            const bh = isActive ? Math.round(14 + h * (18 + Math.sin(t * 9 + i) * 16)) : 8;
-            return `<span style="width:8px;height:${bh}px;border-radius:6px;background:${isActive ? col : '#475569'};display:inline-block;"></span>`;
-          }).join("");
-          return `<div style="flex:1;padding:28px 18px;border-radius:28px;background:rgba(15,23,42,0.88);border:3px solid rgba(255,255,255,0.12);text-align:center;${glow}">
-            <div style="width:128px;height:128px;margin:0 auto 18px;border-radius:50%;background:radial-gradient(circle at 35% 30%, ${col}, #0F172A);display:flex;align-items:center;justify-content:center;font-size:58px;border:4px solid ${isActive ? '#fff' : 'transparent'};">🎙</div>
-            <div style="font-size:34px;font-weight:900;color:#fff;">${esc(c.name_ar)}</div>
-            <div style="margin-top:16px;height:42px;display:flex;align-items:center;justify-content:center;gap:6px;">${bars}</div>
-          </div>`;
-        }).join("");
-        return `<div style="width:100%;display:flex;flex-direction:column;gap:28px;">
-          <div style="display:flex;gap:24px;align-items:stretch;justify-content:center;">${cards}</div>
-          <div style="text-align:center;padding:18px 28px;border-radius:18px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);font-size:30px;color:#E2E8F0;font-weight:700;">${esc(scene.narration || scene.headline)}</div>
-        </div>`;
-      }
+/* ==================== STYLE-SPECIFIC VISUAL ENGINES ==================== */
 
-      // 2. DEBATE CLASH (split-screen VS + dynamic argument meter)
-      if (type === "debate_split") {
-        const a = cast[0] || { id: "side_a", name_ar: "الطرف الأول", avatar_color: accent };
-        const b = cast[1] || { id: "side_b", name_ar: "الطرف الثاني", avatar_color: accent2 };
-        const aActive = activeSp === a.id.toLowerCase();
-        const meter = aActive ? 68 + Math.round(Math.sin(t * 4) * 8) : 32 + Math.round(Math.sin(t * 4) * 8);
-        return `<div style="width:100%;display:flex;flex-direction:column;gap:26px;">
-          <div style="display:flex;align-items:center;gap:22px;">
-            <div style="flex:1;padding:28px;border-radius:26px;background:rgba(255,77,77,${aActive ? 0.24 : 0.08});border:3px solid ${aActive ? accent : 'rgba(255,255,255,0.14)'};text-align:center;transform:scale(${aActive ? 1.04 : 0.94});">
-              <div style="font-size:48px;">🔥</div>
-              <div style="font-size:34px;font-weight:900;margin-top:8px;color:#fff;">${esc(a.name_ar)}</div>
-            </div>
-            <div style="width:94px;height:94px;border-radius:50%;background:linear-gradient(135deg,${accent},${accent2});display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:900;color:#070A0F;flex-shrink:0;">VS</div>
-            <div style="flex:1;padding:28px;border-radius:26px;background:rgba(56,189,248,${!aActive ? 0.24 : 0.08});border:3px solid ${!aActive ? accent2 : 'rgba(255,255,255,0.14)'};text-align:center;transform:scale(${!aActive ? 1.04 : 0.94});">
-              <div style="font-size:48px;">⚡</div>
-              <div style="font-size:34px;font-weight:900;margin-top:8px;color:#fff;">${esc(b.name_ar)}</div>
-            </div>
+// 1. DOCUMENTARY / VOX-MAP ENGINE (full-bleed archival OR strategic SVG map OR dossier card)
+function renderDocumentaryEngine(s, sIdx, scenes, localT, sDur, hasPhoto, colors) {
+  const p = Math.min(1, Math.max(0, localT / Math.max(0.5, sDur)));
+  const ease = 1 - Math.pow(1 - p, 3);
+  const year = extractYear(s);
+  const text = `${s.headline || ""} ${s.narration || ""}`;
+  const isMapScene = /بولندا|ألمانيا|باريس|برلين|أوروبا|بيرل هاربر|بريطانيا|فرنسا|جبهة|خريطة|غزو|تقدم|معركة/.test(text);
+  const kicker = shortLabel(s, 4);
+
+  // If scene has a REAL verified historical photo: keep frame open & clean! Just a refined lower-third + year stamp!
+  if (hasPhoto) {
+    return `<div style="width:100%;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;padding-bottom:130px;padding-left:10px;padding-right:10px;">
+      <div style="max-width:86%;background:rgba(10,13,18,0.78);border-right:7px solid ${colors.accent};padding:22px 28px;border-radius:10px;backdrop-filter:blur(10px);box-shadow:0 18px 46px rgba(0,0,0,0.55);transform:translateX(${((1 - ease) * 38).toFixed(1)}px);opacity:${(0.35 + ease * 0.65).toFixed(2)};">
+        ${year ? `<div style="font-size:24px;font-weight:900;color:${colors.accent};letter-spacing:2px;margin-bottom:6px;font-variant-numeric:tabular-nums;">${year}</div>` : ""}
+        <div style="font-size:40px;font-weight:900;line-height:1.28;color:#FFFFFF;">${esc(kicker)}</div>
+      </div>
+    </div>`;
+  }
+
+  // Strategic animated SVG map with route arrows (for geo/historical turning points without a photo)
+  if (isMapScene || SCENE.meta?.style === "vox-map") {
+    const dashOffset = Math.round(420 * (1 - Math.min(1, localT / 1.8)));
+    const pulseR = 14 + Math.sin(localT * 6) * 5;
+    const nodes = [
+      { x: 250, y: 240, label: "لندن", hit: /بريطانيا|لندن/.test(text) },
+      { x: 320, y: 340, label: "باريس", hit: /باريس|فرنسا/.test(text) },
+      { x: 520, y: 260, label: "برلين", hit: /ألمانيا|برلين/.test(text) },
+      { x: 690, y: 250, label: "بولندا", hit: /بولندا/.test(text) },
+    ];
+    return `<div style="width:100%;max-width:960px;display:flex;flex-direction:column;gap:28px;align-items:center;">
+      ${year ? `<div style="font-size:112px;font-weight:900;color:${colors.accent};line-height:1;letter-spacing:4px;text-shadow:0 12px 36px rgba(0,0,0,0.65);font-variant-numeric:tabular-nums;">${year}</div>` : ""}
+      <div style="width:100%;border-radius:26px;background:rgba(16,20,27,0.9);border:2px solid rgba(212,163,89,0.42);padding:26px;box-shadow:0 24px 64px rgba(0,0,0,0.6);position:relative;overflow:hidden;">
+        <svg viewBox="0 0 900 470" style="width:100%;height:auto;display:block;">
+          <defs>
+            <linearGradient id="mapGrid" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#1e293b" stop-opacity="0.7"/>
+              <stop offset="100%" stop-color="#0f172a" stop-opacity="0.95"/>
+            </linearGradient>
+          </defs>
+          <rect width="900" height="470" rx="18" fill="url(#mapGrid)"/>
+          ${[1,2,3,4,5,6,7].map((i) => `<line x1="${i*112}" y1="0" x2="${i*112}" y2="470" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>`).join("")}
+          ${[1,2,3,4].map((i) => `<line x1="0" y1="${i*94}" x2="900" y2="${i*94}" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>`).join("")}
+          <!-- Stylized Europe landmass contours -->
+          <path d="M120,160 L210,120 L270,190 L235,280 L150,275 Z" fill="#273244" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
+          <path d="M265,295 L410,270 L455,390 L330,430 L245,380 Z" fill="#2b3648" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
+          <path d="M440,185 L590,175 L615,345 L465,360 Z" fill="#334155" stroke="rgba(212,163,89,0.45)" stroke-width="2.5"/>
+          <path d="M610,175 L790,165 L825,335 L625,345 Z" fill="#2a3446" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
+          <!-- Animated strategic route arrows -->
+          <path d="M520,260 Q605,205 690,250" fill="none" stroke="${colors.accent}" stroke-width="7" stroke-linecap="round" stroke-dasharray="420" stroke-dashoffset="${dashOffset}"/>
+          <path d="M520,260 Q425,320 320,340" fill="none" stroke="#ef4444" stroke-width="6" stroke-linecap="round" stroke-dasharray="420" stroke-dashoffset="${Math.max(0, dashOffset + 40)}"/>
+          <path d="M320,340 Q285,290 250,240" fill="none" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" stroke-dasharray="14 10" stroke-dashoffset="${-Math.round(localT * 45)}"/>
+          ${nodes.map((n) => `
+            <g transform="translate(${n.x},${n.y})">
+              ${n.hit ? `<circle r="${pulseR + 10}" fill="${colors.accent}" fill-opacity="0.22"/>` : ""}
+              <circle r="${n.hit ? 14 : 9}" fill="${n.hit ? colors.accent : "#94a3b8"}" stroke="#0b0e12" stroke-width="4"/>
+              <text x="0" y="${n.hit ? -26 : -20}" text-anchor="middle" fill="${n.hit ? "#fff" : "#cbd5e1"}" font-size="${n.hit ? 28 : 22}" font-weight="800">${n.label}</text>
+            </g>`).join("")}
+        </svg>
+        <div style="margin-top:18px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(255,255,255,0.14);padding-top:14px;">
+          <div style="font-size:32px;font-weight:900;color:#fff;">${esc(kicker)}</div>
+          <div style="font-size:20px;color:${colors.accent};font-weight:800;letter-spacing:1.5px;">MAP // ARCHIVE</div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  // Archival Dossier / Newspaper Highlight Card (fallback when no photo & non-map)
+  const barW = Math.min(100, Math.round(ease * 100));
+  return `<div style="width:100%;max-width:900px;background:#efeae0;color:#111827;border-radius:16px;padding:44px 48px;box-shadow:0 32px 80px rgba(0,0,0,0.68);border-top:12px solid ${colors.accent};transform:rotate(${((sIdx % 2 === 0 ? -1.2 : 1.2) * (1 - ease * 0.4)).toFixed(2)}deg) scale(${(0.95 + ease * 0.05).toFixed(3)});">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #111827;padding-bottom:16px;margin-bottom:28px;">
+      <div style="font-size:22px;font-weight:900;letter-spacing:2px;color:#991b1b;">● ملف أرشيفي موثّق</div>
+      <div style="font-size:30px;font-weight:900;font-variant-numeric:tabular-nums;">${year || String(sIdx + 1).padStart(2, "0")}</div>
+    </div>
+    <div style="font-size:52px;font-weight:900;line-height:1.35;color:#111827;margin-bottom:26px;">${esc(kicker)}</div>
+    <div style="height:10px;width:${barW}%;background:${colors.accent};border-radius:4px;margin-bottom:18px;"></div>
+    <div style="display:flex;gap:12px;align-items:center;opacity:0.62;font-size:20px;font-weight:700;">
+      <span>سجل #${String(1040 + sIdx * 17)}</span><span>•</span><span>${esc(SCENE.meta?.title || "أرشيف التاريخ")}</span>
+    </div>
+  </div>`;
+}
+
+// 2. DATA-RACE / SWISS EDITORIAL ENGINE
+function renderDataOrSwissEngine(styleId, s, sIdx, scenes, localT, sDur, colors) {
+  const p = Math.min(1, Math.max(0, localT / Math.max(0.5, sDur * 0.65)));
+  const ease = 1 - Math.pow(1 - p, 3);
+  const isSwiss = styleId === "swiss-editorial";
+  const kicker = shortLabel(s, 4);
+  const pct = Math.round(28 + ((sIdx * 19) % 62) * ease + ease * 10);
+  const barData = [
+    { lbl: "المرحلة 1", val: Math.round((32 + (sIdx * 9) % 40) * ease) },
+    { lbl: "المرحلة 2", val: Math.round((56 + (sIdx * 13) % 30) * ease) },
+    { lbl: "المرحلة 3", val: Math.round((78 + (sIdx * 7) % 18) * ease) },
+    { lbl: "الذروة", val: Math.round((92) * ease) },
+  ].sort((a, b) => b.val - a.val);
+
+  if (isSwiss) {
+    return `<div style="width:100%;max-width:920px;border-top:10px solid #dc2626;padding-top:28px;color:#111827;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:34px;">
+        <div style="font-size:120px;font-weight:900;line-height:0.9;color:#dc2626;font-variant-numeric:tabular-nums;">0${sIdx + 1}</div>
+        <div style="font-size:24px;font-weight:800;letter-spacing:2px;color:#111827;border:2px solid #111827;padding:6px 16px;">EDITORIAL</div>
+      </div>
+      <div style="font-size:60px;font-weight:900;line-height:1.25;margin-bottom:36px;">${esc(kicker)}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:22px;border-top:3px solid #111827;padding-top:26px;">
+        ${barData.slice(0, 2).map((b, i) => `
+          <div style="background:#ffffff;padding:24px;border-right:6px solid ${i === 0 ? "#dc2626" : "#111827"};">
+            <div style="font-size:22px;color:#475569;font-weight:700;margin-bottom:8px;">${b.lbl}</div>
+            <div style="font-size:58px;font-weight:900;font-variant-numeric:tabular-nums;">${b.val}%</div>
+          </div>`).join("")}
+      </div>
+    </div>`;
+  }
+
+  return `<div style="width:100%;max-width:940px;background:rgba(12,24,42,0.88);border:2px solid rgba(56,189,248,0.35);border-radius:26px;padding:38px 42px;box-shadow:0 26px 70px rgba(0,0,0,0.55);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;">
+      <div style="font-size:38px;font-weight:900;color:#fff;">${esc(kicker)}</div>
+      <div style="font-size:52px;font-weight:900;color:${colors.accent};font-variant-numeric:tabular-nums;">${pct}%</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:22px;">
+      ${barData.map((b, i) => `
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:24px;font-weight:800;margin-bottom:8px;color:#cbd5e1;">
+            <span>${b.lbl}</span><span style="color:${i === 0 ? colors.accent : "#fff"};font-variant-numeric:tabular-nums;">${b.val}</span>
           </div>
-          <div style="width:100%;height:26px;border-radius:999px;background:#1E293B;overflow:hidden;display:flex;border:2px solid rgba(255,255,255,0.12);">
-            <div style="width:${meter}%;background:${accent};"></div>
-            <div style="flex:1;background:${accent2};"></div>
+          <div style="height:30px;background:rgba(255,255,255,0.08);border-radius:10px;overflow:hidden;">
+            <div style="height:100%;width:${b.val}%;background:${i === 0 ? `linear-gradient(90deg,${colors.accent},${colors.accent2})` : "#334155"};border-radius:10px;"></div>
           </div>
-          <div style="text-align:center;font-size:34px;font-weight:800;color:#F8FAFC;line-height:1.45;">"${esc(scene.narration || scene.headline)}"</div>
-        </div>`;
-      }
+        </div>`).join("")}
+    </div>
+  </div>`;
+}
 
-      // 3. COMEDY DUO (expressive 2D SVG characters reacting + lip-sync + speech bubble)
-      if (type === "comedy_duo_stage") {
-        const a = cast[0] || { id: "friend_a", name_ar: "أحمد", avatar_color: accent };
-        const b = cast[1] || { id: "friend_b", name_ar: "كريم", avatar_color: accent2 };
-        const aActive = activeSp === a.id.toLowerCase();
-        const mouthA = aActive ? 10 + Math.abs(Math.sin(t * 14)) * 18 : 5;
-        const mouthB = !aActive ? 10 + Math.abs(Math.sin(t * 14)) * 18 : 5;
-        const shakeA = aActive ? Math.sin(t * 18) * 6 : 0;
-        const shakeB = !aActive ? Math.sin(t * 18) * 6 : 0;
-        return `<div style="width:100%;display:flex;flex-direction:column;gap:22px;align-items:center;">
-          <div style="max-width:92%;padding:22px 30px;border-radius:28px;background:#FFFFFF;color:#0B0F14;font-size:34px;font-weight:900;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,0.45);border:4px solid ${aActive ? accent : accent2};">${esc(scene.narration || scene.headline)}</div>
-          <svg viewBox="0 0 820 380" style="width:100%;max-height:380px;">
-            <g transform="translate(${220 + shakeA},210)">
-              <circle r="105" fill="#1E293B" stroke="${a.avatar_color || accent}" stroke-width="${aActive ? 10 : 5}"/>
-              <path d="M-42,-36 L-12,${aActive ? -22 : -36} M12,${aActive ? -22 : -36} L42,-36" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
-              <circle cx="-26" cy="-10" r="10" fill="#fff"/><circle cx="26" cy="-10" r="10" fill="#fff"/>
-              <ellipse cx="0" cy="40" rx="28" ry="${mouthA}" fill="${a.avatar_color || accent}"/>
-              <text x="0" y="148" text-anchor="middle" fill="#fff" font-size="30" font-weight="800">${esc(a.name_ar)}</text>
-            </g>
-            <g transform="translate(${600 + shakeB},210)">
-              <circle r="105" fill="#1E293B" stroke="${b.avatar_color || accent2}" stroke-width="${!aActive ? 10 : 5}"/>
-              <path d="M-42,-36 L-12,${!aActive ? -22 : -36} M12,${!aActive ? -22 : -36} L42,-36" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
-              <circle cx="-26" cy="-10" r="10" fill="#fff"/><circle cx="26" cy="-10" r="10" fill="#fff"/>
-              <ellipse cx="0" cy="40" rx="28" ry="${mouthB}" fill="${b.avatar_color || accent2}"/>
-              <text x="0" y="148" text-anchor="middle" fill="#fff" font-size="30" font-weight="800">${esc(b.name_ar)}</text>
-            </g>
-          </svg>
-        </div>`;
-      }
+// 3. WHITEBOARD / STICKMAN ENGINE (warm paper + SVG stroke draw-on!)
+function renderWhiteboardEngine(styleId, s, sIdx, localT, sDur, colors) {
+  const drawP = Math.min(1, Math.max(0, localT / 1.4));
+  const wave = Math.sin(localT * 6) * 16;
+  const kicker = shortLabel(s, 4);
+  const strokeOff = Math.round(520 * (1 - drawP));
+  return `<div style="width:100%;max-width:920px;display:flex;flex-direction:column;align-items:center;gap:28px;color:#111827;">
+    <svg viewBox="0 0 800 380" style="width:100%;max-height:400px;">
+      <!-- Hand-drawn frame -->
+      <rect x="30" y="24" width="740" height="330" rx="22" fill="#ffffff" stroke="#111827" stroke-width="5" stroke-dasharray="10 6"/>
+      <!-- Animated stickman presenter -->
+      <g transform="translate(200,205)">
+        <circle cx="0" cy="-78" r="34" fill="#fff" stroke="#111827" stroke-width="6"/>
+        <circle cx="-11" cy="-84" r="4" fill="#111827"/><circle cx="11" cy="-84" r="4" fill="#111827"/>
+        <path d="M-12,-66 Q0,-54 12,-66" fill="none" stroke="#111827" stroke-width="4" stroke-linecap="round"/>
+        <line x1="0" y1="-44" x2="0" y2="54" stroke="#111827" stroke-width="7" stroke-linecap="round"/>
+        <line x1="0" y1="-22" x2="72" y2="${-34 + wave}" stroke="${colors.accent}" stroke-width="7" stroke-linecap="round"/>
+        <line x1="0" y1="-22" x2="-48" y2="18" stroke="#111827" stroke-width="6" stroke-linecap="round"/>
+        <line x1="0" y1="54" x2="-36" y2="122" stroke="#111827" stroke-width="6" stroke-linecap="round"/>
+        <line x1="0" y1="54" x2="36" y2="122" stroke="#111827" stroke-width="6" stroke-linecap="round"/>
+      </g>
+      <!-- Animated concept arrow & checkmark draw-on -->
+      <path d="M320,210 C380,115 475,115 535,195" fill="none" stroke="${colors.accent}" stroke-width="8" stroke-linecap="round" stroke-dasharray="520" stroke-dashoffset="${strokeOff}"/>
+      <circle cx="620" cy="195" r="76" fill="rgba(37,99,235,0.08)" stroke="${colors.accent2}" stroke-width="6"/>
+      <path d="M585,195 L612,222 L662,165" fill="none" stroke="${colors.accent2}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="140" stroke-dashoffset="${Math.round(140 * (1 - drawP))}"/>
+    </svg>
+    <div style="text-align:center;">
+      <div style="font-size:52px;font-weight:900;color:#111827;line-height:1.25;">${esc(kicker)}</div>
+      <div style="height:10px;width:${Math.round(drawP * 320)}px;background:${colors.accent};margin:12px auto 0;border-radius:999px;"></div>
+    </div>
+  </div>`;
+}
 
-      // 4. CHAT STORY (RTL WhatsApp / iMessage bubbles + typing dots + voice note wave)
-      if (type === "chat_thread") {
-        const start = Math.max(0, sIdx - 2);
-        const visible = scenes.slice(start, sIdx + 1);
-        const bubbles = visible.map((m, idx) => {
-          const isMe = String(m.speaker || "").toLowerCase() === (cast[0]?.id || "host").toLowerCase();
-          const spInfo = cast.find((c) => c.id.toLowerCase() === String(m.speaker || "").toLowerCase()) || cast[0];
-          const isCurrent = start + idx === sIdx;
-          return `<div style="display:flex;justify-content:${isMe ? 'flex-start' : 'flex-end'};width:100%;">
-            <div style="max-width:82%;padding:18px 24px;border-radius:24px;background:${isMe ? accent : '#1E293B'};color:${isMe ? '#070A0F' : '#F8FAFC'};border:2px solid ${isCurrent ? '#fff' : 'transparent'};box-shadow:0 10px 28px rgba(0,0,0,0.35);">
-              <div style="font-size:20px;font-weight:800;opacity:0.78;margin-bottom:6px;">${esc(spInfo?.name_ar || m.speaker)}</div>
-              <div style="font-size:29px;font-weight:800;line-height:1.38;">${esc(m.narration || m.headline)}</div>
-            </div>
-          </div>`;
-        }).join("");
-        return `<div style="width:100%;display:flex;flex-direction:column;gap:18px;padding:12px;">
-          ${bubbles}
-          <div style="display:flex;gap:8px;align-items:center;opacity:${0.45 + 0.55 * pulse};font-size:22px;color:#94A3B8;padding:0 12px;">
-            <span>● ● ●</span><span>جاري الكتابة...</span>
+// 4. 8-BIT & ASCII TERMINAL ENGINES
+function renderRetroEngine(styleId, s, sIdx, localT, colors) {
+  const kicker = shortLabel(s, 4);
+  const pct = Math.min(100, Math.round(18 + localT * 26));
+  if (styleId === "ascii-terminal") {
+    const cursor = Math.floor(localT * 3) % 2 === 0 ? "█" : " ";
+    return `<div style="width:100%;max-width:920px;border:3px solid #22c55e;border-radius:12px;background:rgba(2,14,6,0.92);padding:34px;color:#86efac;box-shadow:0 0 42px rgba(34,197,94,0.22);text-align:left;direction:ltr;">
+      <div style="font-size:20px;color:#22c55e;margin-bottom:20px;">root@studioflow:~$ ./render --scene=0${sIdx + 1} --status=LIVE</div>
+      <div style="font-size:44px;font-weight:800;color:#bbf7d0;direction:rtl;text-align:right;margin-bottom:24px;">&gt; ${esc(kicker)} ${cursor}</div>
+      <div style="font-size:22px;color:#4ade80;">[ ${"▓".repeat(Math.round(pct / 10))}${"░".repeat(10 - Math.round(pct / 10))} ] ${pct}%</div>
+    </div>`;
+  }
+  const bounce = Math.round(Math.abs(Math.sin(localT * 6)) * 18);
+  return `<div style="width:100%;max-width:900px;border:6px solid ${colors.accent};background:#111632;padding:38px;box-shadow:12px 12px 0 #000, 0 0 36px rgba(57,255,20,0.22);text-align:center;">
+    <div style="font-size:24px;color:${colors.accent2};font-weight:900;margin-bottom:20px;letter-spacing:3px;">STAGE 0${sIdx + 1} • SCORE ${1200 + sIdx * 450}</div>
+    <div style="font-size:84px;transform:translateY(${-bounce}px);margin-bottom:14px;">👾</div>
+    <div style="font-size:50px;font-weight:900;color:${colors.accent};line-height:1.3;">${esc(kicker)}</div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:26px;">
+      ${Array.from({ length: 8 }, (_, i) => `<div style="width:42px;height:22px;background:${i < Math.ceil(pct / 13) ? colors.accent : "#1e293b"};border:2px solid #000;"></div>`).join("")}
+    </div>
+  </div>`;
+}
+
+// 5. MULTI-SPEAKER STAGES (podcast / debate / comedy duo / chat)
+function renderMultiSpeakerEngine(vType, s, sIdx, scenes, localT, colors) {
+  const pulse = 0.5 + 0.5 * Math.sin(localT * 5.2);
+  const cast = getCast();
+  const activeSp = String(s.speaker || cast[0].id).toLowerCase();
+
+  if (vType === "debate_split") {
+    const a = cast[0], b = cast[1];
+    const aOn = activeSp === a.id.toLowerCase();
+    const meter = aOn ? 66 + Math.round(Math.sin(localT * 4) * 7) : 34 + Math.round(Math.sin(localT * 4) * 7);
+    return `<div style="width:100%;max-width:920px;display:flex;flex-direction:column;gap:28px;">
+      <div style="display:flex;align-items:center;gap:22px;">
+        <div style="flex:1;padding:34px 20px;border-radius:26px;background:rgba(239,68,68,${aOn ? 0.25 : 0.08});border:4px solid ${aOn ? colors.accent : "rgba(255,255,255,0.14)"};text-align:center;transform:scale(${aOn ? 1.05 : 0.94});">
+          <div style="font-size:64px;">🔥</div><div style="font-size:36px;font-weight:900;margin-top:10px;">${esc(a.name_ar)}</div>
+        </div>
+        <div style="width:96px;height:96px;border-radius:50%;background:linear-gradient(135deg,${colors.accent},${colors.accent2});display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:900;color:#070a0f;flex-shrink:0;">VS</div>
+        <div style="flex:1;padding:34px 20px;border-radius:26px;background:rgba(56,189,248,${!aOn ? 0.25 : 0.08});border:4px solid ${!aOn ? colors.accent2 : "rgba(255,255,255,0.14)"};text-align:center;transform:scale(${!aOn ? 1.05 : 0.94});">
+          <div style="font-size:64px;">⚡</div><div style="font-size:36px;font-weight:900;margin-top:10px;">${esc(b.name_ar)}</div>
+        </div>
+      </div>
+      <div style="height:24px;border-radius:999px;background:#1e293b;overflow:hidden;display:flex;">
+        <div style="width:${meter}%;background:${colors.accent};"></div><div style="flex:1;background:${colors.accent2};"></div>
+      </div>
+    </div>`;
+  }
+
+  if (vType === "chat_thread") {
+    const start = Math.max(0, sIdx - 2);
+    const vis = scenes.slice(start, sIdx + 1);
+    return `<div style="width:100%;max-width:860px;display:flex;flex-direction:column;gap:20px;">
+      ${vis.map((m, idx) => {
+        const isMe = String(m.speaker || "").toLowerCase() === cast[0].id.toLowerCase();
+        const info = cast.find((c) => c.id.toLowerCase() === String(m.speaker || "").toLowerCase()) || cast[0];
+        return `<div style="display:flex;justify-content:${isMe ? "flex-start" : "flex-end"};">
+          <div style="max-width:82%;padding:20px 26px;border-radius:24px;background:${isMe ? colors.accent : "#1f2c34"};color:${isMe ? "#05140c" : "#f8fafc"};border:${start + idx === sIdx ? "3px solid #fff" : "none"};">
+            <div style="font-size:20px;font-weight:800;opacity:0.78;margin-bottom:6px;">${esc(info.name_ar)}</div>
+            <div style="font-size:30px;font-weight:800;line-height:1.4;">${esc(shortLabel(m, 9))}</div>
           </div>
         </div>`;
-      }
+      }).join("")}
+      <div style="font-size:22px;color:#8696a0;opacity:${0.45 + pulse * 0.55};">● ● ● جاري الكتابة...</div>
+    </div>`;
+  }
 
-      // 5. Existing + v5.1 single-speaker SVG visuals (clocks, isometric 3D, bars, timeline, keynote, etc.)
-      if (type === "iso_stack_diagram") {
-        const layers = [0, 1, 2].map((i) => {
-          const y = 260 - i * 80 + Math.sin(t * 2.5 + i) * 6;
-          return `<polygon points="410,${y - 45} 610,${y + 20} 410,${y + 85} 210,${y + 20}" fill="${i === 2 ? accent : (i === 1 ? accent2 : '#334155')}" fill-opacity="0.82" stroke="#fff" stroke-opacity="0.3" stroke-width="2"/>`;
-        }).join("");
-        return `<svg viewBox="0 0 820 420" style="width:100%;max-height:420px;">${layers}</svg>`;
-      }
-      if (type === "animated_bar_chart") {
-        const bars = [0.35, 0.55, 0.78, 0.96].map((h, i) => {
-          const bh = Math.round(h * 280 * Math.min(1, t * 1.4 + 0.25));
-          return `<rect x="${120 + i * 160}" y="${360 - bh}" width="110" height="${bh}" rx="18" fill="${i === 3 ? accent : accent2}"/>`;
-        }).join("");
-        return `<svg viewBox="0 0 820 420" style="width:100%;max-height:420px;">${bars}<line x1="80" y1="362" x2="740" y2="362" stroke="#475569" stroke-width="4"/></svg>`;
-      }
-      if (type === "comparison_clocks") {
-        const a1 = (t * 140) % 360, a2 = (t * 58) % 360;
-        return `<svg viewBox="0 0 820 420" style="width:100%;max-height:420px;">
-          <g transform="translate(230,210)"><circle r="135" fill="rgba(15,23,42,0.85)" stroke="${accent}" stroke-width="8"/><line x1="0" y1="0" x2="${Math.sin(a1*Math.PI/180)*95}" y2="${-Math.cos(a1*Math.PI/180)*95}" stroke="${accent}" stroke-width="10" stroke-linecap="round"/><text x="0" y="182" text-anchor="middle" fill="#fff" font-size="28" font-weight="800">الزمن الطبيعي</text></g>
-          <g transform="translate(590,210)"><circle r="135" fill="rgba(15,23,42,0.85)" stroke="${accent2}" stroke-width="8"/><line x1="0" y1="0" x2="${Math.sin(a2*Math.PI/180)*95}" y2="${-Math.cos(a2*Math.PI/180)*95}" stroke="${accent2}" stroke-width="10" stroke-linecap="round"/><text x="0" y="182" text-anchor="middle" fill="#fff" font-size="28" font-weight="800">قرب سرعة الضوء</text></g>
-        </svg>`;
-      }
-      if (type === "wave_visualizer") {
-        const bars = Array.from({ length: 24 }, (_, i) => {
-          const bh = Math.round(28 + Math.abs(Math.sin(t * 6 + i * 0.45)) * 180);
-          return `<rect x="${70 + i * 29}" y="${210 - bh / 2}" width="18" height="${bh}" rx="9" fill="${i % 2 === 0 ? accent : accent2}"/>`;
-        }).join("");
-        return `<svg viewBox="0 0 820 420" style="width:100%;max-height:420px;">${bars}</svg>`;
-      }
-      if (type === "big_stat_counter") {
-        const num = Math.round(10 + pulse * 90);
-        return `<div style="text-align:center;"><div style="font-size:160px;font-weight:900;color:${accent};text-shadow:0 0 40px rgba(180,255,57,0.35);">${num}%</div><div style="font-size:34px;color:#E2E8F0;font-weight:800;">${esc(scene.headline)}</div></div>`;
-      }
-      if (type === "quote_spotlight") {
-        return `<div style="max-width:86%;text-align:center;padding:36px;border-right:10px solid ${accent};background:rgba(255,255,255,0.05);border-radius:20px;"><div style="font-size:44px;font-weight:900;line-height:1.5;color:#fff;">"${esc(scene.narration || scene.headline)}"</div></div>`;
-      }
-      if (type === "split_compare") {
-        return `<div style="width:100%;display:flex;gap:24px;height:80%;">
-          <div style="flex:1;border-radius:26px;padding:28px;background:rgba(255,255,255,0.06);border:3px solid ${accent};display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:900;color:${accent};text-align:center;">الفكرة الأولى</div>
-          <div style="flex:1;border-radius:26px;padding:28px;background:rgba(255,255,255,0.06);border:3px solid ${accent2};display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:900;color:${accent2};text-align:center;">الواقع الفعلي</div>
-        </div>`;
-      }
-      // Default keynote / timeline / flow / whiteboard / map / comic card
-      return `<div style="text-align:center;max-width:88%;">
-        <div style="width:120px;height:12px;border-radius:999px;background:linear-gradient(90deg,${accent},${accent2});margin:0 auto 28px;"></div>
-        <div style="font-size:46px;font-weight:900;line-height:1.45;color:#FFFFFF;">${esc(scene.headline || scene.narration)}</div>
-      </div>`;
+  // Podcast studio default
+  const cards = cast.slice(0, 3).map((c) => {
+    const on = c.id.toLowerCase() === activeSp;
+    const col = c.avatar_color || colors.accent;
+    const bars = [0.45, 0.9, 0.65, 1.0, 0.5].map((h, i) => {
+      const bh = on ? Math.round(16 + h * (22 + Math.sin(localT * 10 + i) * 18)) : 10;
+      return `<span style="width:9px;height:${bh}px;border-radius:6px;background:${on ? col : "#475569"};display:inline-block;"></span>`;
+    }).join("");
+    return `<div style="flex:1;padding:34px 20px;border-radius:28px;background:rgba(18,22,32,0.9);border:3px solid ${on ? col : "rgba(255,255,255,0.12)"};text-align:center;box-shadow:${on ? `0 0 ${26 + pulse * 24}px ${col}` : "none"};transform:scale(${on ? 1.05 : 0.93});opacity:${on ? 1 : 0.58};">
+      <div style="width:136px;height:136px;margin:0 auto 20px;border-radius:50%;background:radial-gradient(circle at 35% 30%, ${col}, #0f172a);display:flex;align-items:center;justify-content:center;font-size:60px;border:4px solid ${on ? "#fff" : "transparent"};">🎙</div>
+      <div style="font-size:34px;font-weight:900;color:#fff;">${esc(c.name_ar)}</div>
+      <div style="margin-top:18px;height:48px;display:flex;align-items:center;justify-content:center;gap:7px;">${bars}</div>
+    </div>`;
+  }).join("");
+  return `<div style="width:100%;max-width:940px;display:flex;gap:24px;justify-content:center;">${cards}</div>`;
+}
+
+// 6. KINETIC / APPLE KEYNOTE / GLASSMORPHISM ENGINE
+function renderModernHeroEngine(styleId, s, sIdx, localT, sDur, colors) {
+  const p = Math.min(1, Math.max(0, localT / 0.6));
+  const ease = 1 - Math.pow(1 - p, 3);
+  const kicker = shortLabel(s, 5);
+  return `<div style="width:100%;max-width:900px;position:relative;text-align:center;">
+    <div style="position:absolute;top:-120px;right:-60px;width:320px;height:320px;border-radius:50%;background:${colors.accent};opacity:0.22;filter:blur(70px);"></div>
+    <div style="position:absolute;bottom:-120px;left:-60px;width:300px;height:300px;border-radius:50%;background:${colors.accent2};opacity:0.22;filter:blur(70px);"></div>
+    <div style="position:relative;padding:56px 46px;border-radius:34px;background:rgba(255,255,255,0.06);border:1.5px solid rgba(255,255,255,0.18);backdrop-filter:blur(22px);box-shadow:0 32px 90px rgba(0,0,0,0.48);transform:translateY(${((1 - ease) * 32).toFixed(1)}px) scale(${(0.95 + ease * 0.05).toFixed(3)});">
+      <div style="width:90px;height:8px;border-radius:999px;background:linear-gradient(90deg,${colors.accent},${colors.accent2});margin:0 auto 28px;"></div>
+      <div style="font-size:66px;font-weight:900;line-height:1.25;color:#FFFFFF;">${esc(kicker)}</div>
+    </div>
+  </div>`;
+}
+
+/* ==================== MAIN DETERMINISTIC FRAME RENDERER ==================== */
+window.__setTime = function (tSec) {
+  const scenes = Array.isArray(SCENE.scenes) ? SCENE.scenes : [];
+  const total = Math.max(0.5, Number(SCENE.meta?.duration_sec || scenes[scenes.length - 1]?.end_sec || 10));
+  document.getElementById("progressFill").style.width = `${Math.min(100, Math.max(0, (tSec / total) * 100)).toFixed(2)}%`;
+
+  // Atomic lookup — NEVER flashes back to Scene 01 during inter-scene gaps!
+  const sIdx = findActiveSceneIndex(scenes, tSec);
+  const s = scenes[sIdx] || {};
+  const sStart = Number(s.start_sec) || 0;
+  const sEnd = Number(s.end_sec) || (sStart + 4);
+  const sDur = Math.max(0.5, sEnd - sStart);
+  const localT = Math.max(0, tSec - sStart);
+
+  const activeStyle = String(SCENE.meta?.style || s.style_override || "documentary").toLowerCase();
+  document.body.dataset.style = activeStyle;
+  const colors = getThemeColors();
+
+  // Top HUD: strictly use real style/narrator badge on solo styles (never leak "أحمد" into documentary!)
+  const isDialogue = SF_DIALOGUE_STYLES.has(activeStyle);
+  const cast = isDialogue ? getCast() : [];
+  const spInfo = isDialogue ? cast.find((c) => c.id.toLowerCase() === String(s.speaker || "").toLowerCase()) : null;
+  document.getElementById("sceneTag").textContent = isDialogue
+    ? (s.speaker_name || spInfo?.name_ar || STYLE_BADGE_LABELS[activeStyle])
+    : (STYLE_BADGE_LABELS[activeStyle] || "StudioFlow AI");
+  document.getElementById("chapterPill").textContent = `${String(sIdx + 1).padStart(2, "0")} / ${String(scenes.length || 1).padStart(2, "0")}`;
+
+  // Full-bleed archival photo layer with smooth Ken Burns camera motion
+  const archWrap = document.getElementById("archivalWrap");
+  const archImg = document.getElementById("archivalBg");
+  const posterSrc = posterUrlFor(s);
+  const hasPhoto = Boolean(posterSrc);
+  if (hasPhoto) {
+    if (archImg.getAttribute("src") !== posterSrc) archImg.setAttribute("src", posterSrc);
+    const kbP = Math.min(1, localT / sDur);
+    const camMove = String(s.director?.camera_move || "push_in");
+    let kbScale = 1.04 + kbP * 0.12;
+    let kbPanX = 0;
+    let kbPanY = 0;
+    if (camMove === "pull_out") { kbScale = 1.18 - kbP * 0.14; }
+    else if (camMove === "pan_left") { kbScale = 1.12; kbPanX = (0.5 - kbP) * 5.0; }
+    else if (camMove === "pan_right") { kbScale = 1.12; kbPanX = (kbP - 0.5) * 5.0; }
+    else if (camMove === "zoom_punch") { kbScale = 1.08 + Math.pow(kbP, 0.55) * 0.16; }
+    else if (camMove === "handheld_subtle") { kbScale = 1.09; kbPanX = Math.sin(tSec * 2.1) * 1.1; kbPanY = Math.cos(tSec * 1.7) * 0.7; }
+    else if (camMove === "static_hold") { kbScale = 1.03; }
+    else { kbPanX = ((sIdx % 2 === 0 ? -1 : 1) * (kbP - 0.5) * 3.0); kbPanY = ((sIdx % 3 === 0 ? -1 : 1) * (kbP - 0.5) * 1.2); }
+    archWrap.style.display = "block";
+    archImg.style.transform = `scale(${kbScale.toFixed(4)}) translate(${kbPanX.toFixed(2)}%, ${kbPanY.toFixed(2)}%)`;
+  } else {
+    archWrap.style.display = "none";
+  }
+
+  // Subtle ambient canvas particles (suppressed on light paper/retro styles for clean look)
+  const cv = document.getElementById("bgCanvas");
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext("2d");
+  ctx.clearRect(0, 0, W, H);
+  if (!["whiteboard", "stickman", "stickman-2d", "swiss-editorial", "8bit", "ascii-terminal"].includes(activeStyle)) {
+    const count = hasPhoto ? 14 : 26;
+    for (let i = 0; i < count; i++) {
+      const px = ((i * 197 + tSec * (18 + (i % 4) * 7)) % (W + 80)) - 40;
+      const py = ((i * 313 + Math.sin(tSec * 0.9 + i) * 44) % H + H) % H;
+      ctx.beginPath();
+      ctx.arc(px, py, 1.8 + (i % 3) * 1.2, 0, Math.PI * 2);
+      ctx.fillStyle = i % 2 === 0 ? colors.accent : colors.accent2;
+      ctx.globalAlpha = hasPhoto ? 0.16 : (0.14 + 0.1 * Math.sin(tSec * 2 + i));
+      ctx.fill();
     }
+    ctx.globalAlpha = 1;
+  }
 
-    window.__setTime = function (tSec) {
-      const total = Math.max(0.5, Number(SCENE.meta?.duration_sec || 10));
-      document.getElementById("progressFill").style.width = `${Math.min(100, (tSec / total) * 100).toFixed(2)}%`;
+  // Master Director transition_in + interrupt flash
+  const transIn = String(s.director?.transition_in || "crossfade");
+  const flashEl = document.getElementById("interruptFlash");
+  const isFlash = (transIn === "flash_cut" || (s.interrupt && s.interrupt !== "none")) && localT < 0.2;
+  flashEl.style.opacity = isFlash ? String(((0.2 - localT) / 0.2) * 0.38) : "0";
+  const vhEl = document.getElementById("visualHost");
+  if (vhEl) {
+    if (localT < 0.26 && transIn === "crossfade") vhEl.style.opacity = String(0.35 + (localT / 0.26) * 0.65);
+    else if (localT < 0.3 && transIn === "dip_black") vhEl.style.opacity = String(Math.pow(localT / 0.3, 1.4));
+    else vhEl.style.opacity = "1";
+    if (localT < 0.24 && transIn === "whip_pan") vhEl.style.transform = `translateX(${((1 - localT / 0.24) * 38).toFixed(1)}px)`;
+    else if (localT < 0.22 && transIn === "zoom_cut") vhEl.style.transform = `scale(${(1.09 - (localT / 0.22) * 0.09).toFixed(3)})`;
+    else vhEl.style.transform = "none";
+  }
 
-      const scenes = SCENE.scenes || [];
-      let sIdx = scenes.findIndex((s) => tSec >= Number(s.start_sec) && tSec < Number(s.end_sec));
-      if (sIdx === -1) sIdx = tSec >= Number(scenes[scenes.length - 1]?.end_sec || 0) ? scenes.length - 1 : 0;
-      const s = scenes[sIdx] || {};
-      const localT = Math.max(0, tSec - (Number(s.start_sec) || 0));
+  // Platform safe-zone adjustment (9:16 Reels/TikTok/Shorts vs 16:9 YouTube vs 4:5 Feed)
+  const pSkill = SCENE.director_plan?.platform_skill;
+  if (pSkill && document.body.dataset.platform !== pSkill.id) {
+    document.body.dataset.platform = pSkill.id;
+  }
+  const capWrap = document.getElementById("captionBox") || document.querySelector(".caption-bar");
+  if (capWrap && pSkill && Number.isFinite(Number(pSkill.caption_bottom_px))) {
+    capWrap.style.bottom = W > H ? "28px" : `${Math.max(40, Math.min(180, Number(pSkill.caption_bottom_px) * 0.68)).toFixed(0)}px`;
+  }
 
-      const theme = pickTheme(s);
-      applyTheme(theme);
-      document.body.dataset.style = String(s.style_override || SCENE.meta?.style || "kinetic-promo").toLowerCase();
+  // Documentary timeline ribbon
+  const tl = document.getElementById("docTimeline");
+  if (["documentary", "vox-map", "parallax-depth-3d"].includes(activeStyle) && scenes.length > 1) {
+    tl.style.display = "flex";
+    const yr = extractYear(s) || `${String(sIdx + 1).padStart(2, "0")}`;
+    document.getElementById("docYearChip").textContent = yr;
+    document.getElementById("docTrackFill").style.width = `${Math.min(100, ((sIdx + Math.min(1, localT / sDur)) / scenes.length) * 100).toFixed(1)}%`;
+    document.getElementById("docTrackDots").innerHTML = scenes.map((_, i) =>
+      `<span class="doc-track-dot${i === sIdx ? " active" : ""}"></span>`
+    ).join("");
+  } else {
+    tl.style.display = "none";
+  }
 
-      // Display fetched copyright-free archival photo/poster with smooth Ken Burns zoom + dark scrim
-      const bgImg = document.getElementById("archivalBg");
-      const bgScrim = document.getElementById("archivalScrim");
-      const posterSrc = s.media_asset?.poster_data_url || (s.media_asset?.poster_path ? (s.media_asset.poster_path.startsWith("file://") || s.media_asset.poster_path.startsWith("http") || s.media_asset.poster_path.startsWith("data:") ? s.media_asset.poster_path : "file://" + encodeURI(s.media_asset.poster_path)) : "");
-      if (bgImg && bgScrim && posterSrc) {
-        if (bgImg.getAttribute("src") !== posterSrc) bgImg.setAttribute("src", posterSrc);
-        const sDur = Math.max(0.5, (Number(s.end_sec) || 4) - (Number(s.start_sec) || 0));
-        const kbProgress = Math.min(1, Math.max(0, localT / sDur));
-        const kbScale = (1.03 + kbProgress * 0.11).toFixed(4);
-        const kbPan = ((sIdx % 2 === 0 ? -1 : 1) * (kbProgress - 0.5) * 2.4).toFixed(2);
-        bgImg.style.display = "block";
-        bgImg.style.transform = `scale(${kbScale}) translateX(${kbPan}%)`;
-        bgScrim.style.display = "block";
-      } else if (bgImg && bgScrim) {
-        bgImg.style.display = "none";
-        bgScrim.style.display = "none";
-      }
+  // Dispatch to the genuine per-style visual engine
+  const vType = sfResolveVisualType(activeStyle, String(s.visual_type || "").toLowerCase());
+  const host = document.getElementById("visualHost");
+  if (["documentary", "vox-map", "parallax-depth-3d"].includes(activeStyle)) {
+    host.innerHTML = renderDocumentaryEngine(s, sIdx, scenes, localT, sDur, hasPhoto, colors);
+  } else if (activeStyle === "data-race" || activeStyle === "swiss-editorial") {
+    host.innerHTML = renderDataOrSwissEngine(activeStyle, s, sIdx, scenes, localT, sDur, colors);
+  } else if (["whiteboard", "stickman", "stickman-2d"].includes(activeStyle)) {
+    host.innerHTML = renderWhiteboardEngine(activeStyle, s, sIdx, localT, sDur, colors);
+  } else if (activeStyle === "8bit" || activeStyle === "ascii-terminal") {
+    host.innerHTML = renderRetroEngine(activeStyle, s, sIdx, localT, colors);
+  } else if (isDialogue) {
+    host.innerHTML = renderMultiSpeakerEngine(vType || activeStyle, s, sIdx, scenes, localT, colors);
+  } else {
+    host.innerHTML = renderModernHeroEngine(activeStyle, s, sIdx, localT, sDur, colors);
+  }
 
-      const animSpeed = Number(SCENE.meta?.rhythm_spec?.anim_speed || 1.0);
-      const enterDur = Number(SCENE.meta?.rhythm_spec?.enter_sec || 0.45);
-
-      const cv = document.getElementById("bgCanvas");
-      cv.width = W; cv.height = H;
-      const ctx = cv.getContext("2d");
-      ctx.clearRect(0, 0, W, H);
-      for (let i = 0; i < 36; i++) {
-        const px = ((i * 197 + tSec * animSpeed * (24 + (i % 5) * 9)) % (W + 80)) - 40;
-        const py = ((i * 313 + Math.sin(tSec * animSpeed * 1.1 + i) * 55) % H + H) % H;
-        ctx.beginPath();
-        ctx.arc(px, py, 2 + (i % 4) * 1.6, 0, Math.PI * 2);
-        ctx.fillStyle = i % 3 === 0 ? theme.accent : theme.accent2;
-        ctx.globalAlpha = 0.2 + 0.16 * Math.sin(tSec * 2 + i);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-
-      const enter = Math.min(1, localT / Math.max(0.18, enterDur));
-      const easeOut = 1 - Math.pow(1 - enter, 3);
-      const hWrap = document.getElementById("headlineWrap");
-      hWrap.style.transform = `translateY(${(1 - easeOut) * 28}px) scale(${0.96 + 0.04 * easeOut})`;
-      hWrap.style.opacity = `${0.25 + 0.75 * easeOut}`;
-      document.getElementById("visualStage").style.transform = `scale(${0.95 + 0.05 * easeOut})`;
-
-      // Punchy interrupt flash on debate / sudden cuts
-      const flashEl = document.getElementById("interruptFlash");
-      flashEl.style.opacity = (s.interrupt && s.interrupt !== "none" && localT < 0.22) ? String((0.22 - localT) * 2.2) : "0";
-
-      const cast = getCast();
-      const spInfo = cast.find((c) => c.id.toLowerCase() === String(s.speaker || "").toLowerCase());
-      document.getElementById("chapterPill").textContent = `مشهد ${String(sIdx + 1).padStart(2, "0")} / ${String(scenes.length).padStart(2, "0")}`;
-      document.getElementById("sceneTag").textContent = s.speaker_name || spInfo?.name_ar || (s.speaker === "host" ? "الشرح الرئيسي" : (s.speaker || "StudioFlow AI"));
-      document.getElementById("headline").textContent = s.headline || s.narration || "";
-
-      const noteEl = document.getElementById("onscreenNote");
-      const rawNote = String(s.on_screen || "").trim();
-      const hasLatinCue = /[a-zA-Z]{4,}/.test(rawNote);
-      noteEl.style.display = (!rawNote || hasLatinCue) ? "none" : "block";
-      if (noteEl.style.display === "block") noteEl.textContent = rawNote;
-
-      const vType = pickVisualType(s, sIdx);
-      document.getElementById("svgHost").innerHTML = renderDiagramHtml(vType, localT * animSpeed, theme.accent, theme.accent2, s, sIdx, scenes);
-
-      if (SCENE.meta?.captions !== "none") {
-        let activeWords = WORDS.filter((w) => w.start >= (Number(s.start_sec) - 0.1) && w.end <= (Number(s.end_sec) + 0.25));
-        if (activeWords.length === 0) {
-          const toks = String(s.narration || "").trim().split(/\s+/).filter(Boolean);
-          const sDur = Math.max(0.5, (Number(s.end_sec) || 4) - (Number(s.start_sec) || 0));
-          activeWords = toks.map((word, idx) => ({
-            word,
-            start: Number(s.start_sec) + (idx / toks.length) * sDur,
-            end: Number(s.start_sec) + ((idx + 1) / toks.length) * sDur,
-          }));
-        }
-        let curIdx = activeWords.findIndex((w) => tSec >= w.start && tSec <= w.end);
-        if (curIdx === -1) curIdx = tSec < (activeWords[0]?.start || 0) ? 0 : activeWords.length - 1;
-        const winSize = 6;
-        const startWin = Math.floor(Math.max(0, curIdx) / winSize) * winSize;
-        const slice = activeWords.slice(startWin, startWin + winSize);
-        document.getElementById("captionsInner").innerHTML = slice
-          .map((w, i) => `<span class="word${startWin + i === curIdx ? " active" : ""}">${esc(w.word)}</span>`)
-          .join(" ");
-      }
-    };
+  // Single clean bottom karaoke caption bar
+  if (SCENE.meta?.captions !== "none") {
+    let activeWords = WORDS.filter((w) => w.start >= (sStart - 0.1) && w.end <= (sEnd + 0.25));
+    if (activeWords.length === 0) {
+      const toks = String(s.narration || "").trim().split(/\s+/).filter(Boolean);
+      activeWords = toks.map((word, idx) => ({
+        word,
+        start: sStart + (idx / Math.max(1, toks.length)) * sDur,
+        end: sStart + ((idx + 1) / Math.max(1, toks.length)) * sDur,
+      }));
+    }
+    let curIdx = activeWords.findIndex((w) => tSec >= w.start && tSec <= w.end);
+    if (curIdx === -1) curIdx = tSec < (activeWords[0]?.start || 0) ? 0 : activeWords.length - 1;
+    const winSize = 6;
+    const startWin = Math.floor(Math.max(0, curIdx) / winSize) * winSize;
+    const slice = activeWords.slice(startWin, startWin + winSize);
+    document.getElementById("captionsInner").innerHTML = slice
+      .map((w, i) => `<span class="word${startWin + i === curIdx ? " active" : ""}">${esc(w.word)}</span>`)
+      .join(" ");
+  }
+};
   </script>
 </body>
 </html>

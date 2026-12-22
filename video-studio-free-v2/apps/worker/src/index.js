@@ -1,3 +1,4 @@
+import { resolveExecutableStack, REGISTRY_RECIPE_COUNTS } from "./skill-runtime.js";
 /**
  * StudioFlow AI Video Studio Free v4 — Cloudflare Worker Orchestrator
  * Routes:
@@ -861,12 +862,19 @@ export default {
     const path = urlObj.pathname;
 
     try {
+      if (path === "/api/skills/plan" && request.method === "GET") {
+        const platform = url.searchParams.get("platform") || "instagram_reels";
+        const style = url.searchParams.get("style") || "documentary";
+        const aspect_ratio = url.searchParams.get("aspect_ratio") || "";
+        const plan = resolveExecutableStack({ platform, style, aspect_ratio });
+        return jsonResponse({ ok: true, version: "7.1.0", director_skill: "master-director", ...plan }, 200, corsHeaders);
+      }
       if (path === "/api/health" && request.method === "GET") {
         return jsonResponse(
           {
             ok: true,
             service: "studioflow-video-worker",
-            version: "5.1.0",
+            version: "7.1.0",
             groq_model: env.GROQ_MODEL || "qwen/qwen3.8-27b",
             groq_fallback_model: env.GROQ_FALLBACK_MODEL || "openai/gpt-oss-120b",
             configured: {

@@ -658,3 +658,47 @@ html, body {
 .cast-row { display: grid; grid-template-columns: 1.2fr 0.8fr 0.9fr; gap: 6px; align-items: center; }
 .cast-row input, .cast-row select { padding: 7px 8px; border-radius: 10px; background: #0f172a; color: #f8fafc; border: 1px solid rgba(255,255,255,0.14); font-size: 12px; width: 100%; }
 .style-card.secondary-selected { border-color: #38bdf8 !important; box-shadow: 0 0 0 2px rgba(56,189,248,0.28); }
+
+/* v7.0 Master Director Live Active Skills Stack */
+.director-skills-panel {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(18, 22, 34, 0.72);
+  border: 1px solid rgba(255, 209, 102, 0.22);
+}
+.director-skills-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #f4f1ea;
+  margin-bottom: 8px;
+}
+.director-skills-head small {
+  color: #ffd166;
+  font-weight: 600;
+  font-size: 11px;
+}
+.director-skills-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.director-skill-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #e6ecf5;
+}
+.director-skill-chip.director { background: rgba(255, 209, 102, 0.16); border-color: rgba(255, 209, 102, 0.45); color: #ffd166; }
+.director-skill-chip.platform { background: rgba(76, 201, 240, 0.14); border-color: rgba(76, 201, 240, 0.4); color: #72d5f5; }
+.director-skill-chip.style { background: rgba(230, 57, 70, 0.16); border-color: rgba(230, 57, 70, 0.45); color: #ff8b94; }

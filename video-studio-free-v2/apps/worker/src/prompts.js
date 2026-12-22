@@ -85,8 +85,11 @@ export function buildSystemPrompt({
   madarNoPrices = false,
   selectedSkillRules = [],
 }) {
-  const normDialect = dialect === "msa" ? "ms" : dialect;
-  const dialectRule = DIALECT_RULES[normDialect] || DIALECT_RULES.ms || DIALECT_RULES.eg;
+  const isDocStyle = ["documentary", "vox-map", "parallax-depth-3d"].includes(String(style || "").toLowerCase());
+  const normDialect = isDocStyle ? "ms" : (dialect === "msa" ? "ms" : dialect);
+  const dialectRule = isDocStyle
+    ? "إلزامي للوثائقي: اكتب بالعربية الفصحى الوثائقية الرصينة فقط (بأسلوب الجزيرة الوثائقية / BBC Arabic). يُمنع منعاً باتاً أي لهجة عامية مصرية مثل (فـ 1941، ده، دي، اللي، بتاع، علشان، غيرت الموازين باللهجة الدارجة) — استخدم مثلاً: (في عام 1941، قلبت موازين القوى)."
+    : (DIALECT_RULES[normDialect] || DIALECT_RULES.ms || DIALECT_RULES.eg);
   const rSpec = getRhythmSpec(rhythm);
   const isDialogue = Boolean(multiSpeaker || isMultiSpeakerStyle(style));
   const resolvedCast = isDialogue
@@ -154,7 +157,11 @@ VIRAL & ARABIC QUALITY RULES (NON-NEGOTIABLE):
 8. ANTI-SLOP BANLIST (NEVER USE): ${ANTI_SLOP_BANLIST.join(" | ")}.
 9. VOICE-READY OUTPUT: Keep spoken lines clean for dry TTS (no emojis or bracketed stage directions inside spoken narration text).
 10. VISUAL & ARCHIVAL B-ROLL RULE: ${UNIVERSAL_VISUAL_RULE}
-11. ZERO PLACEHOLDER SCENES: NEVER emit dummy/placeholder scenes like "مشهد 7" or "Scene 8". Every scene MUST contain complete, original spoken narration fitting the requested ~${durationSec}s duration.${brandClause}${skillBlock}
+11. ZERO PLACEHOLDER SCENES: NEVER emit dummy/placeholder scenes like "مشهد 7" or "Scene 8". Every scene MUST contain complete, original spoken narration fitting the requested ~${durationSec}s duration.
+12. CONCISE HEADLINES (NO 3x REPETITION): "headline" MUST be a crisp 2–5 word title/chapter label (with real year if historical, e.g. "سقوط برلين 1945"), NEVER the full spoken narration sentence.
+14. MASTER DIRECTOR SKILL (master-director / المخرج): Act as a world-class film director supervising platform + style + motion + audio + voice skills. For EVERY scene, plan a distinct visual_mode (archival_photo | vox_map | timeline_ribbon | dossier_clipping | data_chart | kinetic_quote | whiteboard_draw | keynote_hero | multi-speaker stage only on multi-speaker styles), dynamic emotion (solemn, tense, urgent, sad, excited, dramatic, reflective, sarcastic, neutral), camera_move (push_in, pull_out, pan_left, pan_right, zoom_punch, handheld_subtle, static_hold), and sfx (boom, explosion, distant_artillery, whoosh, riser, heartbeat, typewriter, camera_shutter, paper_tear, glitch, pop, silence_hit).
+
+13. INTERNAL VISUAL DIRECTION: "on_screen" is metadata only (never printed on screen). Keep it brief and factual.${brandClause}${skillBlock}
 
 OUTPUT FORMAT:
 Return STRICT valid JSON only (no markdown fences, no commentary) matching this exact schema:

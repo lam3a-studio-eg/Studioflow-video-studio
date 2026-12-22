@@ -1,3 +1,6 @@
+import { resolveExecutableStack, REGISTRY_RECIPE_COUNTS } from "./skill-runtime.js";
+export { resolveExecutableStack, REGISTRY_RECIPE_COUNTS };
+
 /**
  * Lean Skill & Style Registry loader for Cloudflare Worker.
  * Keeps LLM context lean by selecting only the relevant individual rules
@@ -104,9 +107,14 @@ export function selectActiveSkills({ platform = "instagram", style = "dark-comed
     ...(CORE_RULES[style] || []),
   ];
 
+  const exec = resolveExecutableStack({ platform, style });
   return {
-    active_skill_ids: activeIds,
+    active_skill_ids: Array.from(new Set([...exec.activeSkills.map((s) => s.id), ...activeIds])),
+    executable_skills: exec.activeSkills,
+    platform_skill: exec.platformSkill,
+    style_skill: exec.styleSkill,
     total_platform_skills: pSkills.length,
-    rules,
+    registry_counts: REGISTRY_RECIPE_COUNTS,
+    rules: Array.from(new Set([...exec.promptRules, ...rules])),
   };
 }
