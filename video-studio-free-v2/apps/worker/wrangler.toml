@@ -24,3 +24,7 @@ binding = "AI"
 #   GITHUB_REPO   (e.g. owner/repo)
 # Optional R2:
 #   R2_PUBLIC_BASE_URL
+
+[[kv_namespaces]]
+binding = "JOB_PAYLOADS"
+id = "ecd5aa7eb7374c71abdab440d2fef853"
