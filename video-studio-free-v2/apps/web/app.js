@@ -295,7 +295,6 @@ function applyStyleAutoPreset(styleId) {
   state.dialect = p.dialect;
   state.archetype = p.archetype;
   state.mood = p.mood;
-  state.musicMood = p.mood;
   state.bpm = p.bpm;
   state.sfxIntensity = p.sfx_intensity;
   state.rhythm = p.rhythm;
@@ -442,6 +441,9 @@ const DROPDOWN_CONFIGS = {
     label: "نبرة الصوت (Arabic Voice Studio)",
     options: [
       { value: "teach", icon: "🎓", title: "شرح وتعليم", desc: "واضح وهادئ وموثوق" },
+      { value: "doc", icon: "🎥", title: "وثائقي عميق", desc: "رصين ومشوق للسرد التاريخي" },
+      { value: "news", icon: "🗞", title: "إخباري / تحليلي", desc: "إيقاع واضح ومباشر" },
+      { value: "trend", icon: "⚡", title: "سريع / ترند", desc: "طاقة عالية للريلز والشورتس" },
       { value: "comedy", icon: "😄", title: "كوميدي وحيوي", desc: "مناسب للمواقف الساخرة" },
       { value: "ads", icon: "📢", title: "إعلاني وحماسي", desc: "إيقاع قوي للمبيعات" },
       { value: "story", icon: "🌙", title: "حكواتي / سردي", desc: "نبرة قصصية جذابة" },
@@ -466,9 +468,14 @@ const DROPDOWN_CONFIGS = {
   mood: {
     label: "الخلفية الصوتية",
     options: [
-      { value: "ambient_clean", icon: "🌿", title: "هادئة نظيفة", desc: "مناسبة فوق الصوت البشري" },
-      { value: "tech_pulse", icon: "🔮", title: "تقنية حديثة", desc: "للعلوم والمنتجات" },
-      { value: "warm_doc", icon: "🎻", title: "وثائقية دافئة", desc: "للقصص والتحليل" },
+      { value: "documentary_drone", icon: "🎻", title: "وثائقية عميقة", desc: "مناسبة للتاريخ والقصص" },
+      { value: "lofi_warm", icon: "☕", title: "دافئة / Lo-Fi", desc: "للشرح والبودكاست والمحادثات" },
+      { value: "tech_pulse", icon: "🔮", title: "تقنية حديثة", desc: "للعلوم والمنتجات والبيانات" },
+      { value: "upbeat_funk", icon: "🎉", title: "حيوية / إيقاعية", desc: "للكوميديا والعروض السريعة" },
+      { value: "dramatic_tension", icon: "🔥", title: "توتر درامي", desc: "للمناظرات والإثارة" },
+      { value: "chiptune_8bit", icon: "👾", title: "ريترو 8-Bit", desc: "للألعاب والإنفوجرافيك" },
+      { value: "ambient_minimal", icon: "🌿", title: "هادئة نظيفة", desc: "بسيطة ومريحة فوق الصوت" },
+      { value: "none", icon: "🔇", title: "بدون موسيقى", desc: "صوت بشري فقط" },
     ],
   },
 };
@@ -543,7 +550,18 @@ function normalizeSceneLocal(raw, fallbackTitle = "مشروع جديد") {
     }
   }
   candidates.sort((a, b) => b.length - a.length);
-  const list = candidates[0] || [];
+  const trimArabicWordsLocal = (str, maxLen = 58) => {
+    const s = String(str || "").replace(/\s+/g, " ").trim();
+    if (s.length <= maxLen) return s;
+    const cut = s.slice(0, maxLen);
+    const sp = cut.lastIndexOf(" ");
+    return (sp > 16 ? cut.slice(0, sp) : cut).trim();
+  };
+  const PLACEHOLDER_RE = /^(?:مشهد|المشهد|لقطة|فقرة|scene|shot|slide|frame|beat)\s*#?\d{1,3}\s*[:.-]?$/i;
+  const list = (candidates[0] || []).filter((s) => {
+    const txt = String(s?.narration || s?.voiceover || s?.text || s?.line || s?.caption || s?.headline || "").trim();
+    return txt.length >= 2 && !PLACEHOLDER_RE.test(txt);
+  });
   let cursor = 0;
   const scenes = list.map((s, idx) => {
     const startRaw = Number(s?.start_sec ?? s?.start);
@@ -551,23 +569,27 @@ function normalizeSceneLocal(raw, fallbackTitle = "مشروع جديد") {
     const endRaw = Number(s?.end_sec ?? s?.end);
     const end_sec = Number.isFinite(endRaw) && endRaw > start_sec ? endRaw : start_sec + 4;
     cursor = end_sec;
-    const narration = String(s?.narration || s?.text || s?.line || s?.headline || `مشهد ${idx + 1}`).trim();
+    const narration = String(s?.narration || s?.voiceover || s?.text || s?.line || s?.caption || s?.headline || "").trim();
+    const rawHead = String(s?.headline || "").trim();
     return {
       id: String(s?.id || `s${idx + 1}`),
       start_sec,
       end_sec,
       speaker: String(s?.speaker || "host"),
-      headline: String(s?.headline || narration.slice(0, 48)),
+      headline: trimArabicWordsLocal(rawHead && !PLACEHOLDER_RE.test(rawHead) ? rawHead : narration, 58),
       narration,
       on_screen: String(s?.on_screen || s?.visual || ""),
       visual_type: String(s?.visual_type || ["clocks", "light", "formula", "bars"][idx % 4]),
-      expression: String(s?.expression || "neutral"),
+      broll_query: String(s?.broll_query || s?.media_query || "").trim().slice(0, 120),
+      media_type: ["video", "image", "auto", "none"].includes(String(s?.media_type || "").toLowerCase()) ? String(s.media_type).toLowerCase() : "auto",
+      broll_preference: String(s?.broll_preference || "").trim().slice(0, 80),
+      expression: String(s?.expression || s?.emotion || "neutral"),
     };
   });
-  const aspect = ["9:16", "16:9", "1:1"].includes(obj.meta?.aspect_ratio || state.aspect)
+  const aspect = ["9:16", "16:9", "1:1", "4:5"].includes(obj.meta?.aspect_ratio || state.aspect)
     ? (obj.meta?.aspect_ratio || state.aspect) : "9:16";
   const width = aspect === "16:9" ? 1920 : 1080;
-  const height = aspect === "9:16" ? 1920 : 1080;
+  const height = aspect === "9:16" ? 1920 : (aspect === "4:5" ? 1350 : 1080);
   const duration_sec = scenes.length > 0 ? Math.max(3, Math.ceil(scenes[scenes.length - 1].end_sec)) : Number(state.duration) || 30;
   return {
     meta: {
@@ -582,19 +604,22 @@ function normalizeSceneLocal(raw, fallbackTitle = "مشروع جديد") {
       duration_sec,
       dialect: String(obj.meta?.dialect || state.dialect),
       archetype: String(obj.meta?.archetype || state.archetype),
+      rhythm: String(obj.meta?.rhythm || state.rhythm || "balanced"),
+      media_mode: String(obj.meta?.media_mode || state.mediaMode || "auto"),
+      allow_archival_footage: obj.meta?.allow_archival_footage !== undefined ? Boolean(obj.meta.allow_archival_footage) : (state.allowArchival !== false),
+      auto_mix_styles: Boolean(obj.meta?.auto_mix_styles ?? state.autoMixStyles),
+      multi_speaker: Boolean(obj.meta?.multi_speaker ?? (STYLES_CATALOG.find((s) => s.id === state.style) || {}).multiSpeaker),
+      cast_preset: String(obj.meta?.cast_preset || state.castPreset || "host_guest"),
+      cast: Array.isArray(obj.meta?.cast) && obj.meta.cast.length ? obj.meta.cast : state.cast,
       captions: "rtl_karaoke",
       brand_preset: String(obj.meta?.brand_preset || state.brand || "none"),
       no_prices_rule: (obj.meta?.brand_preset || state.brand) === "madar",
     },
     audio: {
-      music_mood: state.mood,
-        rhythm: state.rhythm,
-        auto_mix_styles: state.autoMixStyles,
-        multi_speaker: Boolean((STYLES_CATALOG.find((s) => s.id === state.style) || {}).multiSpeaker),
-        cast_preset: state.castPreset,
-        cast: state.cast,
-      bpm: 100,
-      sfx_enabled: true,
+      music_mood: String(obj.audio?.music_mood || state.mood),
+      bpm: Number(obj.audio?.bpm || state.bpm || 100),
+      sfx_intensity: String(obj.audio?.sfx_intensity || state.sfxIntensity || "subtle"),
+      sfx_enabled: String(obj.audio?.sfx_intensity || state.sfxIntensity || "subtle") !== "off",
     },
     scenes,
   };

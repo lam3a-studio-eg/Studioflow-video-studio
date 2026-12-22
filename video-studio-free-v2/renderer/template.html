@@ -121,6 +121,8 @@ body[data-style="custom"] { --bg: #0e131b; --accent: #38bdf8; --panel: rgba(18,2
 </head>
 <body>
   <div id="stage">
+    <img id="archivalBg" class="sf-archival-bg" alt="" style="display:none;" />
+    <div id="archivalScrim" class="sf-archival-scrim" style="display:none;"></div>
     <canvas id="bgCanvas"></canvas>
     <div class="grid-overlay"></div>
     <div class="vignette"></div>
@@ -171,6 +173,7 @@ function sfResolveVisualType(st, vt) {
       W = Number(width || SCENE.meta?.width || 1080);
       H = Number(height || SCENE.meta?.height || 1920);
       document.body.classList.toggle("landscape", W > H);
+      document.body.dataset.style = String(SCENE.meta?.style || SCENE.meta?.primary_style || "kinetic-promo").toLowerCase();
       window.__SCENE__ = SCENE;
       window.__WORDS__ = { words: WORDS };
       window.__STUDIO_READY__ = true;
@@ -245,13 +248,17 @@ function sfResolveVisualType(st, vt) {
     }
 
     function pickVisualType(scene, idx) {
+      const activeStyle = String(SCENE.meta?.style || scene?.style_override || "").toLowerCase().trim();
       const raw = String(scene?.visual_type || "").toLowerCase().trim();
-      if (VTYPE_ALIASES[raw]) return VTYPE_ALIASES[raw];
-      if (raw && raw !== "documentary") return raw;
-      const st = scene?.style_override || SCENE.meta?.style || "";
-      if (VTYPE_ALIASES[st]) return VTYPE_ALIASES[st];
-      const pool = ["comparison_clocks", "split_compare", "big_stat_counter", "animated_bar_chart", "iso_stack_diagram", "flow_connectors", "quote_spotlight", "timeline_steps"];
-      return pool[idx % pool.length];
+      let resolved = "";
+      if (VTYPE_ALIASES[raw]) resolved = VTYPE_ALIASES[raw];
+      else if (raw && raw !== "documentary") resolved = raw;
+      else if (VTYPE_ALIASES[activeStyle]) resolved = VTYPE_ALIASES[activeStyle];
+      else {
+        const pool = ["comparison_clocks", "split_compare", "big_stat_counter", "animated_bar_chart", "iso_stack_diagram", "flow_connectors", "quote_spotlight", "timeline_steps"];
+        resolved = pool[idx % pool.length];
+      }
+      return sfResolveVisualType(activeStyle, resolved);
     }
 
     function esc(t) {
@@ -426,6 +433,25 @@ function sfResolveVisualType(st, vt) {
 
       const theme = pickTheme(s);
       applyTheme(theme);
+      document.body.dataset.style = String(s.style_override || SCENE.meta?.style || "kinetic-promo").toLowerCase();
+
+      // Display fetched copyright-free archival photo/poster with smooth Ken Burns zoom + dark scrim
+      const bgImg = document.getElementById("archivalBg");
+      const bgScrim = document.getElementById("archivalScrim");
+      const posterSrc = s.media_asset?.poster_data_url || (s.media_asset?.poster_path ? (s.media_asset.poster_path.startsWith("file://") || s.media_asset.poster_path.startsWith("http") || s.media_asset.poster_path.startsWith("data:") ? s.media_asset.poster_path : "file://" + encodeURI(s.media_asset.poster_path)) : "");
+      if (bgImg && bgScrim && posterSrc) {
+        if (bgImg.getAttribute("src") !== posterSrc) bgImg.setAttribute("src", posterSrc);
+        const sDur = Math.max(0.5, (Number(s.end_sec) || 4) - (Number(s.start_sec) || 0));
+        const kbProgress = Math.min(1, Math.max(0, localT / sDur));
+        const kbScale = (1.03 + kbProgress * 0.11).toFixed(4);
+        const kbPan = ((sIdx % 2 === 0 ? -1 : 1) * (kbProgress - 0.5) * 2.4).toFixed(2);
+        bgImg.style.display = "block";
+        bgImg.style.transform = `scale(${kbScale}) translateX(${kbPan}%)`;
+        bgScrim.style.display = "block";
+      } else if (bgImg && bgScrim) {
+        bgImg.style.display = "none";
+        bgScrim.style.display = "none";
+      }
 
       const animSpeed = Number(SCENE.meta?.rhythm_spec?.anim_speed || 1.0);
       const enterDur = Number(SCENE.meta?.rhythm_spec?.enter_sec || 0.45);

@@ -109,7 +109,7 @@ async function callGroqModel(env, model, systemPrompt, userPrompt, maxTokens = 4
     },
     body: JSON.stringify({
       model,
-      temperature: 0.65,
+      temperature,
       max_tokens: maxTokens,
       response_format: { type: "json_object" },
       messages: [
@@ -135,7 +135,7 @@ async function callOpenRouter(env, systemPrompt, userPrompt, maxTokens = 4096, t
     },
     body: JSON.stringify({
       model,
-      temperature: 0.65,
+      temperature,
       max_tokens: maxTokens,
       messages: [
         { role: "system", content: systemPrompt },

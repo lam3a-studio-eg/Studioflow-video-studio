@@ -152,7 +152,9 @@ VIRAL & ARABIC QUALITY RULES (NON-NEGOTIABLE):
 6. ZERO nonsensical/translated metaphors and ZERO pronoun mismatches (e.g. always match أنا/إنت/هو verbs accurately).
 7. ZERO INVENTED STATS OR NUMBERS: Never fabricate percentages, scientific claims, prices, view counts, or studies.
 8. ANTI-SLOP BANLIST (NEVER USE): ${ANTI_SLOP_BANLIST.join(" | ")}.
-9. VOICE-READY OUTPUT: Keep spoken lines clean for dry TTS (no emojis or bracketed stage directions inside spoken narration text).${brandClause}${skillBlock}
+9. VOICE-READY OUTPUT: Keep spoken lines clean for dry TTS (no emojis or bracketed stage directions inside spoken narration text).
+10. VISUAL & ARCHIVAL B-ROLL RULE: ${UNIVERSAL_VISUAL_RULE}
+11. ZERO PLACEHOLDER SCENES: NEVER emit dummy/placeholder scenes like "مشهد 7" or "Scene 8". Every scene MUST contain complete, original spoken narration fitting the requested ~${durationSec}s duration.${brandClause}${skillBlock}
 
 OUTPUT FORMAT:
 Return STRICT valid JSON only (no markdown fences, no commentary) matching this exact schema:
@@ -188,7 +190,6 @@ Return STRICT valid JSON only (no markdown fences, no commentary) matching this 
       "dialect": "${dialect}",
       "archetype": "${archetype}",
       "media_mode": "auto",
-      "broll_query": "concise English archival search query",
       "multi_speaker": ${isDialogue},
       "captions": "rtl_karaoke",
       "brand_preset": "${brandPreset}",
@@ -210,6 +211,8 @@ Return STRICT valid JSON only (no markdown fences, no commentary) matching this 
         "on_screen": "...",
         "headline": "...",
         "visual_type": "${isDialogue ? (style === "debate-clash" ? "debate_split" : style === "comedy-duo" ? "comedy_duo_stage" : style === "chat-story" ? "chat_thread" : "podcast_stage") : "keynote_card"}",
+        "broll_query": "concise English archival search query (2-6 words)",
+        "media_type": "auto",
         "sfx": "whoosh",
         "interrupt": "zoom_in",
         "expression": "excited"

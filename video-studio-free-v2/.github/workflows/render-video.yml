@@ -129,7 +129,7 @@ jobs:
         env:
           JOB_ID: ${{ github.event.inputs.job_id }}
         run: |
-          node renderer/qa.js "renderer/out/${JOB_ID}.mp4" "renderer/tmp/${JOB_ID}/scene.json"
+          SCENE_QA="renderer/tmp/${JOB_ID}/scene.resolved.json"; [ -f "$SCENE_QA" ] || SCENE_QA="renderer/tmp/${JOB_ID}/scene.json"; node renderer/qa.js "renderer/out/${JOB_ID}.mp4" "$SCENE_QA"
 
       - name: Upload to Cloudflare R2 (if configured)
         if: env.R2_BUCKET != '' && env.R2_ACCESS_KEY_ID != '' && env.R2_SECRET_ACCESS_KEY != ''

@@ -59,20 +59,91 @@ async function downloadFile(url, dest, maxBytes) {
   return true;
 }
 
+const AR_TO_EN_HINTS = [
+  [/الحرب\s+العالمية\s+الثانية|حرب\s+عالمية\s+ثانية/i, "World War II"],
+  [/الحرب\s+العالمية\s+الأولى|حرب\s+عالمية\s+أولى/i, "World War I"],
+  [/برلين/i, "Berlin"],
+  [/ألمانيا|المانيا/i, "Germany"],
+  [/نازي|هتلر/i, "Nazi Germany 1945"],
+  [/باريس/i, "Paris history"],
+  [/لندن/i, "London history"],
+  [/مصر|القاهرة|الأهرامات|اهرامات/i, "Egypt history"],
+  [/الفضاء|أبولو|القمر|كواكب|نجوم/i, "NASA space archive"],
+  [/أينشتاين|النسبية|الفيزياء/i, "Albert Einstein"],
+  [/الإنترنت|تكنولوجيا|ذكاء\s+اصطناعي|كمبيوتر/i, "technology computer history"],
+  [/اقتصاد|بنك|عملة|تضخم/i, "stock market finance history"],
+  [/طب|مستشفى|دواء|فيروس/i, "medicine laboratory history"],
+];
+
+const EN_STOP = new Set(["the","and","for","with","from","that","this","into","over","about","your","our","was","were","are","not","but","has","have","archival","footage","video","image","photo","clip","scene","stock"]);
+
+export function deriveFallbackQuery(sceneItem = {}, meta = {}) {
+  const explicit = String(sceneItem.broll_query || sceneItem.media_query || "").trim();
+  if (explicit) return explicit;
+  const combined = [
+    sceneItem.headline,
+    sceneItem.narration,
+    sceneItem.on_screen,
+    meta.title,
+  ].filter(Boolean).join(" ");
+
+  // Extract Arabic topic hints first
+  const hints = [];
+  for (const [re, en] of AR_TO_EN_HINTS) {
+    if (re.test(combined)) hints.push(en);
+  }
+  const yearMatch = /\b(1[89]\d{2}|20[0-2]\d)\b/.exec(combined);
+  if (hints.length > 0) {
+    const q = [...new Set(hints)].slice(0, 2).join(" ");
+    return yearMatch && !q.includes(yearMatch[1]) ? `${q} ${yearMatch[1]}` : q;
+  }
+
+  // Fallback to clean English keywords if present
+  const enWords = (combined.match(/[A-Za-z][A-Za-z0-9'-]{2,}/g) || [])
+    .filter((w) => !EN_STOP.has(w.toLowerCase()));
+  if (enWords.length > 0) {
+    return [...new Set(enWords)].slice(0, 4).join(" ");
+  }
+  return "";
+}
+
+function simplifyQuery(query) {
+  return String(query || "")
+    .replace(/["'()]+/g, " ")
+    .replace(/\b(archival|footage|stock|broll|video|clip|hd|4k)\b/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 async function searchInternetArchive(query) {
-  const q = encodeURIComponent(`(${query}) AND mediatype:movies AND (licenseurl:*publicdomain* OR licenseurl:*zero* OR licenseurl:*licenses/by/*)`);
-  const url = `https://archive.org/advancedsearch.php?q=${q}&fl[]=identifier&fl[]=title&fl[]=licenseurl&rows=6&output=json`;
+  const cleanQ = simplifyQuery(query) || String(query || "").trim();
+  if (!cleanQ) return [];
+  // NOTE: Leading wildcards (e.g. licenseurl:*publicdomain*) crash IA Elasticsearch!
+  // Query cleanly by mediatype:movies and verify free license client-side.
+  const escaped = cleanQ.replace(/["\\]/g, " ");
+  const q = encodeURIComponent(`("${escaped}" OR title:(${escaped})) AND mediatype:movies`);
+  const url = `https://archive.org/advancedsearch.php?q=${q}&fl[]=identifier&fl[]=title&fl[]=licenseurl&fl[]=collection&rows=8&output=json`;
   const res = await fetch(url, { headers: { "User-Agent": UA } });
   if (!res.ok) return [];
   const data = await res.json();
+  if (data?.error) return [];
   const docs = data?.response?.docs || [];
   const out = [];
   for (const d of docs) {
-    const lic = String(d.licenseurl || "");
-    if (/nc|nd/i.test(lic)) continue;
+    const licRaw = String(d.licenseurl || "");
+    const collections = Array.isArray(d.collection) ? d.collection.join(" ") : String(d.collection || "");
+    const isPrelingerOrGov = /(prelinger|fedflix|usnationalarchives|nasa|publicdomain|open_source_movies|wwii|universal_newsreels)/i.test(collections + " " + String(d.identifier || ""));
+    if (/nc|nd/i.test(licRaw)) continue;
+    const isFree = licRaw ? isFreeLicense(licRaw) || /publicdomain|zero|creativecommons\.org\/licenses\/by\//i.test(licRaw) : isPrelingerOrGov;
+    if (!isFree) continue;
+
     const metaRes = await fetch(`https://archive.org/metadata/${encodeURIComponent(d.identifier)}`, { headers: { "User-Agent": UA } }).catch(() => null);
     if (!metaRes || !metaRes.ok) continue;
     const meta = await metaRes.json();
+    const metaLic = String(meta?.metadata?.licenseurl || licRaw || (isPrelingerOrGov ? "Public domain" : ""));
+    if (/nc|nd/i.test(metaLic)) continue;
+    if (!metaLic) continue;
+
     const mp4 = (meta.files || []).find((f) => /\.mp4$/i.test(f.name || "") && Number(f.size || 0) > 50000 && Number(f.size || 0) <= 45 * 1024 * 1024);
     if (mp4) {
       out.push({
@@ -80,7 +151,7 @@ async function searchInternetArchive(query) {
         kind: "video",
         source: "internet_archive",
         title: d.title || d.identifier,
-        license: lic || "publicdomain",
+        license: metaLic,
         page_url: `https://archive.org/details/${d.identifier}`,
         download_url: `https://archive.org/download/${d.identifier}/${encodeURIComponent(mp4.name)}`,
         max_bytes: 45 * 1024 * 1024
@@ -91,9 +162,13 @@ async function searchInternetArchive(query) {
 }
 
 async function searchWikimedia(query, preferVideo) {
+  const cleanQ = simplifyQuery(query) || String(query || "").trim();
+  if (!cleanQ) return [];
+  // Do NOT force filetype:bitmap unconditionally — CirrusSearch drops valid matches (e.g. "Berlin 1945")
+  const gsrsearch = preferVideo ? `${cleanQ} filetype:video` : cleanQ;
   const params = new URLSearchParams({
-    action: "query", generator: "search", gsrnamespace: "6", gsrlimit: "8",
-    gsrsearch: preferVideo ? `${query} filetype:video` : `${query} filetype:bitmap`,
+    action: "query", generator: "search", gsrnamespace: "6", gsrlimit: "10",
+    gsrsearch,
     prop: "imageinfo", iiprop: "url|size|mime|extmetadata", format: "json", origin: "*"
   });
   const res = await fetch("https://commons.wikimedia.org/w/api.php?" + params.toString(), { headers: { "User-Agent": UA } });
@@ -106,8 +181,11 @@ async function searchWikimedia(query, preferVideo) {
     if (!info || !info.url) continue;
     const lic = info.extmetadata?.LicenseShortName?.value || info.extmetadata?.License?.value || "";
     if (!isFreeLicense(lic)) continue;
-    const isVid = /^video\//.test(info.mime || "");
-    if (!isVid && (Number(info.width || 0) < 500 || Number(info.size || 0) > 18 * 1024 * 1024)) continue;
+    const mime = String(info.mime || "");
+    const isVid = /^video\//.test(mime);
+    const isImg = /^image\/(jpeg|png|webp)$/.test(mime);
+    if (!isVid && !isImg) continue;
+    if (isImg && (Number(info.width || 0) < 500 || Number(info.size || 0) > 18 * 1024 * 1024)) continue;
     if (isVid && Number(info.size || 0) > 45 * 1024 * 1024) continue;
     out.push({
       id: "wm:" + (p.pageid || info.url),
@@ -162,22 +240,19 @@ export async function fetchMediaForScenes(scene, tmpDir, options = {}) {
   for (let i = 0; i < scene.scenes.length; i++) {
     const s = scene.scenes[i];
     const mType = String(s.media_type || "auto").toLowerCase();
-    const query = String(s.broll_query || "").trim();
+    const query = deriveFallbackQuery(s, scene.meta || {});
     if (mType === "none" || !query) { console.log("[media-fetch] scene " + (i + 1) + " skipped (type=" + mType + ", empty query)"); continue; }
+    if (!s.broll_query) s.broll_query = query;
 
     let candidates = [];
-    try {
-      const wantVideo = mType === "video" || mType === "auto";
-      if (wantVideo) {
-        candidates.push(...(await searchOptionalStock(query)));
-        candidates.push(...(await searchInternetArchive(query)));
-        candidates.push(...(await searchWikimedia(query, true)));
-      }
-      if (mType === "image" || mType === "auto") {
-        candidates.push(...(await searchWikimedia(query, false)));
-      }
-    } catch {
-      continue;
+    const wantVideo = mType === "video" || mType === "auto";
+    if (wantVideo) {
+      candidates.push(...(await searchOptionalStock(query).catch(() => [])));
+      candidates.push(...(await searchInternetArchive(query).catch(() => [])));
+      candidates.push(...(await searchWikimedia(query, true).catch(() => [])));
+    }
+    if (mType === "image" || mType === "auto") {
+      candidates.push(...(await searchWikimedia(query, false).catch(() => [])));
     }
 
     console.log("[media-fetch] scene " + (i + 1) + " query=" + JSON.stringify(query) + " candidates=" + candidates.length);

@@ -30,13 +30,22 @@ const SCENE_ARRAY_KEYS = new Set([
   "segments", "shots", "slides", "frames", "timeline",
 ]);
 
+const PLACEHOLDER_SCENE_RE = /^(?:مشهد|المشهد|لقطة|فقرة|scene|shot|slide|frame|beat)\s*#?\d{1,3}\s*[:.-]?$/i;
+
+function isPlaceholderText(str) {
+  const s = String(str || "").replace(/\s+/g, " ").trim();
+  if (!s) return true;
+  return PLACEHOLDER_SCENE_RE.test(s);
+}
+
 function isSceneLike(item) {
   if (!item || typeof item !== "object" || Array.isArray(item)) return false;
-  return Boolean(
-    item.narration || item.text || item.line || item.headline ||
-    item.voiceover || item.caption || item.on_screen || item.visual ||
-    item.start_sec !== undefined || item.start !== undefined
-  );
+  const primaryText = String(
+    item.narration || item.voiceover || item.text || item.line ||
+    item.caption || item.headline || ""
+  ).trim();
+  if (!primaryText || isPlaceholderText(primaryText)) return false;
+  return true;
 }
 
 function collectCandidateArrays(root, out = [], depth = 0) {
@@ -93,11 +102,18 @@ export function normalizeSceneJson(input, fallbackMeta = {}) {
   const metaSrc = inner.meta && typeof inner.meta === "object" ? inner.meta : (root.meta && typeof root.meta === "object" ? root.meta : {});
   const audioSrc = inner.audio && typeof inner.audio === "object" ? inner.audio : (root.audio && typeof root.audio === "object" ? root.audio : {});
 
-  const rawMapped = rawScenes.map((s, idx) => ({
-    ...s,
-    narration: String(s?.narration || s?.voiceover || s?.text || s?.line || s?.caption || s?.headline || `مشهد ${idx + 1}`).trim(),
-    headline: trimArabicWords(s?.headline || s?.narration || s?.text || `Scene ${idx + 1}`, 58),
-  }));
+  const rawMapped = rawScenes
+    .map((s) => {
+      const narration = String(s?.narration || s?.voiceover || s?.text || s?.line || s?.caption || s?.headline || "").trim();
+      const rawHeadline = String(s?.headline || "").trim();
+      const headline = trimArabicWords(!isPlaceholderText(rawHeadline) ? rawHeadline : narration, 58);
+      return {
+        ...s,
+        narration,
+        headline,
+      };
+    })
+    .filter((s) => !isPlaceholderText(s.narration) && s.narration.length >= 2);
 
   const deduped = fallbackMeta.skip_dedup
     ? { scenes: rawMapped, duplicateCount: 0 }
@@ -189,9 +205,26 @@ export function normalizeSceneJson(input, fallbackMeta = {}) {
   // Apply rhythm pacing bounds (slow / balanced / fast / dynamic)
   scenes = applyRhythmTiming(hybrid.scenes, rhythm);
 
-  const computedDur = scenes.length > 0 ? Math.max(3, Math.ceil(scenes[scenes.length - 1].end_sec)) : 0;
+  // Respect explicit target duration (e.g. 30s) cleanly so phantom over-expansion doesn't happen
   const rawDur = Number(metaSrc.duration_sec || fallbackMeta.duration_sec);
-  const duration_sec = computedDur > 0 ? computedDur : (Number.isFinite(rawDur) && rawDur >= 3 && rawDur <= 1800 ? rawDur : 15);
+  const targetDur = Number.isFinite(rawDur) && rawDur >= 3 && rawDur <= 1800 ? rawDur : 0;
+  if (targetDur > 0 && scenes.length > 0) {
+    const curTotal = Number(scenes[scenes.length - 1].end_sec || 0);
+    if (curTotal > targetDur * 1.18) {
+      const scale = targetDur / curTotal;
+      let scCursor = 0;
+      scenes = scenes.map((s) => {
+        const d = Math.max(2.0, (Number(s.end_sec) - Number(s.start_sec)) * scale);
+        const start_sec = Number(scCursor.toFixed(2));
+        const end_sec = Number((scCursor + d).toFixed(2));
+        scCursor = end_sec;
+        return { ...s, start_sec, end_sec };
+      });
+    }
+  }
+
+  const computedDur = scenes.length > 0 ? Math.max(3, Math.ceil(scenes[scenes.length - 1].end_sec)) : 0;
+  const duration_sec = computedDur > 0 ? computedDur : (targetDur || 15);
   const sfxLevel = String(audioSrc.sfx_intensity || fallbackMeta.sfx_intensity || "subtle");
 
   return {
