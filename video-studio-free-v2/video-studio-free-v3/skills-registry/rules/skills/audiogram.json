@@ -1,0 +1,11 @@
+{
+  "id": "audiogram",
+  "name": "audiogram",
+  "platform": "general",
+  "parent": null,
+  "category": "style",
+  "summary": "Amplitude-driven waveform, synced captions, cover art 1:1 / 9:16",
+  "prompt_rules": [
+    "Amplitude-driven waveform, synced captions, cover art 1:1 / 9:16"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "animation-principles",
+  "name": "animation-principles",
+  "platform": "general",
+  "parent": null,
+  "category": "motion",
+  "summary": "Easing curves, overshoot, bounce, stagger timing, beat sync",
+  "prompt_rules": [
+    "Easing curves, overshoot, bounce, stagger timing, beat sync"
+  ]
+}

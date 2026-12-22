@@ -1,0 +1,11 @@
+{
+  "id": "fal-lip-sync",
+  "name": "fal-lip-sync",
+  "platform": "general",
+  "parent": null,
+  "category": "ai-media",
+  "summary": "Talking-head lip sync audio to video via fal.ai",
+  "prompt_rules": [
+    "Talking-head lip sync audio to video via fal.ai"
+  ]
+}

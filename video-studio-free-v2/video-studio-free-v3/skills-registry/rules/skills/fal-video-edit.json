@@ -1,0 +1,11 @@
+{
+  "id": "fal-video-edit",
+  "name": "fal-video-edit",
+  "platform": "general",
+  "parent": null,
+  "category": "ai-media",
+  "summary": "AI video remix, upscale, bg removal, audio via fal.ai",
+  "prompt_rules": [
+    "AI video remix, upscale, bg removal, audio via fal.ai"
+  ]
+}

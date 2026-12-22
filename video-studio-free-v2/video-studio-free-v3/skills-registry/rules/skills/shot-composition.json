@@ -1,0 +1,11 @@
+{
+  "id": "shot-composition",
+  "name": "shot-composition",
+  "platform": "general",
+  "parent": null,
+  "category": "strategy",
+  "summary": "Grids, safe areas, focal hierarchy, 2D/3D camera framing",
+  "prompt_rules": [
+    "Grids, safe areas, focal hierarchy, 2D/3D camera framing"
+  ]
+}

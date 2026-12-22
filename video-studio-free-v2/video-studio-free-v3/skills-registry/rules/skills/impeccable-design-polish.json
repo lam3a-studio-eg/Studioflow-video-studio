@@ -1,0 +1,11 @@
+{
+  "id": "impeccable-design-polish",
+  "name": "impeccable-design-polish",
+  "platform": "general",
+  "parent": null,
+  "category": "ui",
+  "summary": "Audit, critique, polish, animate, harden HTML artifacts",
+  "prompt_rules": [
+    "Audit, critique, polish, animate, harden HTML artifacts"
+  ]
+}

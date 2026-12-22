@@ -1,0 +1,11 @@
+{
+  "id": "loop-cover",
+  "name": "loop-cover",
+  "platform": "general",
+  "parent": "reel-export",
+  "category": "super-skill-sub",
+  "summary": "Seamless 896x640 180-frame 20fps looping newsletter/blog GIF covers",
+  "prompt_rules": [
+    "Seamless 896x640 180-frame 20fps looping newsletter/blog GIF covers"
+  ]
+}

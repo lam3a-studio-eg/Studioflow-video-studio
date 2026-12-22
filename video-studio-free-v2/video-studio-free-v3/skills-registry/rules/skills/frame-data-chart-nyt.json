@@ -1,0 +1,11 @@
+{
+  "id": "frame-data-chart-nyt",
+  "name": "frame-data-chart-nyt",
+  "platform": "general",
+  "parent": "data-report",
+  "category": "super-skill-sub",
+  "summary": "NYT-newsroom editorial line/bar/range-band charts with staggered reveals",
+  "prompt_rules": [
+    "NYT-newsroom editorial line/bar/range-band charts with staggered reveals"
+  ]
+}

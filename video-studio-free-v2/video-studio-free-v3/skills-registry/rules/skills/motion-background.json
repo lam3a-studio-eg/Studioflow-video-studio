@@ -1,0 +1,11 @@
+{
+  "id": "motion-background",
+  "name": "motion-background",
+  "platform": "general",
+  "parent": null,
+  "category": "overlay",
+  "summary": "Mesh gradients, GLSL aurora, canvas particle constellations",
+  "prompt_rules": [
+    "Mesh gradients, GLSL aurora, canvas particle constellations"
+  ]
+}

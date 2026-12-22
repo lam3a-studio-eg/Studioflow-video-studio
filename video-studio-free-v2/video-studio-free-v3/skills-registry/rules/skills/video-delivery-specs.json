@@ -1,0 +1,11 @@
+{
+  "id": "video-delivery-specs",
+  "name": "video-delivery-specs",
+  "platform": "general",
+  "parent": "reel-export",
+  "category": "super-skill-sub",
+  "summary": "Per-platform video specs, safe-area maps, QC checklist",
+  "prompt_rules": [
+    "Per-platform video specs, safe-area maps, QC checklist"
+  ]
+}

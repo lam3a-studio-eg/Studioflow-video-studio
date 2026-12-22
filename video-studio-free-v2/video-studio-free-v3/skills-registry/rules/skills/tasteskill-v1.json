@@ -1,0 +1,11 @@
+{
+  "id": "tasteskill-v1",
+  "name": "tasteskill-v1",
+  "platform": "general",
+  "parent": "design-taste-frontend",
+  "category": "super-skill-sub",
+  "summary": "Anti-slop frontend design taste and layout polish",
+  "prompt_rules": [
+    "Anti-slop frontend design taste and layout polish"
+  ]
+}

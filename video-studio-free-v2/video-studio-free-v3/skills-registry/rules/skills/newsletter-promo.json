@@ -1,0 +1,11 @@
+{
+  "id": "newsletter-promo",
+  "name": "newsletter-promo",
+  "platform": "general",
+  "parent": "launch-video",
+  "category": "super-skill-sub",
+  "summary": "12-20s Substack/newsletter edition promos",
+  "prompt_rules": [
+    "12-20s Substack/newsletter edition promos"
+  ]
+}

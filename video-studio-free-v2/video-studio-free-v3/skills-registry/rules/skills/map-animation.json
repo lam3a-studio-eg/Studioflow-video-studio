@@ -1,0 +1,11 @@
+{
+  "id": "map-animation",
+  "name": "map-animation",
+  "platform": "general",
+  "parent": null,
+  "category": "style",
+  "summary": "Vox-style map zoom, route draw-on, pins, 12fps stutter cadence",
+  "prompt_rules": [
+    "Vox-style map zoom, route draw-on, pins, 12fps stutter cadence"
+  ]
+}

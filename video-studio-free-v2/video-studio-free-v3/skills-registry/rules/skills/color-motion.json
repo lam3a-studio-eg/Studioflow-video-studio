@@ -1,0 +1,11 @@
+{
+  "id": "color-motion",
+  "name": "color-motion",
+  "platform": "general",
+  "parent": null,
+  "category": "motion",
+  "summary": "OKLCH palettes, gradients, grading order, Rec.709 vs sRGB",
+  "prompt_rules": [
+    "OKLCH palettes, gradients, grading order, Rec.709 vs sRGB"
+  ]
+}

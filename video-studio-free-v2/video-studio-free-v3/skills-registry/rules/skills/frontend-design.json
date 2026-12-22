@@ -1,0 +1,11 @@
+{
+  "id": "frontend-design",
+  "name": "frontend-design",
+  "platform": "general",
+  "parent": null,
+  "category": "ui",
+  "summary": "Production-grade web UI direction and working HTML/CSS/JS",
+  "prompt_rules": [
+    "Production-grade web UI direction and working HTML/CSS/JS"
+  ]
+}

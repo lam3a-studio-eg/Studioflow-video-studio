@@ -1,0 +1,11 @@
+{
+  "id": "gsap-web",
+  "name": "gsap-web",
+  "platform": "general",
+  "parent": null,
+  "category": "motion",
+  "summary": "GSAP timelines, ScrollTrigger, SplitText, Flip, Lenis sync",
+  "prompt_rules": [
+    "GSAP timelines, ScrollTrigger, SplitText, Flip, Lenis sync"
+  ]
+}

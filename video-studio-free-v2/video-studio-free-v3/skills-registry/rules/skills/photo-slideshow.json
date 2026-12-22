@@ -1,0 +1,11 @@
+{
+  "id": "photo-slideshow",
+  "name": "photo-slideshow",
+  "platform": "general",
+  "parent": null,
+  "category": "style",
+  "summary": "Ken Burns pan/zoom photo montage synced to music beat",
+  "prompt_rules": [
+    "Ken Burns pan/zoom photo montage synced to music beat"
+  ]
+}

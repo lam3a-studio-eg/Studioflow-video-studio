@@ -1,0 +1,11 @@
+{
+  "id": "web-design-guidelines",
+  "name": "web-design-guidelines",
+  "platform": "general",
+  "parent": null,
+  "category": "ui",
+  "summary": "Vercel Web Interface Guidelines review (layout/a11y/motion)",
+  "prompt_rules": [
+    "Vercel Web Interface Guidelines review (layout/a11y/motion)"
+  ]
+}

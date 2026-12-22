@@ -1,0 +1,11 @@
+{
+  "appId": "com.videostudio.app",
+  "appName": "Video Studio",
+  "webDir": "../web",
+  "bundledWebRuntime": false,
+  "backgroundColor": "#0B0F14",
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#0B0F14"
+  }
+}

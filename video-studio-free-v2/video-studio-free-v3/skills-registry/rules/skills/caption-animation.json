@@ -1,0 +1,11 @@
+{
+  "id": "caption-animation",
+  "name": "caption-animation",
+  "platform": "general",
+  "parent": null,
+  "category": "editing",
+  "summary": "Word-by-word pop/scale-in karaoke captions with 9:16 safe area",
+  "prompt_rules": [
+    "Word-by-word pop/scale-in karaoke captions with 9:16 safe area"
+  ]
+}

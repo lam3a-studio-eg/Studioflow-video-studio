@@ -1,0 +1,11 @@
+{
+  "id": "frame-liquid-bg-hero",
+  "name": "frame-liquid-bg-hero",
+  "platform": "general",
+  "parent": "frame-light-leak-cinema",
+  "category": "super-skill-sub",
+  "summary": "WebGL-style fluid displacement hero backgrounds with difference-blend quotes",
+  "prompt_rules": [
+    "WebGL-style fluid displacement hero backgrounds with difference-blend quotes"
+  ]
+}

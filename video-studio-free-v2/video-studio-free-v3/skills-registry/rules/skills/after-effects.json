@@ -1,0 +1,11 @@
+{
+  "id": "after-effects",
+  "name": "after-effects",
+  "platform": "general",
+  "parent": null,
+  "category": "vfx",
+  "summary": "AE expressions, rigging, MOGRT, export codecs, performance triage",
+  "prompt_rules": [
+    "AE expressions, rigging, MOGRT, export codecs, performance triage"
+  ]
+}

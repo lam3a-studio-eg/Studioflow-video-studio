@@ -1,0 +1,11 @@
+{
+  "id": "frame-flowchart-sticky",
+  "name": "frame-flowchart-sticky",
+  "platform": "general",
+  "parent": "frame-light-leak-cinema",
+  "category": "super-skill-sub",
+  "summary": "Whiteboard sticky-note SVG flowchart frames with Bezier connectors",
+  "prompt_rules": [
+    "Whiteboard sticky-note SVG flowchart frames with Bezier connectors"
+  ]
+}

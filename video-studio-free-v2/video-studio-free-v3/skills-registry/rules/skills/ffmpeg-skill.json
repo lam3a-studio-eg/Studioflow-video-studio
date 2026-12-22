@@ -1,0 +1,11 @@
+{
+  "id": "ffmpeg-skill",
+  "name": "ffmpeg-skill",
+  "platform": "general",
+  "parent": null,
+  "category": "editing",
+  "summary": "Local FFmpeg cut, join, reframe, captions, loudness, LUFS, HDR->SDR",
+  "prompt_rules": [
+    "Local FFmpeg cut, join, reframe, captions, loudness, LUFS, HDR->SDR"
+  ]
+}

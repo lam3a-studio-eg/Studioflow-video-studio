@@ -1,0 +1,11 @@
+{
+  "id": "motion-effects",
+  "name": "motion-effects",
+  "platform": "general",
+  "parent": null,
+  "category": "style",
+  "summary": "16 looping 8s UI/data/type/system effects with window.seek(s)",
+  "prompt_rules": [
+    "16 looping 8s UI/data/type/system effects with window.seek(s)"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "creative-director",
+  "name": "creative-director",
+  "platform": "general",
+  "parent": null,
+  "category": "strategy",
+  "summary": "SIT/TRIZ/SCAMPER ideation with 3-axis Cannes/D&AD evaluation",
+  "prompt_rules": [
+    "SIT/TRIZ/SCAMPER ideation with 3-axis Cannes/D&AD evaluation"
+  ]
+}

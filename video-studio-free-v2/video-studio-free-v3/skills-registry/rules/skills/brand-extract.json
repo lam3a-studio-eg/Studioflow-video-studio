@@ -1,0 +1,11 @@
+{
+  "id": "brand-extract",
+  "name": "brand-extract",
+  "platform": "general",
+  "parent": null,
+  "category": "brand",
+  "summary": "Extract colors, fonts, and logo tokens from a live website",
+  "prompt_rules": [
+    "Extract colors, fonts, and logo tokens from a live website"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "model-showdown",
+  "name": "model-showdown",
+  "platform": "general",
+  "parent": null,
+  "category": "style",
+  "summary": "Side-by-side 3-AI comparison video (16:9 & 9:16 stacked)",
+  "prompt_rules": [
+    "Side-by-side 3-AI comparison video (16:9 & 9:16 stacked)"
+  ]
+}

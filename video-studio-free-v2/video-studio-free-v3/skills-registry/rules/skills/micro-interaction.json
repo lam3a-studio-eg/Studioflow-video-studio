@@ -1,0 +1,11 @@
+{
+  "id": "micro-interaction",
+  "name": "micro-interaction",
+  "platform": "general",
+  "parent": "micro-interaction",
+  "category": "super-skill-sub",
+  "summary": "Hover/press effects, toggles, toasts, drawers, modals",
+  "prompt_rules": [
+    "Hover/press effects, toggles, toasts, drawers, modals"
+  ]
+}

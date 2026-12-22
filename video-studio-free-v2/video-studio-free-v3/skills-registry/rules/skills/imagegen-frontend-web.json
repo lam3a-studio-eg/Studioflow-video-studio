@@ -1,0 +1,11 @@
+{
+  "id": "imagegen-frontend-web",
+  "name": "imagegen-frontend-web",
+  "platform": "general",
+  "parent": "image-to-code",
+  "category": "super-skill-sub",
+  "summary": "Conversion-aware horizontal website section comps",
+  "prompt_rules": [
+    "Conversion-aware horizontal website section comps"
+  ]
+}

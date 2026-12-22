@@ -1,0 +1,11 @@
+{
+  "id": "design-brief",
+  "name": "design-brief",
+  "platform": "general",
+  "parent": "creative-brief",
+  "category": "super-skill-sub",
+  "summary": "Parse structured design briefs into concrete DESIGN.md specs and preview tokens",
+  "prompt_rules": [
+    "Parse structured design briefs into concrete DESIGN.md specs and preview tokens"
+  ]
+}

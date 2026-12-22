@@ -1,0 +1,11 @@
+{
+  "id": "video-shotcraft",
+  "name": "video-shotcraft",
+  "platform": "general",
+  "parent": null,
+  "category": "style",
+  "summary": "Cinematic product promos from real page captures & shot cards",
+  "prompt_rules": [
+    "Cinematic product promos from real page captures & shot cards"
+  ]
+}

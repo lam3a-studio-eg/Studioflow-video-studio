@@ -1,0 +1,11 @@
+{
+  "id": "text-message-animation",
+  "name": "text-message-animation",
+  "platform": "general",
+  "parent": "text-message-animation",
+  "category": "super-skill-sub",
+  "summary": "iMessage/WhatsApp/SMS conversation videos with typing indicators & receipts",
+  "prompt_rules": [
+    "iMessage/WhatsApp/SMS conversation videos with typing indicators & receipts"
+  ]
+}

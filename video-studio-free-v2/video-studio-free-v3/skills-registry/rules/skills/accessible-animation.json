@@ -1,0 +1,11 @@
+{
+  "id": "accessible-animation",
+  "name": "accessible-animation",
+  "platform": "general",
+  "parent": "micro-interaction",
+  "category": "super-skill-sub",
+  "summary": "Tiered prefers-reduced-motion accessibility (WCAG 2.3.3 / C39)",
+  "prompt_rules": [
+    "Tiered prefers-reduced-motion accessibility (WCAG 2.3.3 / C39)"
+  ]
+}

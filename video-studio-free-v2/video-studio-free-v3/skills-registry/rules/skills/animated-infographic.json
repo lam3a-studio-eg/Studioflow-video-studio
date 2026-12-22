@@ -1,0 +1,11 @@
+{
+  "id": "animated-infographic",
+  "name": "animated-infographic",
+  "platform": "general",
+  "parent": null,
+  "category": "style",
+  "summary": "Staggered reveal of icons, key-number counters, and flow connectors",
+  "prompt_rules": [
+    "Staggered reveal of icons, key-number counters, and flow connectors"
+  ]
+}

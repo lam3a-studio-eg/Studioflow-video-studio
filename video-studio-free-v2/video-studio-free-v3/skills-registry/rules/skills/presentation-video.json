@@ -1,0 +1,11 @@
+{
+  "id": "presentation-video",
+  "name": "presentation-video",
+  "platform": "general",
+  "parent": null,
+  "category": "style",
+  "summary": "Convert pitch deck slides into narrated motion graphics video",
+  "prompt_rules": [
+    "Convert pitch deck slides into narrated motion graphics video"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "redesign-existing-projects",
+  "name": "redesign-existing-projects",
+  "platform": "general",
+  "parent": null,
+  "category": "ui",
+  "summary": "Upgrade existing websites/apps to premium visual quality",
+  "prompt_rules": [
+    "Upgrade existing websites/apps to premium visual quality"
+  ]
+}
