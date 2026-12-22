@@ -1,8 +1,9 @@
 /**
  * Smart Free-Tier LLM Router:
- *   1. Groq (primary, fastest free tier)
- *   2. OpenRouter (:free models fallback)
- *   3. Cloudflare Workers AI (edge free-tier fallback)
+ *   1. Groq primary (default: qwen/qwen3.8-27b)
+ *   2. Groq fallback (default: openai/gpt-oss-120b)
+ *   3. OpenRouter (:free models fallback)
+ *   4. Cloudflare Workers AI (edge free-tier fallback)
  */
 
 async function fetchJsonWithTimeout(url, options, timeoutMs = 45000) {
@@ -26,9 +27,8 @@ function parseModelJson(raw) {
   return JSON.parse(cleaned);
 }
 
-async function callGroq(env, systemPrompt, userPrompt) {
+async function callGroqModel(env, model, systemPrompt, userPrompt) {
   if (!env.GROQ_API_KEY) throw new Error("GROQ_API_KEY not configured");
-  const model = env.GROQ_MODEL || "llama-3.3-70b-versatile";
   const data = await fetchJsonWithTimeout("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -87,14 +87,21 @@ async function callWorkersAI(env, systemPrompt, userPrompt) {
 }
 
 export async function generateWithRouter(env, systemPrompt, userPrompt) {
+  const groqPrimary = env.GROQ_MODEL || "qwen/qwen3.8-27b";
+  const groqFallback = env.GROQ_FALLBACK_MODEL || "openai/gpt-oss-120b";
+  const attempts = [
+    ["groq-primary", () => callGroqModel(env, groqPrimary, systemPrompt, userPrompt)],
+    ...(groqFallback !== groqPrimary
+      ? [["groq-fallback", () => callGroqModel(env, groqFallback, systemPrompt, userPrompt)]]
+      : []),
+    ["openrouter", () => callOpenRouter(env, systemPrompt, userPrompt)],
+    ["workers-ai", () => callWorkersAI(env, systemPrompt, userPrompt)],
+  ];
+
   const errors = [];
-  for (const [name, fn] of [
-    ["groq", callGroq],
-    ["openrouter", callOpenRouter],
-    ["workers-ai", callWorkersAI],
-  ]) {
+  for (const [name, fn] of attempts) {
     try {
-      return await fn(env, systemPrompt, userPrompt);
+      return await fn();
     } catch (err) {
       errors.push(`${name}: ${err.message}`);
     }

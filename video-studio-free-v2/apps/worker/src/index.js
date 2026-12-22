@@ -1,18 +1,20 @@
 /**
- * StudioFlow AI Video Studio Free v2 — Cloudflare Worker Orchestrator
+ * StudioFlow AI Video Studio Free v3 — Cloudflare Worker Orchestrator
  * Routes:
  *   GET  /api/health
  *   GET  /api/styles
  *   GET  /api/skills?platform=...&style=...&mode=...
- *   POST /api/script   -> Smart LLM Router (Groq -> OpenRouter -> Workers AI)
+ *   POST /api/script   -> Smart LLM Router (Groq qwen3.8-27b -> gpt-oss-120b -> OpenRouter -> Workers AI)
  *   POST /api/voice    -> Proxy to Arabic Voice Studio (uses env.STUDIO_API_TOKEN)
  *   POST /api/render   -> Dispatch GitHub Actions workflow_dispatch
- *   GET  /api/status   -> Poll GitHub Actions run status / R2 output URL
+ *   GET  /api/status   -> Live run/jobs/steps progress + Arabic labels + artifact download_url
+ *   GET  /api/download -> Proxy GitHub Artifact ZIP (302 without Auth header -> Azure Blob)
  */
 
 import { buildSystemPrompt } from "./prompts.js";
 import { PLATFORM_ROUTING, STYLE_CATALOG, selectActiveSkills } from "./skills-loader.js";
 import { generateWithRouter } from "./llm-router.js";
+import { mapRunProgress } from "./status-mapper.js";
 
 function corsHeaders(origin, env) {
   const allowed = env.ALLOWED_ORIGINS || "*";
@@ -26,6 +28,7 @@ function corsHeaders(origin, env) {
     "Access-Control-Allow-Origin": allowOrigin,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Expose-Headers": "Content-Disposition, Content-Length",
   };
 }
 
@@ -41,6 +44,18 @@ function toBase64Utf8(str) {
   let binary = "";
   for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
   return btoa(binary);
+}
+
+function githubHeaders(token) {
+  return {
+    Authorization: `Bearer ${token}`,
+    Accept: "application/vnd.github+json",
+    "User-Agent": "StudioFlow-Video-Worker/3.0",
+  };
+}
+
+function sanitizeId(raw) {
+  return String(raw || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80);
 }
 
 async function handleScript(request, env, cors) {
@@ -142,7 +157,7 @@ async function handleRender(request, env, cors) {
     return jsonResponse(
       {
         error: "GITHUB_TOKEN or GITHUB_REPO secret is not configured on this Worker.",
-        hint: "Set via `npx wrangler secret put GITHUB_TOKEN` and `npx wrangler secret put GITHUB_REPO`.",
+        hint: "Set GITHUB_TOKEN and GITHUB_REPO in Cloudflare Worker Settings -> Variables & Secrets.",
       },
       503,
       cors
@@ -161,9 +176,7 @@ async function handleRender(request, env, cors) {
   const ghRes = await fetch(url, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${env.GITHUB_TOKEN}`,
-      Accept: "application/vnd.github+json",
-      "User-Agent": "StudioFlow-Video-Worker/2.0",
+      ...githubHeaders(env.GITHUB_TOKEN),
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
@@ -193,6 +206,8 @@ async function handleRender(request, env, cors) {
       ok: true,
       job_id: jobId,
       status: "queued",
+      progress_percent: 5,
+      current_step_ar: "في الانتظار",
       r2_output_url: r2Url,
       actions_url: `https://github.com/${env.GITHUB_REPO}/actions/workflows/${workflowFile}`,
     },
@@ -201,39 +216,226 @@ async function handleRender(request, env, cors) {
   );
 }
 
-async function handleStatus(urlObj, env, cors) {
-  const jobId = urlObj.searchParams.get("job_id") || "";
-  if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) {
-    return jsonResponse({ ok: true, job_id: jobId, status: "unconfigured", note: "GitHub secrets not set" }, 200, cors);
-  }
-  const ghRes = await fetch(
-    `https://api.github.com/repos/${env.GITHUB_REPO}/actions/runs?per_page=10`,
-    {
-      headers: {
-        Authorization: `Bearer ${env.GITHUB_TOKEN}`,
-        Accept: "application/vnd.github+json",
-        "User-Agent": "StudioFlow-Video-Worker/2.0",
-      },
-    }
+async function findMatchingRun(env, jobId) {
+  const workflowFile = env.GITHUB_WORKFLOW_FILE || "render-video.yml";
+  const runsRes = await fetch(
+    `https://api.github.com/repos/${env.GITHUB_REPO}/actions/workflows/${workflowFile}/runs?per_page=15`,
+    { headers: githubHeaders(env.GITHUB_TOKEN) }
   );
-  if (!ghRes.ok) {
-    return jsonResponse({ error: "Failed to poll GitHub Actions runs" }, 502, cors);
+  if (!runsRes.ok) {
+    throw new Error(`GitHub runs lookup failed (HTTP ${runsRes.status})`);
   }
-  const data = await ghRes.json();
-  const runs = (data.workflow_runs || []).map((r) => ({
-    id: r.id,
-    name: r.name,
-    status: r.status,
-    conclusion: r.conclusion,
-    created_at: r.created_at,
-    html_url: r.html_url,
-  }));
+  const runsData = await runsRes.json();
+  const runs = runsData.workflow_runs || [];
+  if (runs.length === 0) return { run: null, runs: [] };
+
+  // Prefer the run whose artifacts or display_title/name match jobId, else newest created after jobId timestamp
+  if (jobId) {
+    const byText = runs.find(
+      (r) =>
+        String(r.display_title || "").includes(jobId) ||
+        String(r.name || "").includes(jobId)
+    );
+    if (byText) return { run: byText, runs };
+
+    // Extract timestamp from job_<ms>_<rand> to match the dispatched run accurately
+    const tsMatch = /^job_(\d{10,})_/.exec(jobId);
+    if (tsMatch) {
+      const dispatchedAt = Number(tsMatch[1]);
+      // Find closest run created >= dispatchedAt - 10s
+      const candidates = runs
+        .map((r) => ({ r, diff: new Date(r.created_at).getTime() - dispatchedAt }))
+        .filter((x) => x.diff >= -15000 && x.diff <= 300000)
+        .sort((a, b) => Math.abs(a.diff) - Math.abs(b.diff));
+      if (candidates.length > 0) return { run: candidates[0].r, runs };
+    }
+
+    // Check recent completed runs' artifacts for exact match render-{job_id}
+    for (const r of runs.slice(0, 6)) {
+      if (r.status === "completed" && r.conclusion === "success") {
+        const artRes = await fetch(
+          `https://api.github.com/repos/${env.GITHUB_REPO}/actions/runs/${r.id}/artifacts`,
+          { headers: githubHeaders(env.GITHUB_TOKEN) }
+        );
+        if (artRes.ok) {
+          const artData = await artRes.json();
+          const matched = (artData.artifacts || []).find((a) => a.name === `render-${jobId}`);
+          if (matched) return { run: r, runs, matchedArtifact: matched };
+        }
+      }
+    }
+  }
+
+  return { run: runs[0], runs };
+}
+
+async function handleStatus(urlObj, env, cors) {
+  const jobId = sanitizeId(urlObj.searchParams.get("job_id") || "");
+  if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) {
+    return jsonResponse(
+      {
+        ok: true,
+        job_id: jobId,
+        status: "unconfigured",
+        conclusion: null,
+        progress_percent: 0,
+        current_step_ar: "لم يتم ضبط GITHUB_TOKEN أو GITHUB_REPO على الـ Worker",
+        steps: [],
+      },
+      200,
+      cors
+    );
+  }
+
+  const { run, runs, matchedArtifact } = await findMatchingRun(env, jobId);
+  if (!run) {
+    return jsonResponse(
+      {
+        ok: true,
+        job_id: jobId,
+        status: "queued",
+        conclusion: null,
+        progress_percent: 5,
+        current_step_ar: "في انتظار بدء مهمة الريندر على GitHub Actions...",
+        steps: [],
+        recent_runs: [],
+      },
+      200,
+      cors
+    );
+  }
+
+  let jobs = [];
+  const jobsRes = await fetch(
+    `https://api.github.com/repos/${env.GITHUB_REPO}/actions/runs/${run.id}/jobs`,
+    { headers: githubHeaders(env.GITHUB_TOKEN) }
+  );
+  if (jobsRes.ok) {
+    const jobsData = await jobsRes.json();
+    jobs = jobsData.jobs || [];
+  }
+
+  const mapped = mapRunProgress(run, jobs);
+  let artifactId = matchedArtifact?.id || null;
+  let artifactSizeBytes = matchedArtifact?.size_in_bytes || null;
+  let downloadUrl = null;
+  const workerOrigin = urlObj.origin;
+
+  if (mapped.status === "completed" && mapped.conclusion === "success") {
+    if (!artifactId) {
+      const artRes = await fetch(
+        `https://api.github.com/repos/${env.GITHUB_REPO}/actions/runs/${run.id}/artifacts`,
+        { headers: githubHeaders(env.GITHUB_TOKEN) }
+      );
+      if (artRes.ok) {
+        const artData = await artRes.json();
+        const arts = artData.artifacts || [];
+        const target =
+          (jobId && arts.find((a) => a.name === `render-${jobId}`)) ||
+          arts.find((a) => a.name.startsWith("render-"));
+        if (target && !target.expired) {
+          artifactId = target.id;
+          artifactSizeBytes = target.size_in_bytes;
+        }
+      }
+    }
+    if (artifactId) {
+      downloadUrl = `${workerOrigin}/api/download?artifact_id=${encodeURIComponent(String(artifactId))}&job_id=${encodeURIComponent(jobId || String(run.id))}`;
+    }
+  }
+
   const r2Url =
     jobId && env.R2_PUBLIC_BASE_URL
       ? `${env.R2_PUBLIC_BASE_URL.replace(/\/$/, "")}/renders/${jobId}.mp4`
       : null;
 
-  return jsonResponse({ ok: true, job_id: jobId, r2_output_url: r2Url, recent_runs: runs }, 200, cors);
+  return jsonResponse(
+    {
+      ok: true,
+      job_id: jobId,
+      run_id: run.id,
+      html_url: run.html_url,
+      created_at: run.created_at,
+      updated_at: run.updated_at,
+      status: mapped.status,
+      conclusion: mapped.conclusion,
+      progress_percent: mapped.progress_percent,
+      current_step_ar: mapped.current_step_ar,
+      failed_step_ar: mapped.failed_step_ar,
+      error_summary: mapped.error_summary,
+      steps: mapped.steps,
+      artifact_id: artifactId,
+      artifact_size_bytes: artifactSizeBytes,
+      download_url: downloadUrl,
+      r2_output_url: r2Url,
+      recent_runs: runs.slice(0, 5).map((r) => ({
+        id: r.id,
+        name: r.name,
+        status: r.status,
+        conclusion: r.conclusion,
+        created_at: r.created_at,
+        html_url: r.html_url,
+      })),
+    },
+    200,
+    cors
+  );
+}
+
+async function handleDownload(urlObj, env, cors) {
+  if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) {
+    return jsonResponse({ error: "GITHUB_TOKEN or GITHUB_REPO secret is not configured." }, 503, cors);
+  }
+  const artifactId = urlObj.searchParams.get("artifact_id") || "";
+  if (!/^\d+$/.test(artifactId)) {
+    return jsonResponse({ error: "Missing or invalid numeric artifact_id" }, 400, cors);
+  }
+  const jobId = sanitizeId(urlObj.searchParams.get("job_id") || artifactId);
+
+  // Step 1: Ask GitHub API for artifact zip with redirect: "manual"
+  const ghRes = await fetch(
+    `https://api.github.com/repos/${env.GITHUB_REPO}/actions/artifacts/${artifactId}/zip`,
+    {
+      method: "GET",
+      headers: githubHeaders(env.GITHUB_TOKEN),
+      redirect: "manual",
+    }
+  );
+
+  let fileRes;
+  if (ghRes.status === 301 || ghRes.status === 302 || ghRes.status === 303 || ghRes.status === 307) {
+    const location = ghRes.headers.get("Location");
+    if (!location) {
+      return jsonResponse({ error: "GitHub redirect missing Location header" }, 502, cors);
+    }
+    // Step 2: Fetch signed Azure Blob URL WITHOUT Authorization header
+    fileRes = await fetch(location, { method: "GET" });
+  } else if (ghRes.ok) {
+    fileRes = ghRes;
+  } else {
+    const errText = await ghRes.text();
+    return jsonResponse(
+      { error: "Failed to fetch GitHub artifact", status: ghRes.status, detail: errText.slice(0, 300) },
+      ghRes.status === 404 ? 404 : 502,
+      cors
+    );
+  }
+
+  if (!fileRes.ok) {
+    return jsonResponse({ error: "Upstream blob download failed", status: fileRes.status }, 502, cors);
+  }
+
+  const outHeaders = new Headers(cors);
+  outHeaders.set("Content-Type", "application/zip");
+  outHeaders.set("Content-Disposition", `attachment; filename="studioflow-${jobId}.zip"`);
+  const len = fileRes.headers.get("Content-Length");
+  if (len) outHeaders.set("Content-Length", len);
+  outHeaders.set("Cache-Control", "private, max-age=300");
+
+  return new Response(fileRes.body, {
+    status: 200,
+    headers: outHeaders,
+  });
 }
 
 export default {
@@ -254,7 +456,9 @@ export default {
           {
             ok: true,
             service: "studioflow-video-worker",
-            version: "1.0.0",
+            version: "3.0.0",
+            groq_model: env.GROQ_MODEL || "qwen/qwen3.8-27b",
+            groq_fallback_model: env.GROQ_FALLBACK_MODEL || "openai/gpt-oss-120b",
             configured: {
               groq: Boolean(env.GROQ_API_KEY),
               openrouter: Boolean(env.OPENROUTER_API_KEY),
@@ -302,6 +506,10 @@ export default {
 
       if (path === "/api/status" && request.method === "GET") {
         return await handleStatus(urlObj, env, cors);
+      }
+
+      if (path === "/api/download" && request.method === "GET") {
+        return await handleDownload(urlObj, env, cors);
       }
 
       return jsonResponse({ error: "Not Found", path }, 404, cors);

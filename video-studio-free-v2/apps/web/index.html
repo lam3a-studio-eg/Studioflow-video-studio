@@ -184,23 +184,54 @@
 
       <div class="panel">
         <h2>
-          <span>إرسال للريندر المجاني (GitHub Actions)</span>
-          <span id="jobIdPill" class="pill">No Active Job</span>
+          <span>الريندر والمعاينة المباشرة</span>
+          <span id="jobIdPill" class="pill">لا توجد مهمة نشطة</span>
         </h2>
 
         <div id="renderStatus" class="status-box">
-          جاهز! اضغط توليد السكريبت الأول، وبعدها ابعته للريندر عبر Worker → GitHub Actions → Cloudflare R2 (أو GitHub Artifact).
+          جاهز! ولّد السكريبت أو الصقه، وبعدها اضغط <strong>ابدأ الريندر</strong> وهتتابع كل خطوة وتحمّل الفيديو مباشرة جوه التطبيق.
+        </div>
+
+        <div id="renderTracker" class="tracker-card hidden" aria-live="polite">
+          <div class="tracker-head">
+            <span id="trackerStepTitle" class="tracker-step-title">في الانتظار</span>
+            <span class="tracker-metrics">
+              <span id="trackerTimer">00:00</span>
+              <span id="trackerPercent">0%</span>
+            </span>
+          </div>
+          <div class="progress-track">
+            <div id="trackerProgressFill" class="progress-fill"></div>
+          </div>
+          <ul id="trackerStepsList" class="step-list"></ul>
+        </div>
+
+        <div id="renderErrorCard" class="error-card hidden"></div>
+
+        <div id="videoPreviewWrap" class="video-preview-wrap hidden">
+          <video id="videoPreviewPlayer" controls playsinline></video>
+          <div class="btn-row">
+            <button type="button" id="downloadMp4Btn" class="btn primary">تحميل الفيديو (MP4)</button>
+          </div>
         </div>
 
         <div class="btn-row">
-          <button type="button" id="renderBtn" class="btn primary">ابدأ الريندر (POST /api/render)</button>
-          <button type="button" id="statusBtn" class="btn">تحديث الحالة (GET /api/status)</button>
+          <button type="button" id="renderBtn" class="btn primary">ابدأ الريندر</button>
+          <button type="button" id="statusBtn" class="btn">تحديث الحالة</button>
         </div>
+
+        <details id="detailsFallback" class="tiny-details hidden">
+          <summary>فتح التفاصيل</summary>
+          <div style="margin-top:6px;">
+            <a id="runDetailsLink" href="#" target="_blank" rel="noopener noreferrer">عرض سجل التشغيل الخارجي</a>
+          </div>
+        </details>
       </div>
     </section>
   </main>
 
   <script src="./config.js"></script>
+  <script src="./zip-extract.js"></script>
   <script src="./app.js"></script>
   <script>
     if ("serviceWorker" in navigator) {

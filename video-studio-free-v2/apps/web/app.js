@@ -17,10 +17,22 @@
     { id: "custom", label: "ستايل مخصص (اكتبه بنفسك)", bpm: 110 },
   ];
 
+  const LS_WORKER = "studioflow_worker_url";
+  const LS_JOB_ID = "studioflow_active_job_id";
+  const LS_JOB_START = "studioflow_active_job_started_at";
+  const POLL_INTERVAL_MS = 5000;
+
   const state = {
     mode: "idea",
     currentResult: null,
     jobId: null,
+    jobStartedAt: null,
+    pollTimer: null,
+    elapsedTimer: null,
+    artifactLoadedForJob: null,
+    videoBlobUrl: null,
+    downloadBlob: null,
+    downloadFilename: "studioflow-video.mp4",
   };
 
   const $ = (id) => document.getElementById(id);
@@ -35,9 +47,9 @@
   });
   styleSelect.value = window.STUDIO_CONFIG?.DEFAULT_STYLE || "dark-comedy";
 
-  // Worker URL setup
+  // Worker URL setup (persisted in localStorage)
   const workerUrlInput = $("workerUrlInput");
-  workerUrlInput.value = window.STUDIO_CONFIG?.WORKER_BASE_URL || localStorage.getItem("studioflow_worker_url") || "";
+  workerUrlInput.value = window.STUDIO_CONFIG?.WORKER_BASE_URL || localStorage.getItem(LS_WORKER) || "";
   function getWorkerUrl() {
     return (workerUrlInput.value || "").trim().replace(/\/$/, "");
   }
@@ -52,7 +64,7 @@
     }
   }
   workerUrlInput.addEventListener("input", () => {
-    localStorage.setItem("studioflow_worker_url", getWorkerUrl());
+    localStorage.setItem(LS_WORKER, getWorkerUrl());
     updateBadge();
   });
   updateBadge();
@@ -93,13 +105,193 @@
     });
   });
 
+  function formatElapsed(ms) {
+    const totalSec = Math.max(0, Math.floor(ms / 1000));
+    const mm = String(Math.floor(totalSec / 60)).padStart(2, "0");
+    const ss = String(totalSec % 60).padStart(2, "0");
+    return `${mm}:${ss}`;
+  }
+
+  function startElapsedTimer() {
+    stopElapsedTimer();
+    const tick = () => {
+      if (!state.jobStartedAt) return;
+      $("trackerTimer").textContent = formatElapsed(Date.now() - state.jobStartedAt);
+    };
+    tick();
+    state.elapsedTimer = setInterval(tick, 1000);
+  }
+
+  function stopElapsedTimer() {
+    if (state.elapsedTimer) {
+      clearInterval(state.elapsedTimer);
+      state.elapsedTimer = null;
+    }
+  }
+
+  function stopPolling() {
+    if (state.pollTimer) {
+      clearInterval(state.pollTimer);
+      state.pollTimer = null;
+    }
+    stopElapsedTimer();
+  }
+
+  function clearActiveJobStorage() {
+    localStorage.removeItem(LS_JOB_ID);
+    localStorage.removeItem(LS_JOB_START);
+  }
+
+  function resetVideoPlayer() {
+    if (state.videoBlobUrl) {
+      URL.revokeObjectURL(state.videoBlobUrl);
+      state.videoBlobUrl = null;
+    }
+    state.downloadBlob = null;
+    $("videoPreviewPlayer").removeAttribute("src");
+    $("videoPreviewWrap").classList.add("hidden");
+  }
+
+  function renderTracker(data) {
+    $("renderTracker").classList.remove("hidden");
+    const pct = Math.max(0, Math.min(100, Number(data.progress_percent) || 0));
+    $("trackerProgressFill").style.width = `${pct}%`;
+    $("trackerPercent").textContent = `${pct}%`;
+    $("trackerStepTitle").textContent = data.current_step_ar || "في الانتظار";
+
+    const listEl = $("trackerStepsList");
+    listEl.innerHTML = "";
+    (data.steps || []).forEach((s) => {
+      const li = document.createElement("li");
+      let cls = "step-item";
+      if (s.status === "completed" && s.conclusion === "success") cls += " done";
+      else if (s.status === "in_progress") cls += " running";
+      else if (s.conclusion && s.conclusion !== "success" && s.conclusion !== "skipped") cls += " failed";
+      li.className = cls;
+      li.innerHTML = `<span class="step-dot"></span><span>${s.label_ar || s.name}</span>`;
+      listEl.appendChild(li);
+    });
+
+    if (data.html_url) {
+      $("runDetailsLink").href = data.html_url;
+      $("detailsFallback").classList.remove("hidden");
+    }
+
+    const errCard = $("renderErrorCard");
+    if (data.error_summary) {
+      errCard.textContent = data.error_summary;
+      errCard.classList.remove("hidden");
+    } else {
+      errCard.classList.add("hidden");
+    }
+  }
+
+  async function fetchAndExtractVideo(downloadUrl, jobId) {
+    if (state.artifactLoadedForJob === jobId) return;
+    state.artifactLoadedForJob = jobId;
+
+    $("renderStatus").className = "status-box";
+    $("renderStatus").textContent = "اكتمل الريندر! جاري تجهيز الفيديو للمعاينة المباشرة جوه التطبيق...";
+
+    try {
+      const res = await fetch(downloadUrl);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const buf = await res.arrayBuffer();
+
+      let extracted = null;
+      if (window.StudioZip && typeof window.StudioZip.extractEntryByExt === "function") {
+        try {
+          extracted = await window.StudioZip.extractEntryByExt(buf, ".mp4");
+        } catch (zipErr) {
+          extracted = null;
+        }
+      }
+
+      if (extracted && extracted.data) {
+        const mp4Blob = new Blob([extracted.data], { type: "video/mp4" });
+        resetVideoPlayer();
+        state.downloadBlob = mp4Blob;
+        state.downloadFilename = `studioflow-${jobId || "video"}.mp4`;
+        state.videoBlobUrl = URL.createObjectURL(mp4Blob);
+        $("videoPreviewPlayer").src = state.videoBlobUrl;
+        $("downloadMp4Btn").textContent = "تحميل الفيديو (MP4)";
+        $("videoPreviewWrap").classList.remove("hidden");
+        $("renderStatus").className = "status-box ok";
+        $("renderStatus").textContent = "الفيديو جاهز للمعاينة والتحميل مباشرة جوه التطبيق!";
+      } else {
+        // Fallback: save the ZIP directly
+        const zipBlob = new Blob([buf], { type: "application/zip" });
+        resetVideoPlayer();
+        state.downloadBlob = zipBlob;
+        state.downloadFilename = `studioflow-${jobId || "video"}.zip`;
+        $("downloadMp4Btn").textContent = "تحميل ملف الفيديو (ZIP)";
+        $("videoPreviewWrap").classList.remove("hidden");
+        $("renderStatus").className = "status-box ok";
+        $("renderStatus").textContent = "الفيديو جاهز! اضغط الزر بالأسفل لتحميله (ملف ZIP).";
+      }
+    } catch (err) {
+      state.artifactLoadedForJob = null;
+      $("renderStatus").className = "status-box warn";
+      $("renderStatus").textContent = `تم الريندر لكن تعذر سحب الفيديو تلقائياً: ${err.message}. جرب الضغط على تحديث الحالة.`;
+    }
+  }
+
+  async function pollStatusOnce() {
+    const base = getWorkerUrl();
+    if (!base || !state.jobId) return;
+    try {
+      const res = await fetch(`${base}/api/status?job_id=${encodeURIComponent(state.jobId)}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+      renderTracker(data);
+
+      if (data.status === "completed") {
+        stopPolling();
+        clearActiveJobStorage();
+        if (data.conclusion === "success") {
+          $("renderStatus").className = "status-box ok";
+          $("renderStatus").textContent = "اكتمل الريندر بنجاح!";
+          if (data.download_url) {
+            await fetchAndExtractVideo(data.download_url, state.jobId);
+          } else if (data.r2_output_url) {
+            resetVideoPlayer();
+            $("videoPreviewPlayer").src = data.r2_output_url;
+            $("videoPreviewWrap").classList.remove("hidden");
+          }
+        } else {
+          $("renderStatus").className = "status-box warn";
+          $("renderStatus").textContent = data.error_summary || `انتهت المهمة بحالة: ${data.conclusion}`;
+        }
+      } else {
+        $("renderStatus").className = "status-box";
+        $("renderStatus").textContent = `جاري التنفيذ: ${data.current_step_ar || "في الانتظار"} (${data.progress_percent || 0}%)`;
+      }
+    } catch (err) {
+      $("renderStatus").className = "status-box warn";
+      $("renderStatus").textContent = `تعذر تحديث الحالة حالياً: ${err.message}`;
+    }
+  }
+
+  function startPolling(jobId, startedAtMs) {
+    stopPolling();
+    state.jobId = jobId;
+    state.jobStartedAt = startedAtMs || Date.now();
+    localStorage.setItem(LS_JOB_ID, state.jobId);
+    localStorage.setItem(LS_JOB_START, String(state.jobStartedAt));
+    $("jobIdPill").textContent = state.jobId;
+    startElapsedTimer();
+    pollStatusOnce();
+    state.pollTimer = setInterval(pollStatusOnce, POLL_INTERVAL_MS);
+  }
+
   function buildDemoResult(payload) {
     const width = payload.aspect_ratio === "16:9" ? 1920 : 1080;
     const height = payload.aspect_ratio === "9:16" ? 1920 : 1080;
     const ctaLine = payload.brand_preset === "madar"
       ? "ابعتلنا لتفاصيل العرض المناسب ليك."
       : "تابعنا ولو عندك فكرة اكتبها في الكومنتات.";
-    const demo = {
+    return {
       skills_used: [
         payload.platform === "youtube" ? "yt-script" : "ig-reel",
         payload.platform === "youtube" ? "yt-package" : "ig-caption",
@@ -139,7 +331,8 @@
             dialect: payload.dialect,
             archetype: payload.archetype,
             captions: payload.captions,
-            madar_no_prices: payload.madar_no_prices,
+            brand_preset: payload.brand_preset,
+            no_prices_rule: payload.madar_no_prices,
           },
           audio: { music_mood: payload.music_mood, bpm: payload.bpm, sfx_enabled: true },
           scenes: [
@@ -150,7 +343,6 @@
         },
       },
     };
-    return demo;
   }
 
   function renderInspector(res) {
@@ -266,6 +458,17 @@
     a.click();
   });
 
+  $("downloadMp4Btn").addEventListener("click", () => {
+    if (!state.downloadBlob) return;
+    const url = state.videoBlobUrl || URL.createObjectURL(state.downloadBlob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = state.downloadFilename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
+
   $("voiceBtn").addEventListener("click", async () => {
     const base = getWorkerUrl();
     if (!base) {
@@ -315,35 +518,59 @@
     const base = getWorkerUrl();
     if (!base) {
       $("renderStatus").className = "status-box warn";
-      $("renderStatus").textContent = "وضع Demo: اضبط رابط Cloudflare Worker لإرسال المهمة إلى GitHub Actions.";
+      $("renderStatus").textContent = "وضع Demo: اضبط رابط Cloudflare Worker لإرسال المهمة ومتابعة الريندر.";
       return;
     }
-    const res = await fetch(`${base}/api/render`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ scene_json: sceneJson, style: styleSelect.value }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
+
+    resetVideoPlayer();
+    state.artifactLoadedForJob = null;
+    $("renderErrorCard").classList.add("hidden");
+    $("renderBtn").disabled = true;
+    $("renderStatus").className = "status-box";
+    $("renderStatus").textContent = "جاري إرسال مهمة الريندر...";
+
+    try {
+      const res = await fetch(`${base}/api/render`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scene_json: sceneJson, style: styleSelect.value }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+      renderTracker({
+        status: "queued",
+        progress_percent: data.progress_percent || 5,
+        current_step_ar: data.current_step_ar || "في الانتظار",
+        steps: [],
+        html_url: data.actions_url,
+      });
+      $("renderStatus").className = "status-box ok";
+      $("renderStatus").textContent = "تم إرسال الريندر! جاري متابعة الخطوات تلقائياً كل 5 ثواني...";
+      startPolling(data.job_id, Date.now());
+    } catch (err) {
       $("renderStatus").className = "status-box warn";
-      $("renderStatus").textContent = `فشل إرسال الريندر: ${data.error || res.status}`;
-      return;
+      $("renderStatus").textContent = `فشل إرسال الريندر: ${err.message}`;
+    } finally {
+      $("renderBtn").disabled = false;
     }
-    state.jobId = data.job_id;
-    $("jobIdPill").textContent = data.job_id;
-    $("renderStatus").className = "status-box ok";
-    $("renderStatus").textContent = `تم إرسال الريندر إلى GitHub Actions (${data.job_id}).`;
   });
 
-  $("statusBtn").addEventListener("click", async () => {
-    const base = getWorkerUrl();
-    if (!base) return;
-    const res = await fetch(`${base}/api/status?job_id=${encodeURIComponent(state.jobId || "")}`);
-    const data = await res.json();
-    const latest = data.recent_runs?.[0];
-    $("renderStatus").className = "status-box";
-    $("renderStatus").textContent = latest
-      ? `آخر Run: ${latest.status} / ${latest.conclusion || "running"} — ${latest.html_url}`
-      : JSON.stringify(data);
+  $("statusBtn").addEventListener("click", () => {
+    const savedId = state.jobId || localStorage.getItem(LS_JOB_ID);
+    if (!savedId) {
+      $("renderStatus").className = "status-box warn";
+      $("renderStatus").textContent = "لا توجد مهمة ريندر نشطة حالياً.";
+      return;
+    }
+    state.jobId = savedId;
+    pollStatusOnce();
   });
+
+  // Auto-resume active job on reopen
+  const savedJobId = localStorage.getItem(LS_JOB_ID);
+  const savedJobStart = Number(localStorage.getItem(LS_JOB_START)) || Date.now();
+  if (savedJobId && getWorkerUrl()) {
+    startPolling(savedJobId, savedJobStart);
+  }
 })();

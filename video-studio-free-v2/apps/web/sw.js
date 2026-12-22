@@ -1,9 +1,10 @@
-const CACHE_NAME = "studioflow-v2";
+const CACHE_NAME = "studioflow-v3";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
+  "./zip-extract.js",
   "./config.js",
   "./manifest.json",
   "./icons/icon-192.png",

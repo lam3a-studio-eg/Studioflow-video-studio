@@ -4,8 +4,8 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "apps/web/**"
-      - "apps/mobile/**"
+      - "video-studio-free-v2/apps/web/**"
+      - "video-studio-free-v2/apps/mobile/**"
       - ".github/workflows/build-apk.yml"
 
 permissions:
@@ -31,11 +31,20 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Accept Android SDK licenses (preinstalled cmdline-tools)
+        run: |
+          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+          if [ -x "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses || true
+          else
+            echo "sdkmanager not found at $SDKMANAGER; relying on preaccepted licenses"
+          fi
 
       - name: Install Capacitor & generate Android project
-        working-directory: apps/mobile
+        working-directory: video-studio-free-v2/apps/mobile
         run: |
           npm install
           if [ ! -d "android" ]; then
@@ -44,7 +53,7 @@ jobs:
           npx cap sync android
 
       - name: Build debug-signed installable APK
-        working-directory: apps/mobile/android
+        working-directory: video-studio-free-v2/apps/mobile/android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
@@ -52,7 +61,7 @@ jobs:
       - name: Rename & verify APK integrity
         run: |
           mkdir -p dist-apk
-          cp apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk dist-apk/VideoStudio-v1.apk
+          cp video-studio-free-v2/apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk dist-apk/VideoStudio-v1.apk
           ls -lh dist-apk/VideoStudio-v1.apk
           unzip -t dist-apk/VideoStudio-v1.apk | tail -n 5
 
