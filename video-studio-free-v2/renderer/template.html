@@ -431,7 +431,14 @@
       document.getElementById("chapterPill").textContent = `مشهد ${String(sIdx + 1).padStart(2, "0")} / ${String(scenes.length).padStart(2, "0")}`;
       document.getElementById("sceneTag").textContent = s.speaker === "host" ? "الشرح الرئيسي" : (s.speaker || "مشهد");
       document.getElementById("headline").textContent = s.headline || s.narration || "";
-      document.getElementById("onscreenNote").textContent = s.on_screen || s.narration || "";
+      const noteEl = document.getElementById("onscreenNote");
+      const rawNote = String(s.on_screen || "").trim();
+      if (!rawNote || /[a-zA-Z]{4,}/.test(rawNote)) {
+        noteEl.style.display = "none";
+      } else {
+        noteEl.style.display = "block";
+        noteEl.textContent = rawNote;
+      }
 
       const vType = pickVisualType(s, sIdx, meta);
       document.getElementById("svgHost").innerHTML = renderDiagramSvg(vType, localT, theme.accent, theme.accent2, s);

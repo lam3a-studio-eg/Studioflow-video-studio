@@ -154,14 +154,10 @@ function formatSec(sec) {
 
 function normalizeSceneLocal(raw, fallbackTitle = "مشروع جديد") {
   let obj = raw && typeof raw === "object" ? { ...raw } : {};
+  const outerC = [obj.script_lines, obj.beats, obj.script, obj.scenes].filter((a) => Array.isArray(a) && a.length > 0);
   if (obj.scene_json && typeof obj.scene_json === "object") obj = obj.scene_json;
-  const list = Array.isArray(obj.scenes) && obj.scenes.length > 0
-    ? obj.scenes
-    : Array.isArray(obj.script_lines) && obj.script_lines.length > 0
-      ? obj.script_lines
-      : Array.isArray(obj.beats) && obj.beats.length > 0
-        ? obj.beats
-        : [];
+  const innerC = [obj.scenes, obj.script_lines, obj.beats, obj.script].filter((a) => Array.isArray(a) && a.length > 0);
+  const list = [...innerC, ...outerC].sort((a, b) => b.length - a.length)[0] || [];
   let cursor = 0;
   const scenes = list.map((s, idx) => {
     const startRaw = Number(s?.start_sec ?? s?.start);

@@ -87,7 +87,7 @@ async function handleScript(request, env, cors) {
   const userPrompt =
     opts.mode === "script"
       ? `USER SCRIPT (keep exact wording, map to beats + Scene JSON):\n${String(body.input).trim()}`
-      : `VIDEO IDEA:\n${String(body.input).trim()}\n\nMusic Mood/BPM preference: ${body.music_mood || "auto"} / ${body.bpm || "auto"}`;
+      : `VIDEO IDEA:\n${String(body.input).trim()}\n\nREQUIRED STRUCTURE: Output AT LEAST ${Math.max(4, Math.round(opts.durationSec / 4.5))} distinct sequential scenes in BOTH script_lines AND scene_json.scenes covering the full ${opts.durationSec}s duration (never return just 1 scene!). Keep scene headlines & narration in natural Arabic and avoid raw English director notes.\n\nMusic Mood/BPM preference: ${body.music_mood || "auto"} / ${body.bpm || "auto"}`;
 
   const generated = await generateWithRouter(env, systemPrompt, userPrompt);
   const rawResult = generated.result && typeof generated.result === "object" ? { ...generated.result } : {};

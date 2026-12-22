@@ -29,25 +29,13 @@ export function normalizeSceneJson(input, fallbackMeta = {}) {
   if (obj.data && typeof obj.data === "object" && !Array.isArray(obj.scenes)) {
     obj = obj.data;
   }
+  const outerCandidates = [obj.script_lines, obj.beats, obj.script, obj.scenes].filter((a) => Array.isArray(a) && a.length > 0);
   if (obj.scene_json && typeof obj.scene_json === "object") {
-    const outerLines = Array.isArray(obj.script_lines) ? obj.script_lines : Array.isArray(obj.beats) ? obj.beats : [];
-    const inner = obj.scene_json;
-    obj = { ...inner };
-    if ((!Array.isArray(obj.scenes) || obj.scenes.length === 0) && outerLines.length > 0) {
-      obj.scenes = outerLines;
-    }
+    obj = { ...obj.scene_json };
   }
-
-  let rawScenes =
-    Array.isArray(obj.scenes) && obj.scenes.length > 0
-      ? obj.scenes
-      : Array.isArray(obj.script_lines) && obj.script_lines.length > 0
-        ? obj.script_lines
-        : Array.isArray(obj.beats) && obj.beats.length > 0
-          ? obj.beats
-          : Array.isArray(obj.script) && obj.script.length > 0
-            ? obj.script
-            : [];
+  const innerCandidates = [obj.scenes, obj.script_lines, obj.beats, obj.script].filter((a) => Array.isArray(a) && a.length > 0);
+  const allCandidates = [...innerCandidates, ...outerCandidates].sort((a, b) => b.length - a.length);
+  let rawScenes = allCandidates[0] || [];
 
   if (rawScenes.length === 0 && (obj.title || fallbackMeta.title)) {
     rawScenes = [{ id: "s1", start_sec: 0, end_sec: 5, speaker: "host", narration: obj.title || fallbackMeta.title, on_screen: "Title card" }];
