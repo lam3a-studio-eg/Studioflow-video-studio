@@ -110,14 +110,17 @@ async function main() {
     ffmpegArgs.push("-i", voiceWav, "-i", bedWav);
     ffmpegArgs.push(
       "-filter_complex",
-      "[1:a]volume=1.0[vo];[2:a]volume=0.28[bed];[vo][bed]amix=inputs=2:duration=longest:dropout_transition=2[aout]",
+      "[1:a]aformat=channel_layouts=stereo,volume=1.0,asplit=2[vo_sc][vo_mix];" +
+      "[2:a]aformat=channel_layouts=stereo,volume=0.24[bed_raw];" +
+      "[bed_raw][vo_sc]sidechaincompress=threshold=0.04:ratio=6:attack=35:release=320[bed_duck];" +
+      "[vo_mix][bed_duck]amix=inputs=2:duration=longest:dropout_transition=2,loudnorm=I=-14:TP=-1.5:LRA=11[aout]",
       "-map",
       "0:v",
       "-map",
       "[aout]"
     );
   } else {
-    ffmpegArgs.push("-i", bedWav, "-map", "0:v", "-map", "1:a");
+    ffmpegArgs.push("-i", bedWav, "-filter_complex", "[1:a]loudnorm=I=-16:TP=-1.5:LRA=11[aout]", "-map", "0:v", "-map", "[aout]");
   }
 
   ffmpegArgs.push(
@@ -149,10 +152,23 @@ async function main() {
   try {
     await browser.send("Page.navigate", { url: templateUrl });
     await new Promise((r) => setTimeout(r, 350));
-    await browser.send("Runtime.evaluate", {
+    const initRes = await browser.send("Runtime.evaluate", {
       expression: `window.__STUDIO_INIT__(${JSON.stringify(scene)}, ${JSON.stringify(wordsObj)}, ${width}, ${height});`,
+      returnByValue: true,
       awaitPromise: true,
     });
+    if (initRes?.exceptionDetails) {
+      throw new Error("template.html __STUDIO_INIT__ threw: " + (initRes.exceptionDetails.text || "JS error"));
+    }
+    const readyCheck = await browser.send("Runtime.evaluate", {
+      expression: "({ ready: Boolean(window.__STUDIO_READY__), hasSeek: typeof window.__STUDIO_SEEK__ === 'function', headline: document.getElementById('headline')?.textContent || '', chapter: document.getElementById('chapterPill')?.textContent || '' })",
+      returnByValue: true,
+    });
+    const rc = readyCheck?.result?.value || {};
+    if (!rc.ready || !rc.hasSeek || rc.headline.includes("\u062c\u0627\u0631\u064d \u0627\u0644\u062a\u062d\u0645\u064a\u0644")) {
+      throw new Error("FAIL-FAST: template.html not initialized: " + JSON.stringify(rc));
+    }
+    console.log("[render] Template OK:", rc.chapter, rc.headline.slice(0, 48));
 
     for (let f = 0; f < totalFrames; f++) {
       const tSec = f / captureFps;

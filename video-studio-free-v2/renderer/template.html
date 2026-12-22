@@ -125,11 +125,28 @@
   </div>
 
   <script>
-    const SCENE = window.__SCENE__ || { meta: {}, scenes: [] };
-    const WORDS = (window.__WORDS__ && window.__WORDS__.words) || [];
-    const W = Number(SCENE.meta?.width || 1080);
-    const H = Number(SCENE.meta?.height || 1920);
+    let SCENE = window.__SCENE__ || { meta: {}, scenes: [] };
+    let WORDS = (window.__WORDS__ && window.__WORDS__.words) || [];
+    let W = Number(SCENE.meta?.width || 1080);
+    let H = Number(SCENE.meta?.height || 1920);
     if (W > H) document.body.classList.add("landscape");
+
+    window.__STUDIO_READY__ = false;
+    window.__STUDIO_INIT__ = function (sceneObj, wordsObj, width, height) {
+      SCENE = sceneObj || { meta: {}, scenes: [] };
+      WORDS = (wordsObj && Array.isArray(wordsObj.words)) ? wordsObj.words : (Array.isArray(wordsObj) ? wordsObj : []);
+      W = Number(width || SCENE.meta?.width || 1080);
+      H = Number(height || SCENE.meta?.height || 1920);
+      document.body.classList.toggle("landscape", W > H);
+      window.__SCENE__ = SCENE;
+      window.__WORDS__ = { words: WORDS };
+      window.__STUDIO_READY__ = true;
+      window.__setTime(0);
+      return { ok: true, scenes: (SCENE.scenes || []).length, headline: document.getElementById("headline")?.textContent || "" };
+    };
+    window.__STUDIO_SEEK__ = function (tSec) {
+      return window.__setTime(Number(tSec) || 0);
+    };
 
     // ALL 24 distinct style themes (15 original + 9 new v5.1)
     const STYLE_THEMES = {
