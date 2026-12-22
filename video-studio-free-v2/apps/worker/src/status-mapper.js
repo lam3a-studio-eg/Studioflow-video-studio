@@ -50,7 +50,7 @@ export function mapRunProgress(run, jobs = []) {
   }));
 
   const totalSteps = steps.length;
-  const completedSteps = steps.filter((s) => s.status === "completed").length;
+  const completedSteps = steps.filter((s) => s.status === "completed" && s.conclusion === "success").length;
   const runningStep = steps.find((s) => s.status === "in_progress");
   const failedStep = steps.find((s) => s.conclusion === "failure" || s.conclusion === "timed_out" || s.conclusion === "cancelled");
 

@@ -15,6 +15,7 @@ import { buildSystemPrompt } from "./prompts.js";
 import { PLATFORM_ROUTING, STYLE_CATALOG, selectActiveSkills } from "./skills-loader.js";
 import { generateWithRouter } from "./llm-router.js";
 import { mapRunProgress } from "./status-mapper.js";
+import { normalizeLinesTiming, normalizeSceneJson } from "./normalize.js";
 
 function corsHeaders(origin, env) {
   const allowed = env.ALLOWED_ORIGINS || "*";
@@ -88,6 +89,14 @@ async function handleScript(request, env, cors) {
       : `VIDEO IDEA:\n${String(body.input).trim()}\n\nMusic Mood/BPM preference: ${body.music_mood || "auto"} / ${body.bpm || "auto"}`;
 
   const generated = await generateWithRouter(env, systemPrompt, userPrompt);
+  const resData = generated.result && typeof generated.result === "object" ? generated.result : {};
+  if (Array.isArray(resData.script_lines)) resData.script_lines = normalizeLinesTiming(resData.script_lines);
+  resData.scene_json = normalizeSceneJson(resData, {
+    title: resData.title || "StudioFlow Video",
+    platform: opts.platform, style: opts.style, custom_style: opts.customStyle,
+    aspect_ratio: opts.aspectRatio, fps: opts.fps, duration_sec: opts.durationSec,
+    dialect: opts.dialect, archetype: opts.archetype, no_prices_rule: opts.madarNoPrices,
+  });
   return jsonResponse(
     {
       ok: true,
@@ -183,7 +192,7 @@ async function handleRender(request, env, cors) {
       ref,
       inputs: {
         job_id: jobId,
-        scene_json_b64: toBase64Utf8(JSON.stringify(body.scene_json)),
+        scene_json_b64: toBase64Utf8(JSON.stringify(normalizeSceneJson(body.scene_json, { style: body.style }))),
         words_json_b64: body.words_json ? toBase64Utf8(JSON.stringify(body.words_json)) : "",
         voice_url: String(body.voice_url || ""),
         style: String(body.style || body.scene_json?.meta?.style || "dark-comedy"),

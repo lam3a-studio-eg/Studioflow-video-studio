@@ -360,10 +360,16 @@
 
     const beatsEl = $("beatsContainer");
     beatsEl.innerHTML = "";
+    let cursorSec = 0;
     (res.data?.script_lines || []).forEach((l) => {
+      const sRaw = Number(l.start_sec ?? l.start);
+      const start = Number.isFinite(sRaw) && sRaw >= 0 ? sRaw : cursorSec;
+      const eRaw = Number(l.end_sec ?? l.end);
+      const end = Number.isFinite(eRaw) && eRaw > start ? eRaw : start + 4;
+      cursorSec = end;
       const div = document.createElement("div");
       div.className = "beat-card";
-      div.innerHTML = `<strong>[${l.start_sec}s → ${l.end_sec}s] ${l.speaker}</strong><div>${l.text}</div><div class="beat-meta"><span class="pill">ON SCREEN: ${l.on_screen}</span><span class="pill">SFX: ${l.sfx}</span><span class="pill">${l.interrupt}</span></div>`;
+      div.innerHTML = `<strong>[${start}s → ${end}s] ${l.speaker || "host"}</strong><div>${l.text || l.narration || ""}</div><div class="beat-meta"><span class="pill">ON SCREEN: ${l.on_screen || "—"}</span><span class="pill">SFX: ${l.sfx || "none"}</span><span class="pill">${l.interrupt || "none"}</span></div>`;
       beatsEl.appendChild(div);
     });
 
