@@ -1,0 +1,11 @@
+{
+  "id": "brand-motion-guidelines",
+  "name": "brand-motion-guidelines",
+  "platform": "general",
+  "parent": "motion-brief-writer",
+  "category": "super-skill-sub",
+  "summary": "7-part brand motion systems with easing/duration tokens",
+  "prompt_rules": [
+    "7-part brand motion systems with easing/duration tokens"
+  ]
+}

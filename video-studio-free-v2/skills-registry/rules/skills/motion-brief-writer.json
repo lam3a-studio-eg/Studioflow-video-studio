@@ -1,0 +1,11 @@
+{
+  "id": "motion-brief-writer",
+  "name": "motion-brief-writer",
+  "platform": "general",
+  "parent": "motion-brief-writer",
+  "category": "super-skill-sub",
+  "summary": "Turn rough animation ideas into 2-part build briefs (real vs sample data)",
+  "prompt_rules": [
+    "Turn rough animation ideas into 2-part build briefs (real vs sample data)"
+  ]
+}

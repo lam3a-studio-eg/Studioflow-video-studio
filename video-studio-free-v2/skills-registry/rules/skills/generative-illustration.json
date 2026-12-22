@@ -1,0 +1,11 @@
+{
+  "id": "generative-illustration",
+  "name": "generative-illustration",
+  "platform": "general",
+  "parent": null,
+  "category": "style",
+  "summary": "AI isolated sprites + deterministic code-driven ambient motion",
+  "prompt_rules": [
+    "AI isolated sprites + deterministic code-driven ambient motion"
+  ]
+}

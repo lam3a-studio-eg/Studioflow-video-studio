@@ -1,0 +1,11 @@
+{
+  "id": "video-hyperframes",
+  "name": "video-hyperframes",
+  "platform": "general",
+  "parent": null,
+  "category": "pipeline",
+  "summary": "Hyperframes/Remotion-compatible continuous frame animation",
+  "prompt_rules": [
+    "Hyperframes/Remotion-compatible continuous frame animation"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "testimonial-video",
+  "name": "testimonial-video",
+  "platform": "general",
+  "parent": "launch-video",
+  "category": "super-skill-sub",
+  "summary": "Animated customer quote/review/star-rating videos",
+  "prompt_rules": [
+    "Animated customer quote/review/star-rating videos"
+  ]
+}

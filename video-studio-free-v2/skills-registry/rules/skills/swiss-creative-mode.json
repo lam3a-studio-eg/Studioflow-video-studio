@@ -1,0 +1,11 @@
+{
+  "id": "swiss-creative-mode",
+  "name": "swiss-creative-mode",
+  "platform": "general",
+  "parent": "swiss-user-research-video-template",
+  "category": "super-skill-sub",
+  "summary": "High-contrast Swiss brutalist creative-mode launch decks",
+  "prompt_rules": [
+    "High-contrast Swiss brutalist creative-mode launch decks"
+  ]
+}

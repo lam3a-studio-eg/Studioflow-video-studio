@@ -1,0 +1,11 @@
+{
+  "id": "wrapped-video",
+  "name": "wrapped-video",
+  "platform": "general",
+  "parent": null,
+  "category": "style",
+  "summary": "Spotify Wrapped style data-row to personalized vertical recap video",
+  "prompt_rules": [
+    "Spotify Wrapped style data-row to personalized vertical recap video"
+  ]
+}

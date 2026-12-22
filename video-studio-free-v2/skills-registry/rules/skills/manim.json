@@ -1,0 +1,11 @@
+{
+  "id": "manim",
+  "name": "manim",
+  "platform": "general",
+  "parent": null,
+  "category": "style",
+  "summary": "3Blue1Brown-style math/physics/CS equations & geometric proofs",
+  "prompt_rules": [
+    "3Blue1Brown-style math/physics/CS equations & geometric proofs"
+  ]
+}

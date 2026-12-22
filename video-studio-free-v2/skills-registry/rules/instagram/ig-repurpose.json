@@ -1,0 +1,15 @@
+{
+  "id": "ig-repurpose",
+  "name": "ig-repurpose",
+  "platform": "instagram",
+  "parent": "instagram-agent-skill",
+  "category": "instagram-agent",
+  "summary": "Turn one long asset (YouTube, podcast, call) into a week of Reels & carousels",
+  "language_note": "Apply checklist manually for Arabic / Egyptian Arabic copy.",
+  "prompt_rules": [
+    "Reels hook must stop the scroll within 1.5-3 seconds.",
+    "Keep captions punchy before the '... more' fold with max 3 targeted hashtags.",
+    "Strip AI slop phrases, em-dash spam, and generic corporate filler.",
+    "Respect 9:16 safe areas (top 140px, bottom 320px, sides 64px)."
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "editorial-burgundy-principles",
+  "name": "editorial-burgundy-principles",
+  "platform": "general",
+  "parent": "field-notes-editorial-template",
+  "category": "super-skill-sub",
+  "summary": "Burgundy blush manifesto/culture salon deck",
+  "prompt_rules": [
+    "Burgundy blush manifesto/culture salon deck"
+  ]
+}

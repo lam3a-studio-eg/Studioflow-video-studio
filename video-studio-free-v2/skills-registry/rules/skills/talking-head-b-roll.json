@@ -1,0 +1,11 @@
+{
+  "id": "talking-head-b-roll",
+  "name": "talking-head-b-roll",
+  "platform": "general",
+  "parent": null,
+  "category": "editing",
+  "summary": "Auto b-roll motion graphics overlaid on talking-head video",
+  "prompt_rules": [
+    "Auto b-roll motion graphics overlaid on talking-head video"
+  ]
+}

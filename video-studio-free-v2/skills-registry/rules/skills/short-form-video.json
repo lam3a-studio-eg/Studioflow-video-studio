@@ -1,0 +1,11 @@
+{
+  "id": "short-form-video",
+  "name": "short-form-video",
+  "platform": "general",
+  "parent": null,
+  "category": "strategy",
+  "summary": "Hook->retention->loop grammar for Reels/TikTok/Shorts",
+  "prompt_rules": [
+    "Hook->retention->loop grammar for Reels/TikTok/Shorts"
+  ]
+}

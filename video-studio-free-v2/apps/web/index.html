@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>StudioFlow AI — Video Studio Free</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <meta name="theme-color" content="#0B0F14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <div>
+        <h1>StudioFlow AI — Video Studio</h1>
+        <small>Cloudflare Pages + Worker + GitHub Actions · 145+ Skill Registry</small>
+      </div>
+    </div>
+    <span id="connBadge" class="badge demo">وضع المعاينة المحلي (Demo Preview)</span>
+  </header>
+
+  <main class="layout">
+    <!-- Controls Sidebar -->
+    <section>
+      <div class="panel">
+        <h2>إعدادات الإنتاج</h2>
+
+        <div class="segmented" role="tablist" aria-label="وضع الإدخال">
+          <button type="button" id="modeIdeaBtn" class="active">فكرة فقط → سكريبت + فيديو</button>
+          <button type="button" id="modeScriptBtn">سكريبت جاهز</button>
+        </div>
+
+        <label for="ideaInput" id="inputLabel">اكتب فكرة الفيديو (أو المشكلة / الموضوع)</label>
+        <textarea id="ideaInput" placeholder="مثال: كوميديا مصرية عن عميل بيطلب تعديلة صغيرة الساعة 2 بالليل وبعدين بيغير الفكرة كلها..."></textarea>
+
+        <div class="grid-2">
+          <div>
+            <label for="platformSelect">المنصة (Platform Router)</label>
+            <select id="platformSelect">
+              <option value="instagram" selected>Instagram (13 ig-*)</option>
+              <option value="youtube">YouTube (11 yt-*)</option>
+              <option value="tiktok">TikTok (Short-form)</option>
+              <option value="linkedin">LinkedIn (Insight/Data)</option>
+              <option value="general">General / متعدد المنصات</option>
+            </select>
+          </div>
+          <div>
+            <label for="styleSelect">الستايل (15 ستايل)</label>
+            <select id="styleSelect"></select>
+          </div>
+        </div>
+
+        <div id="customStyleWrap" class="hidden">
+          <label for="customStyleInput">وصف الستايل المخصص</label>
+          <textarea id="customStyleInput" placeholder="مثال: نيو-برتالست أبيض وأسود مع خط عريض وإضاءة خضراء نيون وحركة سريعة على الإيقاع..."></textarea>
+        </div>
+
+        <div class="grid-3">
+          <div>
+            <label for="aspectSelect">المقاس</label>
+            <select id="aspectSelect">
+              <option value="9:16" selected>9:16 (Reels/Shorts)</option>
+              <option value="16:9">16:9 (YouTube)</option>
+              <option value="1:1">1:1 (Square)</option>
+            </select>
+          </div>
+          <div>
+            <label for="durationInput">المدة (ثانية)</label>
+            <input type="number" id="durationInput" min="15" max="180" value="45" />
+          </div>
+          <div>
+            <label for="fpsSelect">FPS</label>
+            <select id="fpsSelect">
+              <option value="24">24</option>
+              <option value="30" selected>30</option>
+              <option value="60">60</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label for="dialectSelect">اللغة / اللهجة</label>
+            <select id="dialectSelect">
+              <option value="eg" selected>مصري (eg)</option>
+              <option value="ms">فصحى (ar/MSA)</option>
+              <option value="sa">خليجي (sa)</option>
+              <option value="sh">شامي (sh)</option>
+              <option value="en">English (en)</option>
+            </select>
+          </div>
+          <div>
+            <label for="archetypeSelect">الشخصية / الطابع</label>
+            <select id="archetypeSelect">
+              <option value="comedy" selected>comedy (كوميدي)</option>
+              <option value="doc">doc (وثائقي)</option>
+              <option value="ads">ads (إعلاني)</option>
+              <option value="teach">teach (تعليمي)</option>
+              <option value="news">news (إخباري)</option>
+              <option value="sport">sport (رياضي)</option>
+              <option value="story">story (حكواتي)</option>
+              <option value="trend">trend (تريند)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label for="moodInput">الموسيقى / Mood</label>
+            <input type="text" id="moodInput" value="upbeat_funky" />
+          </div>
+          <div>
+            <label for="bpmInput">BPM</label>
+            <input type="number" id="bpmInput" min="60" max="180" value="116" />
+          </div>
+        </div>
+
+        <label for="captionsSelect">الترجمة / Captions</label>
+        <select id="captionsSelect">
+          <option value="rtl_karaoke" selected>Connected RTL Karaoke</option>
+          <option value="minimal">Minimal Subtitles</option>
+          <option value="none">None</option>
+        </select>
+
+        <label for="brandPresetSelect">هوية العلامة (Brand Preset — اختياري)</label>
+        <select id="brandPresetSelect">
+          <option value="none" selected>بدون هوية محددة (عام)</option>
+          <option value="madar">مدار الرقمية (اختياري — بدون أسعار)</option>
+          <option value="custom">هوية مخصصة</option>
+        </select>
+        <div id="customBrandWrap" class="hidden">
+          <label for="customBrandInput">تعليمات الهوية المخصصة (اختياري)</label>
+          <input type="text" id="customBrandInput" placeholder="مثال: اسم البراند، نبرة الكلام، قواعد CTA..." />
+        </div>
+
+        <label for="workerUrlInput">رابط Cloudflare Worker (اتركه فارغاً لمعاينة Demo)</label>
+        <input type="url" id="workerUrlInput" placeholder="https://studioflow-video-worker.yourname.workers.dev" />
+
+        <div class="btn-row">
+          <button type="button" id="generateBtn" class="btn primary">توليد السكريبت و Scene JSON</button>
+          <button type="button" id="voiceBtn" class="btn">توليد الصوت (Dry WAV)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Inspector & Render Dispatch -->
+    <section>
+      <div class="panel">
+        <h2>
+          <span>معاينة السكريبت و Scene JSON</span>
+          <span id="skillCountPill" class="pill">Active Skills: —</span>
+        </h2>
+
+        <div class="tabs">
+          <button type="button" data-tab="script" class="active">السكريبت والـ Hooks</button>
+          <button type="button" data-tab="json">Scene JSON (قابل للتعديل)</button>
+          <button type="button" data-tab="packaging">تغليف المنصة (SEO/Caption)</button>
+        </div>
+
+        <div id="tabScript">
+          <div id="hooksContainer"></div>
+          <div id="beatsContainer"></div>
+        </div>
+
+        <div id="tabJson" class="hidden">
+          <textarea id="sceneJsonEditor" class="code" spellcheck="false"></textarea>
+          <div class="btn-row">
+            <button type="button" id="applyJsonBtn" class="btn">تحديث المعاينة من الـ JSON</button>
+            <button type="button" id="downloadJsonBtn" class="btn">تحميل scene.json</button>
+          </div>
+        </div>
+
+        <div id="tabPackaging" class="hidden">
+          <div id="packagingContainer" class="status-box">اضغط «توليد السكريبت» لعرض العنوان المقترح والكابشن والهاشتاجات.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>
+          <span>إرسال للريندر المجاني (GitHub Actions)</span>
+          <span id="jobIdPill" class="pill">No Active Job</span>
+        </h2>
+
+        <div id="renderStatus" class="status-box">
+          جاهز! اضغط توليد السكريبت الأول، وبعدها ابعته للريندر عبر Worker → GitHub Actions → Cloudflare R2 (أو GitHub Artifact).
+        </div>
+
+        <div class="btn-row">
+          <button type="button" id="renderBtn" class="btn primary">ابدأ الريندر (POST /api/render)</button>
+          <button type="button" id="statusBtn" class="btn">تحديث الحالة (GET /api/status)</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

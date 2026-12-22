@@ -1,0 +1,11 @@
+{
+  "id": "page-transition-animation",
+  "name": "page-transition-animation",
+  "platform": "general",
+  "parent": null,
+  "category": "motion",
+  "summary": "View Transitions API and AnimatePresence route crossfades",
+  "prompt_rules": [
+    "View Transitions API and AnimatePresence route crossfades"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "stitch-design-taste",
+  "name": "stitch-design-taste",
+  "platform": "general",
+  "parent": "design-taste-frontend",
+  "category": "super-skill-sub",
+  "summary": "DESIGN.md generation for Stitch editorial interfaces",
+  "prompt_rules": [
+    "DESIGN.md generation for Stitch editorial interfaces"
+  ]
+}

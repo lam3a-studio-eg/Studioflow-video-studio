@@ -1,0 +1,11 @@
+{
+  "id": "isometric-animation",
+  "name": "isometric-animation",
+  "platform": "general",
+  "parent": null,
+  "category": "style",
+  "summary": "2.5D isometric exploded diagrams & stacked layer builds",
+  "prompt_rules": [
+    "2.5D isometric exploded diagrams & stacked layer builds"
+  ]
+}

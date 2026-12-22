@@ -1,0 +1,11 @@
+{
+  "id": "digits-fintech-swiss",
+  "name": "digits-fintech-swiss",
+  "platform": "general",
+  "parent": "field-notes-editorial-template",
+  "category": "super-skill-sub",
+  "summary": "Swiss-grid black/paper/neon-lime strategy deck",
+  "prompt_rules": [
+    "Swiss-grid black/paper/neon-lime strategy deck"
+  ]
+}

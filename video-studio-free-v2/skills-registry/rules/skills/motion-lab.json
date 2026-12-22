@@ -1,0 +1,11 @@
+{
+  "id": "motion-lab",
+  "name": "motion-lab",
+  "platform": "general",
+  "parent": null,
+  "category": "reference",
+  "summary": "160 interactive web motion case studies with HTML/CSS/JS",
+  "prompt_rules": [
+    "160 interactive web motion case studies with HTML/CSS/JS"
+  ]
+}

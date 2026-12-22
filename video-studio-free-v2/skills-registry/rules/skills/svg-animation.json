@@ -1,0 +1,11 @@
+{
+  "id": "svg-animation",
+  "name": "svg-animation",
+  "platform": "general",
+  "parent": null,
+  "category": "motion",
+  "summary": "stroke-dashoffset draw-on, path morphing, motion-along-path",
+  "prompt_rules": [
+    "stroke-dashoffset draw-on, path morphing, motion-along-path"
+  ]
+}

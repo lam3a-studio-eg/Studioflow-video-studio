@@ -1,0 +1,11 @@
+{
+  "id": "weread-year-in-review",
+  "name": "weread-year-in-review",
+  "platform": "general",
+  "parent": "swiss-user-research-video-template",
+  "category": "super-skill-sub",
+  "summary": "Vertical 9:16 annual reading report book-page stories",
+  "prompt_rules": [
+    "Vertical 9:16 annual reading report book-page stories"
+  ]
+}

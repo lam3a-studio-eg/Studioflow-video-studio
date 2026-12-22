@@ -1,0 +1,11 @@
+{
+  "id": "emilkowalski-motion",
+  "name": "emilkowalski-motion",
+  "platform": "general",
+  "parent": "micro-interaction",
+  "category": "super-skill-sub",
+  "summary": "Easing, spring, interruption, and exit motion polish rules",
+  "prompt_rules": [
+    "Easing, spring, interruption, and exit motion polish rules"
+  ]
+}

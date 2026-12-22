@@ -1,0 +1,11 @@
+{
+  "id": "brandkit",
+  "name": "brandkit",
+  "platform": "general",
+  "parent": null,
+  "category": "brand",
+  "summary": "Premium brand-guidelines boards, logo systems, identity decks",
+  "prompt_rules": [
+    "Premium brand-guidelines boards, logo systems, identity decks"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "yt-viral",
+  "name": "yt-viral",
+  "platform": "youtube",
+  "parent": "youtube-agent-skill",
+  "category": "youtube-agent",
+  "summary": "Rank what is working in a niche and extract viral formulas into a swipe file",
+  "language_note": "English-calibrated scripts; score Arabic/Egyptian hooks manually against rubric.",
+  "prompt_rules": [
+    "Open with a specific curiosity-gap or stakes hook in 0-3 seconds.",
+    "Insert visual or verbal pattern interrupt every 3-5 seconds.",
+    "Pair title and thumbnail conceptually without repeating identical words.",
+    "Never invent statistics, retention numbers, or unverified facts."
+  ]
+}

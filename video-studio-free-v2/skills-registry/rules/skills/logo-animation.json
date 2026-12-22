@@ -1,0 +1,11 @@
+{
+  "id": "logo-animation",
+  "name": "logo-animation",
+  "platform": "general",
+  "parent": null,
+  "category": "brand",
+  "summary": "SVG stroke draw-on, icon-to-wordmark morph, audio sting sync",
+  "prompt_rules": [
+    "SVG stroke draw-on, icon-to-wordmark morph, audio sting sync"
+  ]
+}

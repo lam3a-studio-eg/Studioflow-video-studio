@@ -1,0 +1,11 @@
+{
+  "id": "after-hours-editorial",
+  "name": "after-hours-editorial",
+  "platform": "general",
+  "parent": "field-notes-editorial-template",
+  "category": "super-skill-sub",
+  "summary": "Dark haute-couture editorial storyboard motion pages",
+  "prompt_rules": [
+    "Dark haute-couture editorial storyboard motion pages"
+  ]
+}

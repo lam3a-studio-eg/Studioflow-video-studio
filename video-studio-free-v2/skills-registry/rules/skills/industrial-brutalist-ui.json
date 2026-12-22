@@ -1,0 +1,11 @@
+{
+  "id": "industrial-brutalist-ui",
+  "name": "industrial-brutalist-ui",
+  "platform": "general",
+  "parent": "design-taste-frontend",
+  "category": "super-skill-sub",
+  "summary": "Editorial monochrome and industrial brutalist blueprint dashboards",
+  "prompt_rules": [
+    "Editorial monochrome and industrial brutalist blueprint dashboards"
+  ]
+}

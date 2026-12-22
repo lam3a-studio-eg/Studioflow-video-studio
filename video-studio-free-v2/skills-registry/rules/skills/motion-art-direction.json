@@ -1,0 +1,11 @@
+{
+  "id": "motion-art-direction",
+  "name": "motion-art-direction",
+  "platform": "general",
+  "parent": null,
+  "category": "strategy",
+  "summary": "Tone, energy, pacing, motion hierarchy, cross-shot consistency",
+  "prompt_rules": [
+    "Tone, energy, pacing, motion hierarchy, cross-shot consistency"
+  ]
+}

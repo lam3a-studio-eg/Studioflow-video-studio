@@ -1,0 +1,11 @@
+{
+  "id": "whiteboard-animation",
+  "name": "whiteboard-animation",
+  "platform": "general",
+  "parent": null,
+  "category": "style",
+  "summary": "SVG stroke draw-on explainer with marker hand following path tip",
+  "prompt_rules": [
+    "SVG stroke draw-on explainer with marker hand following path tip"
+  ]
+}

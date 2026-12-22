@@ -1,0 +1,11 @@
+{
+  "id": "gpt-taste",
+  "name": "gpt-taste",
+  "platform": "general",
+  "parent": "design-taste-frontend",
+  "category": "super-skill-sub",
+  "summary": "GSAP ScrollTrigger bento and agency visual polish",
+  "prompt_rules": [
+    "GSAP ScrollTrigger bento and agency visual polish"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "imagegen-frontend-mobile",
+  "name": "imagegen-frontend-mobile",
+  "platform": "general",
+  "parent": "image-to-code",
+  "category": "super-skill-sub",
+  "summary": "App-native iOS/Android mobile concept screens inside phone mockups",
+  "prompt_rules": [
+    "App-native iOS/Android mobile concept screens inside phone mockups"
+  ]
+}

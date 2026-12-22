@@ -1,0 +1,11 @@
+{
+  "id": "threejs-animation",
+  "name": "threejs-animation",
+  "platform": "general",
+  "parent": null,
+  "category": "vfx",
+  "summary": "3D hero scenes, GLTF AnimationMixer, InstancedMesh, R3F",
+  "prompt_rules": [
+    "3D hero scenes, GLTF AnimationMixer, InstancedMesh, R3F"
+  ]
+}

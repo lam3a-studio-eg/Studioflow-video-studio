@@ -1,0 +1,11 @@
+{
+  "id": "huashu-art-motion",
+  "name": "huashu-art-motion",
+  "platform": "general",
+  "parent": null,
+  "category": "style",
+  "summary": "35 art style recipes & 9 explainer grammars on deterministic Canvas",
+  "prompt_rules": [
+    "35 art style recipes & 9 explainer grammars on deterministic Canvas"
+  ]
+}

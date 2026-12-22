@@ -1,0 +1,11 @@
+{
+  "name": "studioflow-video-renderer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "validate": "node validate.js samples/sample-scene.json samples/sample-words.json",
+    "smoke": "node render.js --scene samples/sample-scene.json --words samples/sample-words.json --out out/smoke.mp4 --dry-run && node qa.js out/smoke.mp4 samples/sample-scene.json",
+    "check": "node --check render.js && node --check validate.js && node --check audio.js && node --check captions.js && node --check qa.js && node --check styles/index.js"
+  }
+}

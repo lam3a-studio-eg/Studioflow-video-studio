@@ -1,0 +1,25 @@
+name = "studioflow-video-worker"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+GROQ_MODEL = "llama-3.3-70b-versatile"
+OPENROUTER_MODEL = "meta-llama/llama-3.3-70b-instruct:free"
+STUDIO_API_BASE = "https://arabic-voice-studio.pages.dev"
+GITHUB_WORKFLOW_FILE = "render-video.yml"
+GITHUB_REF = "main"
+ALLOWED_ORIGINS = "*"
+
+# Free-tier Cloudflare Workers AI fallback binding
+[ai]
+binding = "AI"
+
+# Set secrets via CLI (NEVER put real secrets in wrangler.toml):
+#   npx wrangler secret put GROQ_API_KEY
+#   npx wrangler secret put OPENROUTER_API_KEY
+#   npx wrangler secret put STUDIO_API_TOKEN
+#   npx wrangler secret put GITHUB_TOKEN
+#   npx wrangler secret put GITHUB_REPO
+# Optional R2:
+#   npx wrangler secret put R2_PUBLIC_BASE_URL

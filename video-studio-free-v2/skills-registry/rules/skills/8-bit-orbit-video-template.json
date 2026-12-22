@@ -1,0 +1,15 @@
+{
+  "id": "8-bit-orbit-video-template",
+  "name": "8-bit-orbit-video-template",
+  "platform": "general",
+  "parent": null,
+  "category": "style",
+  "summary": "Retro 8-bit pixel deck & medical/science explainer scripting (Hook + Script + Shot List)",
+  "prompt_rules": [
+    "Retro 8-bit pixel deck & medical/science explainer scripting (Hook + Script + Shot List)",
+    "Use 16-color max palette and 320x180 pixel grid upscaled nearest-neighbor.",
+    "Structure along a timeline spine (Impact -> Emergency -> Stabilization -> Repair -> Recovery).",
+    "Max 15 words per narration line, visual-first, game-logic HP/XP UI."
+  ],
+  "reference_md": "rules/styles/scripting-8-bit-explainer-videos.md"
+}
