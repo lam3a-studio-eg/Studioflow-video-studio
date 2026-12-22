@@ -312,6 +312,7 @@ async function handleRender(request, env, cors) {
     {
       ok: true,
       job_id: jobId,
+      dispatched_at: new Date().toISOString(),
       status: "queued",
       progress_percent: 5,
       current_step_ar: "في الانتظار",
@@ -323,7 +324,7 @@ async function handleRender(request, env, cors) {
   );
 }
 
-async function findMatchingRun(env, jobId) {
+async function findMatchingRun(env, jobId, sinceIso = "") {
   const workflowFile = env.GITHUB_WORKFLOW_FILE || "render-video.yml";
   const runsRes = await fetch(
     `https://api.github.com/repos/${env.GITHUB_REPO}/actions/workflows/${workflowFile}/runs?per_page=15`,
@@ -348,7 +349,7 @@ async function findMatchingRun(env, jobId) {
     // Extract timestamp from job_<ms>_<rand> to match the dispatched run accurately
     const tsMatch = /^job_(\d{10,})_/.exec(jobId);
     if (tsMatch) {
-      const dispatchedAt = Number(tsMatch[1]);
+      const dispatchedAt = sinceIso ? (Date.parse(sinceIso) || Number(tsMatch[1])) : Number(tsMatch[1]);
       // Find closest run created >= dispatchedAt - 10s
       const candidates = runs
         .map((r) => ({ r, diff: new Date(r.created_at).getTime() - dispatchedAt }))
@@ -373,7 +374,7 @@ async function findMatchingRun(env, jobId) {
     }
   }
 
-  return { run: runs[0], runs };
+  return { run: null, runs };
 }
 
 async function handleStatus(urlObj, env, cors) {
@@ -394,16 +395,20 @@ async function handleStatus(urlObj, env, cors) {
     );
   }
 
-  const { run, runs, matchedArtifact } = await findMatchingRun(env, jobId);
+  const sinceIso = urlObj.searchParams.get("since") || "";
+  const { run, runs, matchedArtifact } = await findMatchingRun(env, jobId, sinceIso);
   if (!run) {
     return jsonResponse(
       {
         ok: true,
         job_id: jobId,
+        state: "queued",
         status: "queued",
         conclusion: null,
-        progress_percent: 5,
-        current_step_ar: "في انتظار بدء مهمة الريندر على GitHub Actions...",
+        progress_percent: 6,
+        progress_pct: 6,
+        matched: false,
+        current_step_ar: "جاري تسجيل مهمة الريندر الجديدة على GitHub...",
         steps: [],
         recent_runs: [],
       },

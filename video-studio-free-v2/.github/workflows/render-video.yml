@@ -1,4 +1,5 @@
 name: Render Video (StudioFlow AI)
+run-name: "Render ${{ inputs.job_id || 'manual' }}"
 
 on:
   workflow_dispatch:

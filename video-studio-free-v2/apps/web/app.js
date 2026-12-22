@@ -178,6 +178,7 @@ const state = {
   workerUrl: (localStorage.getItem(STORAGE_KEYS.workerUrl) || window.STUDIO_CONFIG?.WORKER_BASE_URL || "").replace(/\/$/, ""),
   project: null, // { title, hooks, scene_json, created_at, job_id?, download_mp4_url?, download_url? }
   activeJobId: null,
+  dispatchedAt: localStorage.getItem("sf_v5_dispatched_at") || "",
   pollTimer: null,
   elapsedTimer: null,
   renderStartedAt: null,
@@ -923,7 +924,8 @@ async function downloadMp4Reliable() {
 async function pollStatusOnce() {
   if (!state.workerUrl || !state.activeJobId) return;
   try {
-    const res = await fetch(`${state.workerUrl}/api/status?job_id=${encodeURIComponent(state.activeJobId)}`);
+    const sinceQ = state.dispatchedAt ? `&since=${encodeURIComponent(state.dispatchedAt)}` : "";
+    const res = await fetch(`${state.workerUrl}/api/status?job_id=${encodeURIComponent(state.activeJobId)}${sinceQ}`);
     const data = await res.json();
     if (res.ok && data.ok) {
       renderStatusUI(data);
@@ -976,6 +978,9 @@ async function startRender() {
       steps: [],
     });
     switchTab("render");
+    state.dispatchedAt = data.dispatched_at || new Date().toISOString();
+    localStorage.setItem("sf_v5_dispatched_at", state.dispatchedAt);
+    const pv = document.querySelector("video"); if (pv) { pv.pause(); pv.removeAttribute("src"); pv.load(); }
     startPolling(data.job_id);
     showToast("بدأ الريندر — تابع التقدم لحظة بلحظة");
   } catch (err) {
