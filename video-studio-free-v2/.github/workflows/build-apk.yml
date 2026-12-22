@@ -4,6 +4,8 @@ on:
   workflow_dispatch:
   push:
     paths:
+      - "apps/web/**"
+      - "apps/mobile/**"
       - "video-studio-free-v2/apps/web/**"
       - "video-studio-free-v2/apps/mobile/**"
       - ".github/workflows/build-apk.yml"
@@ -19,6 +21,18 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Detect project root
+        id: layout
+        run: |
+          if [ -d "apps/mobile" ]; then
+            echo "root=." >> "$GITHUB_OUTPUT"
+          elif [ -d "video-studio-free-v2/apps/mobile" ]; then
+            echo "root=video-studio-free-v2" >> "$GITHUB_OUTPUT"
+          else
+            echo "Could not locate apps/mobile directory" >&2
+            exit 1
+          fi
 
       - name: Setup Node.js 20
         uses: actions/setup-node@v4
@@ -44,7 +58,7 @@ jobs:
           fi
 
       - name: Install Capacitor & generate Android project
-        working-directory: video-studio-free-v2/apps/mobile
+        working-directory: ${{ steps.layout.outputs.root }}/apps/mobile
         run: |
           npm install
           if [ ! -d "android" ]; then
@@ -53,7 +67,7 @@ jobs:
           npx cap sync android
 
       - name: Build debug-signed installable APK
-        working-directory: video-studio-free-v2/apps/mobile/android
+        working-directory: ${{ steps.layout.outputs.root }}/apps/mobile/android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
@@ -61,7 +75,7 @@ jobs:
       - name: Rename & verify APK integrity
         run: |
           mkdir -p dist-apk
-          cp video-studio-free-v2/apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk dist-apk/VideoStudio-v1.apk
+          cp "${{ steps.layout.outputs.root }}/apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk" dist-apk/VideoStudio-v1.apk
           ls -lh dist-apk/VideoStudio-v1.apk
           unzip -t dist-apk/VideoStudio-v1.apk | tail -n 5
 

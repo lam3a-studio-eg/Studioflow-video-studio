@@ -1,244 +1,319 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>StudioFlow AI — Video Studio Free</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0B0F14" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>StudioFlow AI — استوديو الفيديو الذكي</title>
   <link rel="manifest" href="./manifest.json" />
-  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand-dot" aria-hidden="true"></span>
-      <div>
-        <h1>StudioFlow AI — Video Studio</h1>
-        <small>Cloudflare Pages + Worker + GitHub Actions · 145+ Skill Registry</small>
-      </div>
-    </div>
-    <span id="connBadge" class="badge demo">وضع المعاينة المحلي (Demo Preview)</span>
-  </header>
+  <div class="bg-orb bg-orb-1"></div>
+  <div class="bg-orb bg-orb-2"></div>
 
-  <main class="layout">
-    <!-- Controls Sidebar -->
-    <section>
-      <div class="panel">
-        <h2>إعدادات الإنتاج</h2>
-
-        <div class="segmented" role="tablist" aria-label="وضع الإدخال">
-          <button type="button" id="modeIdeaBtn" class="active">فكرة فقط → سكريبت + فيديو</button>
-          <button type="button" id="modeScriptBtn">سكريبت جاهز</button>
-        </div>
-
-        <label for="ideaInput" id="inputLabel">اكتب فكرة الفيديو (أو المشكلة / الموضوع)</label>
-        <textarea id="ideaInput" placeholder="مثال: كوميديا مصرية عن عميل بيطلب تعديلة صغيرة الساعة 2 بالليل وبعدين بيغير الفكرة كلها..."></textarea>
-
-        <div class="grid-2">
-          <div>
-            <label for="platformSelect">المنصة (Platform Router)</label>
-            <select id="platformSelect">
-              <option value="instagram" selected>Instagram (13 ig-*)</option>
-              <option value="youtube">YouTube (11 yt-*)</option>
-              <option value="tiktok">TikTok (Short-form)</option>
-              <option value="linkedin">LinkedIn (Insight/Data)</option>
-              <option value="general">General / متعدد المنصات</option>
-            </select>
-          </div>
-          <div>
-            <label for="styleSelect">الستايل (15 ستايل)</label>
-            <select id="styleSelect"></select>
-          </div>
-        </div>
-
-        <div id="customStyleWrap" class="hidden">
-          <label for="customStyleInput">وصف الستايل المخصص</label>
-          <textarea id="customStyleInput" placeholder="مثال: نيو-برتالست أبيض وأسود مع خط عريض وإضاءة خضراء نيون وحركة سريعة على الإيقاع..."></textarea>
-        </div>
-
-        <div class="grid-3">
-          <div>
-            <label for="aspectSelect">المقاس</label>
-            <select id="aspectSelect">
-              <option value="9:16" selected>9:16 (Reels/Shorts)</option>
-              <option value="16:9">16:9 (YouTube)</option>
-              <option value="1:1">1:1 (Square)</option>
-            </select>
-          </div>
-          <div>
-            <label for="durationInput">المدة (ثانية)</label>
-            <input type="number" id="durationInput" min="15" max="180" value="45" />
-          </div>
-          <div>
-            <label for="fpsSelect">FPS</label>
-            <select id="fpsSelect">
-              <option value="24">24</option>
-              <option value="30" selected>30</option>
-              <option value="60">60</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div>
-            <label for="dialectSelect">اللغة / اللهجة</label>
-            <select id="dialectSelect">
-              <option value="eg" selected>مصري (eg)</option>
-              <option value="ms">فصحى (ar/MSA)</option>
-              <option value="sa">خليجي (sa)</option>
-              <option value="sh">شامي (sh)</option>
-              <option value="en">English (en)</option>
-            </select>
-          </div>
-          <div>
-            <label for="archetypeSelect">الشخصية / الطابع</label>
-            <select id="archetypeSelect">
-              <option value="comedy" selected>comedy (كوميدي)</option>
-              <option value="doc">doc (وثائقي)</option>
-              <option value="ads">ads (إعلاني)</option>
-              <option value="teach">teach (تعليمي)</option>
-              <option value="news">news (إخباري)</option>
-              <option value="sport">sport (رياضي)</option>
-              <option value="story">story (حكواتي)</option>
-              <option value="trend">trend (تريند)</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div>
-            <label for="moodInput">الموسيقى / Mood</label>
-            <input type="text" id="moodInput" value="upbeat_funky" />
-          </div>
-          <div>
-            <label for="bpmInput">BPM</label>
-            <input type="number" id="bpmInput" min="60" max="180" value="116" />
-          </div>
-        </div>
-
-        <label for="captionsSelect">الترجمة / Captions</label>
-        <select id="captionsSelect">
-          <option value="rtl_karaoke" selected>Connected RTL Karaoke</option>
-          <option value="minimal">Minimal Subtitles</option>
-          <option value="none">None</option>
-        </select>
-
-        <label for="brandPresetSelect">هوية العلامة (Brand Preset — اختياري)</label>
-        <select id="brandPresetSelect">
-          <option value="none" selected>بدون هوية محددة (عام)</option>
-          <option value="madar">مدار الرقمية (اختياري — بدون أسعار)</option>
-          <option value="custom">هوية مخصصة</option>
-        </select>
-        <div id="customBrandWrap" class="hidden">
-          <label for="customBrandInput">تعليمات الهوية المخصصة (اختياري)</label>
-          <input type="text" id="customBrandInput" placeholder="مثال: اسم البراند، نبرة الكلام، قواعد CTA..." />
-        </div>
-
-        <label for="workerUrlInput">رابط Cloudflare Worker (اتركه فارغاً لمعاينة Demo)</label>
-        <input type="url" id="workerUrlInput" placeholder="https://studioflow-video-worker.yourname.workers.dev" />
-
-        <div class="btn-row">
-          <button type="button" id="generateBtn" class="btn primary">توليد السكريبت و Scene JSON</button>
-          <button type="button" id="voiceBtn" class="btn">توليد الصوت (Dry WAV)</button>
+  <div class="app-shell">
+    <!-- Sticky Header -->
+    <header class="topbar">
+      <div class="brand-lockup">
+        <div class="brand-mark">SF</div>
+        <div>
+          <div class="brand-name">StudioFlow AI</div>
+          <div class="brand-sub">استوديو إنتاج الفيديو العربي · v4.0</div>
         </div>
       </div>
-    </section>
+      <button id="connPill" class="conn-pill" type="button" data-goto="settings">
+        <span class="conn-dot"></span>
+        <span id="connLabel">جارٍ الفحص...</span>
+      </button>
+    </header>
 
-    <!-- Inspector & Render Dispatch -->
-    <section>
-      <div class="panel">
-        <h2>
-          <span>معاينة السكريبت و Scene JSON</span>
-          <span id="skillCountPill" class="pill">Active Skills: —</span>
-        </h2>
+    <!-- Desktop / Tablet Tab Bar -->
+    <nav class="tab-bar" role="tablist" aria-label="أقسام الاستوديو">
+      <button class="tab-btn active" type="button" data-tab="create">
+        <span class="tab-ico">✦</span><span>إنشاء</span>
+      </button>
+      <button class="tab-btn" type="button" data-tab="script">
+        <span class="tab-ico">▤</span><span>المشاهد</span>
+        <span id="scenesBadge" class="tab-badge hidden">0</span>
+      </button>
+      <button class="tab-btn" type="button" data-tab="render">
+        <span class="tab-ico">▶</span><span>الريندر</span>
+        <span id="renderDot" class="tab-live hidden"></span>
+      </button>
+      <button class="tab-btn" type="button" data-tab="history">
+        <span class="tab-ico">◷</span><span>السجل</span>
+        <span id="historyBadge" class="tab-badge hidden">0</span>
+      </button>
+      <button class="tab-btn" type="button" data-tab="settings">
+        <span class="tab-ico">⚙</span><span>الإعدادات</span>
+      </button>
+    </nav>
 
-        <div class="tabs">
-          <button type="button" data-tab="script" class="active">السكريبت والـ Hooks</button>
-          <button type="button" data-tab="json">Scene JSON (قابل للتعديل)</button>
-          <button type="button" data-tab="packaging">تغليف المنصة (SEO/Caption)</button>
-        </div>
+    <!-- Toast Banner -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-        <div id="tabScript">
-          <div id="hooksContainer"></div>
-          <div id="beatsContainer"></div>
-        </div>
+    <!-- MAIN CONTENT -->
+    <main class="main-wrap">
 
-        <div id="tabJson" class="hidden">
-          <textarea id="sceneJsonEditor" class="code" spellcheck="false"></textarea>
-          <div class="btn-row">
-            <button type="button" id="applyJsonBtn" class="btn">تحديث المعاينة من الـ JSON</button>
-            <button type="button" id="downloadJsonBtn" class="btn">تحميل scene.json</button>
+      <!-- ============ TAB 1: CREATE ============ -->
+      <section id="tab-create" class="tab-panel active">
+        <div class="hero-strip glass-card">
+          <div class="segmented" role="group" aria-label="وضع الإنشاء">
+            <button type="button" class="seg-btn active" data-mode="idea">
+              <strong>فكرة ذكية</strong>
+              <small>تحويل الفكرة إلى سكريبت ومشاهد</small>
+            </button>
+            <button type="button" class="seg-btn" data-mode="script">
+              <strong>سكريبت جاهز</strong>
+              <small>استخدم نصّك حرفياً كما هو</small>
+            </button>
+          </div>
+
+          <div class="field-group">
+            <label id="inputLabel" class="field-label" for="topicInput">اشرح فكرة الفيديو أو الموضوع</label>
+            <textarea
+              id="topicInput"
+              class="studio-textarea"
+              rows="4"
+              placeholder="مثال: النظرية النسبية الخاصة لأينشتاين ببساطة في 30 ثانية..."
+            ></textarea>
+            <div class="quick-chips">
+              <button type="button" class="chip" data-sample="النظرية النسبية الخاصة لأينشتاين ببساطة في 30 ثانية">⚡ النسبية لأينشتاين</button>
+              <button type="button" class="chip" data-sample="ليه المخ بيحس إن الوقت بيطير لما تكون مبسوط؟">🧠 ليه الوقت بيطير؟</button>
+              <button type="button" class="chip" data-sample="موقف كوميدي مع عميل بيطلب التعديل رقم 15 يوم الجمعة بالليل">😂 كوميديا العملاء</button>
+            </div>
           </div>
         </div>
 
-        <div id="tabPackaging" class="hidden">
-          <div id="packagingContainer" class="status-box">اضغط «توليد السكريبت» لعرض العنوان المقترح والكابشن والهاشتاجات.</div>
-        </div>
-      </div>
-
-      <div class="panel">
-        <h2>
-          <span>الريندر والمعاينة المباشرة</span>
-          <span id="jobIdPill" class="pill">لا توجد مهمة نشطة</span>
-        </h2>
-
-        <div id="renderStatus" class="status-box">
-          جاهز! ولّد السكريبت أو الصقه، وبعدها اضغط <strong>ابدأ الريندر</strong> وهتتابع كل خطوة وتحمّل الفيديو مباشرة جوه التطبيق.
-        </div>
-
-        <div id="renderTracker" class="tracker-card hidden" aria-live="polite">
-          <div class="tracker-head">
-            <span id="trackerStepTitle" class="tracker-step-title">في الانتظار</span>
-            <span class="tracker-metrics">
-              <span id="trackerTimer">00:00</span>
-              <span id="trackerPercent">0%</span>
-            </span>
+        <!-- Style Picker Cards -->
+        <div class="glass-card">
+          <div class="section-head">
+            <div>
+              <h2>اختر الستايل البصري</h2>
+              <p>يتم تطبيق الألوان والحركة وتوزيع المشاهد تلقائياً</p>
+            </div>
+            <span id="styleCountPill" class="mini-pill">15 ستايل</span>
           </div>
+          <div id="styleGrid" class="style-grid"></div>
+
+          <div id="customStyleWrap" class="field-group mt-12 hidden">
+            <label class="field-label" for="customStyleInput">وصف الستايل المخصص</label>
+            <input id="customStyleInput" class="studio-input" type="text" placeholder="مثال: ألوان دافئة سينمائية مع رسوم جغرافية بسيطة وإيقاع سريع" />
+          </div>
+        </div>
+
+        <!-- Core Custom Styled Dropdowns -->
+        <div class="glass-card">
+          <div class="section-head">
+            <div>
+              <h2>مواصفات الفيديو والصوت</h2>
+              <p>قوائم مخصصة للمنصة، اللهجة، المقاس والمدة</p>
+            </div>
+          </div>
+          <div class="dropdown-grid">
+            <div id="dd-platform"></div>
+            <div id="dd-dialect"></div>
+            <div id="dd-aspect"></div>
+            <div id="dd-duration"></div>
+          </div>
+        </div>
+
+        <!-- Collapsible Advanced Options Drawer -->
+        <div class="glass-card accordion">
+          <button id="advToggle" class="accordion-head" type="button" aria-expanded="false">
+            <div class="acc-title">
+              <span class="acc-ico">🎛</span>
+              <div>
+                <strong>إعدادات متقدمة (الصوت والهوية)</strong>
+                <small>الافتراضي: عام بدون هوية محددة · نبرة صوت تلقائية</small>
+              </div>
+            </div>
+            <span class="acc-chevron">⌄</span>
+          </button>
+          <div id="advBody" class="accordion-body hidden">
+            <div class="dropdown-grid">
+              <div id="dd-archetype"></div>
+              <div id="dd-brand"></div>
+              <div id="dd-fps"></div>
+              <div id="dd-mood"></div>
+            </div>
+            <div id="customBrandWrap" class="field-group mt-12 hidden">
+              <label class="field-label" for="customBrandInput">تفاصيل الهوية المخصصة (اختياري)</label>
+              <input id="customBrandInput" class="studio-input" type="text" placeholder="اسم البراند، الألوان، أسلوب الختام..." />
+            </div>
+            <label class="switch-row mt-12">
+              <input id="dryRunCheck" type="checkbox" />
+              <span class="switch-ui"></span>
+              <span class="switch-txt">
+                <strong>وضع التجربة السريعة (بدون صوت AI)</strong>
+                <small>ينتج الفيديو فوراً بموسيقى هادئة لو Token الصوت مش مضاف</small>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div class="primary-actions">
+          <button id="btnGenerateScript" class="btn btn-primary btn-lg" type="button">
+            <span>✦ توليد السكريبت والمشاهد</span>
+          </button>
+          <button id="btnQuickDemo" class="btn btn-ghost btn-lg" type="button">
+            <span>معاينة نموذج أينشتاين</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ============ TAB 2: SCRIPT & SCENES ============ -->
+      <section id="tab-script" class="tab-panel">
+        <div class="glass-card">
+          <div class="section-head">
+            <div>
+              <h2 id="projectTitleDisplay">المشاهد والسكريبت</h2>
+              <p id="projectMetaDisplay">عدّل النص أو الأوقات بحرية قبل الريندر</p>
+            </div>
+            <div class="inline-switch">
+              <button id="viewCardsBtn" class="mini-tab active" type="button">بطاقات</button>
+              <button id="viewJsonBtn" class="mini-tab" type="button">JSON</button>
+            </div>
+          </div>
+
+          <div id="hooksStrip" class="hooks-strip hidden"></div>
+
+          <div id="scenesList" class="scenes-list">
+            <div class="empty-state">
+              <div class="empty-ico">🎬</div>
+              <strong>لا يوجد مشروع مفتوح بعد</strong>
+              <p>ولّد سكريبت من تبويب «إنشاء» أو اختر مشروعاً من «السجل».</p>
+            </div>
+          </div>
+
+          <div id="jsonEditorWrap" class="hidden">
+            <textarea id="sceneJsonEditor" class="studio-textarea code-font" rows="16" dir="ltr"></textarea>
+            <div class="row-actions mt-12">
+              <button id="btnApplyJson" class="btn btn-secondary" type="button">حفظ تعديلات JSON</button>
+            </div>
+          </div>
+
+          <div class="row-actions mt-16">
+            <button id="btnAddScene" class="btn btn-ghost" type="button">+ إضافة مشهد</button>
+            <button id="btnStartRender" class="btn btn-primary btn-lg flex-1" type="button">
+              <span>▶ ابدأ الريندر الآن</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ TAB 3: LIVE RENDER TRACKER ============ -->
+      <section id="tab-render" class="tab-panel">
+        <div class="glass-card">
+          <div class="render-header">
+            <div>
+              <div id="renderStatusLabel" class="render-state">جاهز للريندر</div>
+              <div id="renderStepText" class="render-sub">اضغط «ابدأ الريندر الآن» من تبويب المشاهد</div>
+            </div>
+            <div class="render-stats">
+              <div id="renderPct" class="pct-num">0%</div>
+              <div id="renderElapsed" class="elapsed-txt">00:00</div>
+            </div>
+          </div>
+
           <div class="progress-track">
-            <div id="trackerProgressFill" class="progress-fill"></div>
+            <div id="renderBar" class="progress-bar" style="width:0%"></div>
           </div>
-          <ul id="trackerStepsList" class="step-list"></ul>
+
+          <div id="renderErrorBox" class="alert-error hidden"></div>
+
+          <div id="stepsChecklist" class="steps-list"></div>
+
+          <div class="row-actions mt-12">
+            <button id="btnRefreshStatus" class="btn btn-secondary" type="button">↻ تحديث الحالة</button>
+            <a id="ghRunLink" class="btn btn-ghost hidden" target="_blank" rel="noopener">سجل GitHub</a>
+          </div>
         </div>
 
-        <div id="renderErrorCard" class="error-card hidden"></div>
-
-        <div id="videoPreviewWrap" class="video-preview-wrap hidden">
-          <video id="videoPreviewPlayer" controls playsinline></video>
-          <div class="btn-row">
-            <button type="button" id="downloadMp4Btn" class="btn primary">تحميل الفيديو (MP4)</button>
+        <!-- Video Preview & Download Card -->
+        <div id="videoResultCard" class="glass-card hidden">
+          <div class="section-head">
+            <div>
+              <h2>الفيديو جاهز 🎉</h2>
+              <p id="videoMetaInfo">MP4 جاهز للتشغيل والحفظ على الهاتف</p>
+            </div>
           </div>
+
+          <div class="player-wrap">
+            <video id="videoPlayer" controls playsinline preload="metadata"></video>
+          </div>
+
+          <div class="download-actions">
+            <button id="btnDownloadMp4" class="btn btn-primary btn-lg" type="button">
+              <span>⬇ تحميل الفيديو (MP4)</span>
+            </button>
+            <a id="directMp4Link" class="btn btn-secondary hidden" download>رابط تحميل مباشر (MP4)</a>
+            <a id="zipFallbackLink" class="btn btn-ghost hidden" download>تحميل نسخة ZIP</a>
+          </div>
+          <p id="downloadHint" class="helper-txt hidden"></p>
+        </div>
+      </section>
+
+      <!-- ============ TAB 4: HISTORY ============ -->
+      <section id="tab-history" class="tab-panel">
+        <div class="glass-card">
+          <div class="section-head">
+            <div>
+              <h2>سجل المشاريع والريندرات</h2>
+              <p>محفوظ محلياً على جهازك — يمكنك فتح أو إعادة تحميل أي فيديو سابق</p>
+            </div>
+            <button id="btnClearHistory" class="btn btn-ghost btn-sm" type="button">مسح السجل</button>
+          </div>
+          <div id="historyList" class="history-list"></div>
+        </div>
+      </section>
+
+      <!-- ============ TAB 5: SETTINGS ============ -->
+      <section id="tab-settings" class="tab-panel">
+        <div class="glass-card">
+          <div class="section-head">
+            <div>
+              <h2>اتصال الخادم (Cloudflare Worker)</h2>
+              <p>يُستخدم لتوليد السكريبت والربط مع GitHub Actions وArabic Voice Studio</p>
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="workerUrlInput">رابط الـ Worker</label>
+            <input id="workerUrlInput" class="studio-input" dir="ltr" type="url" placeholder="https://studioflow-video-studio.your-subdomain.workers.dev" />
+          </div>
+          <div class="row-actions mt-12">
+            <button id="btnSaveWorker" class="btn btn-primary" type="button">حفظ واختبار الاتصال</button>
+          </div>
+
+          <div id="healthCard" class="health-grid mt-16"></div>
         </div>
 
-        <div class="btn-row">
-          <button type="button" id="renderBtn" class="btn primary">ابدأ الريندر</button>
-          <button type="button" id="statusBtn" class="btn">تحديث الحالة</button>
-        </div>
-
-        <details id="detailsFallback" class="tiny-details hidden">
-          <summary>فتح التفاصيل</summary>
-          <div style="margin-top:6px;">
-            <a id="runDetailsLink" href="#" target="_blank" rel="noopener noreferrer">عرض سجل التشغيل الخارجي</a>
+        <div class="glass-card">
+          <div class="section-head">
+            <div>
+              <h2>حول التطبيق</h2>
+              <p>StudioFlow AI — أداة عامة لإنتاج الفيديو بدون تقييد بهوية محددة</p>
+            </div>
           </div>
-        </details>
-      </div>
-    </section>
-  </main>
+          <ul class="info-list">
+            <li>محرك الريندر: Headless Chromium HTML/CSS/SVG + FFmpeg H.264/AAC (RTL عربي حقيقي).</li>
+            <li>الصوت: ربط تلقائي بـ Arabic Voice Studio عبر <code>STUDIO_API_TOKEN</code> في GitHub Secrets.</li>
+            <li>الهوية الافتراضية: عامة (بدون براند). يمكنك تفعيل أي Preset اختيارياً من «إعدادات متقدمة».</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+  </div>
 
   <script src="./config.js"></script>
   <script src="./zip-extract.js"></script>
   <script src="./app.js"></script>
-  <script>
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
-      });
-    }
-  </script>
 </body>
 </html>

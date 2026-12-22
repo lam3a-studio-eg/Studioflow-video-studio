@@ -1,19 +1,26 @@
 /**
- * StudioFlow AI Video Studio Free v2 — Deterministic Parameterized Renderer
+ * StudioFlow AI v4 — Real Headless Chromium + FFmpeg Deterministic Renderer.
+ * Replaces the old FFmpeg drawbox placeholder with real animated HTML/CSS/SVG/Canvas
+ * Arabic RTL typography + real Arabic Voice Studio narration sync + soft ambient pad.
+ *
  * Usage:
- *   node render.js --scene scene.json [--words words.json] [--voice voice.wav] [--style dark-comedy] --out out/video.mp4 [--dry-run]
+ *   node render.js --scene scene.json [--words words.json] [--voice voice.wav] [--style id] --out out/video.mp4 [--dry-run] [--require-voice] [--sample-fps 15]
  */
+import { spawn, execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { validateScene, validateWords } from "./validate.js";
 import { synthesizeAudioBed } from "./audio.js";
 import { buildSrtCaptions } from "./captions.js";
-import { getStyleModule } from "./styles/index.js";
+import { launchChromium } from "./cdp.js";
+import { generatePerSceneVoice } from "./voice.js";
 import { runQa } from "./qa.js";
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
 function parseArgs(argv) {
-  const args = { dryRun: false };
+  const args = { dryRun: false, requireVoice: false, renderFps: null };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     if (k === "--scene") args.scene = argv[++i];
@@ -22,19 +29,21 @@ function parseArgs(argv) {
     else if (k === "--style") args.style = argv[++i];
     else if (k === "--out") args.out = argv[++i];
     else if (k === "--dry-run") args.dryRun = true;
+    else if (k === "--require-voice") args.requireVoice = true;
+    else if (k === "--render-fps") args.renderFps = Number(argv[++i]);
   }
   return args;
 }
 
-function main() {
+async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (!args.scene || !args.out) {
-    console.error("Usage: node render.js --scene <scene.json> --out <out.mp4> [--words words.json] [--voice voice.wav] [--style id] [--dry-run]");
+    console.error("Usage: node render.js --scene <scene.json> --out <out.mp4> [--words words.json] [--voice voice.wav] [--style id] [--dry-run] [--require-voice]");
     process.exit(1);
   }
 
-  const scene = JSON.parse(fs.readFileSync(args.scene, "utf8"));
-  const wordsObj = args.words && fs.existsSync(args.words) ? JSON.parse(fs.readFileSync(args.words, "utf8")) : null;
+  let scene = JSON.parse(fs.readFileSync(args.scene, "utf8"));
+  let wordsObj = args.words && fs.existsSync(args.words) ? JSON.parse(fs.readFileSync(args.words, "utf8")) : { words: [] };
 
   const sErrs = validateScene(scene);
   const wErrs = validateWords(wordsObj);
@@ -48,28 +57,60 @@ function main() {
   const tmpDir = path.join(outDir, "_tmp");
   fs.mkdirSync(tmpDir, { recursive: true });
 
-  const styleId = args.style || scene.meta.style || "dark-comedy";
-  const styleMod = getStyleModule(styleId);
-  const { width, height, fps, duration_sec: durationSec } = scene.meta;
+  if (args.style) scene.meta.style = args.style;
 
+  // 1. Voiceover acquisition (provided file > Arabic Voice Studio API > explicit error if required)
+  let voiceWav = args.voice && fs.existsSync(args.voice) ? args.voice : null;
+  let voiceSource = voiceWav ? "provided_wav" : "none";
+  if (!voiceWav) {
+    const vRes = await generatePerSceneVoice(scene, path.join(tmpDir, "tts"), {
+      requireVoice: args.requireVoice && !args.dryRun,
+    });
+    if (vRes.ok) {
+      voiceWav = vRes.voiceWav;
+      voiceSource = "arabic_voice_studio";
+      scene = vRes.updatedScene;
+      if (vRes.words?.words?.length) wordsObj = vRes.words;
+      console.log(`[render] Generated real Arabic narration via Arabic Voice Studio (${vRes.durationSec}s synced 1:1)`);
+    } else {
+      console.log(`[render] Voiceover not generated (${vRes.reason}) — continuing with clean ambient pad`);
+    }
+  }
+
+  const { width, height, fps: outFps, duration_sec: durationSec } = scene.meta;
+  // Capture smoothly via Chromium (default 15fps capture encoded to target 30fps MP4 for fast CI renders!)
+  const captureFps = Math.max(5, Math.min(outFps, args.renderFps || (args.dryRun ? 10 : 15)));
+  const totalFrames = Math.max(1, Math.ceil(durationSec * captureFps));
+
+  // 2. Synthesize soft ambient bed + subtle transition whoosh
   const bedWav = path.join(tmpDir, "bed.wav");
   const srtPath = path.join(tmpDir, "captions.srt");
   synthesizeAudioBed(scene, bedWav);
   const createdSrt = buildSrtCaptions(scene, wordsObj, srtPath);
 
-  console.log(`[render] Style=${styleMod.id} | ${width}x${height} @ ${fps}fps | ${durationSec}s | dryRun=${args.dryRun}`);
+  // 3. Launch Headless Chromium & load template.html
+  const templateUrl = `file://${path.resolve(__dirname, "template.html")}`;
+  console.log(`[render] Chromium HTML/SVG render | style=${scene.meta.style} | ${width}x${height} | capture=${captureFps}fps -> out=${outFps}fps | ${durationSec}s (${totalFrames} frames) | voice=${voiceSource}`);
+  const browser = await launchChromium({ width, height });
 
-  // Build deterministic FFmpeg command
-  const videoFilter = styleMod.buildFilter(width, height, fps, durationSec);
-  const ffmpegArgs = ["-y", "-f", "lavfi", "-i", videoFilter];
+  // 4. Spawn FFmpeg reading PNG frames on stdin
+  const ffmpegArgs = [
+    "-y",
+    "-f",
+    "image2pipe",
+    "-vcodec",
+    "png",
+    "-framerate",
+    String(captureFps),
+    "-i",
+    "pipe:0",
+  ];
 
-  const hasVoice = args.voice && fs.existsSync(args.voice);
-  if (hasVoice) {
-    ffmpegArgs.push("-i", args.voice);
-    ffmpegArgs.push("-i", bedWav);
+  if (voiceWav) {
+    ffmpegArgs.push("-i", voiceWav, "-i", bedWav);
     ffmpegArgs.push(
       "-filter_complex",
-      "[2:a]volume=0.35[bed];[1:a][bed]amix=inputs=2:duration=first:dropout_transition=2[aout]",
+      "[1:a]volume=1.0[vo];[2:a]volume=0.28[bed];[vo][bed]amix=inputs=2:duration=longest:dropout_transition=2[aout]",
       "-map",
       "0:v",
       "-map",
@@ -80,12 +121,16 @@ function main() {
   }
 
   ffmpegArgs.push(
+    "-r",
+    String(outFps),
     "-t",
     String(durationSec),
     "-c:v",
     "libx264",
     "-preset",
     args.dryRun ? "ultrafast" : "veryfast",
+    "-crf",
+    "22",
     "-pix_fmt",
     "yuv420p",
     "-c:a",
@@ -97,16 +142,53 @@ function main() {
     args.out
   );
 
-  execFileSync("ffmpeg", ffmpegArgs, { stdio: "pipe" });
+  const ff = spawn("ffmpeg", ffmpegArgs, { stdio: ["pipe", "ignore", "pipe"] });
+  let ffErr = "";
+  ff.stderr.on("data", (d) => (ffErr += d.toString()));
 
-  // Sidecar metadata & QA gate
+  try {
+    await browser.send("Page.navigate", { url: templateUrl });
+    await new Promise((r) => setTimeout(r, 350));
+    await browser.send("Runtime.evaluate", {
+      expression: `window.__STUDIO_INIT__(${JSON.stringify(scene)}, ${JSON.stringify(wordsObj)}, ${width}, ${height});`,
+      awaitPromise: true,
+    });
+
+    for (let f = 0; f < totalFrames; f++) {
+      const tSec = f / captureFps;
+      await browser.send("Runtime.evaluate", {
+        expression: `window.__STUDIO_SEEK__(${tSec});`,
+      });
+      const shot = await browser.send("Page.captureScreenshot", { format: "png" });
+      const pngBuf = Buffer.from(shot.data, "base64");
+      if (!ff.stdin.write(pngBuf)) {
+        await new Promise((resolve) => ff.stdin.once("drain", resolve));
+      }
+      if (f === 0 || f === totalFrames - 1 || (f + 1) % captureFps === 0) {
+        console.log(`[render] Frame ${f + 1}/${totalFrames} (t=${tSec.toFixed(1)}s)`);
+      }
+    }
+  } finally {
+    ff.stdin.end();
+    await browser.close();
+  }
+
+  const exitCode = await new Promise((resolve) => ff.on("close", resolve));
+  if (exitCode !== 0) {
+    throw new Error(`FFmpeg failed (exit ${exitCode}): ${ffErr.slice(-600)}`);
+  }
+
+  // 5. Run ffprobe QA gate
   const qa = runQa(args.out, scene);
   const manifest = {
     ok: qa.ok,
-    style: styleMod.id,
+    renderer: "chromium-html-svg-v4",
+    style: scene.meta.style,
     out: args.out,
     captions_srt: createdSrt || null,
-    voice_used: Boolean(hasVoice),
+    voice_source: voiceSource,
+    capture_fps: captureFps,
+    out_fps: outFps,
     qa,
   };
   fs.writeFileSync(args.out + ".qa.json", JSON.stringify(manifest, null, 2));
@@ -118,4 +200,7 @@ function main() {
   }
 }
 
-main();
+main().catch((err) => {
+  console.error("[render] FATAL:", err.message || err);
+  process.exit(1);
+});

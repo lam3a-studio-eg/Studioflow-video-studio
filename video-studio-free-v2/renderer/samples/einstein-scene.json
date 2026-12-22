@@ -1,0 +1,68 @@
+{
+  "meta": {
+    "title": "النظرية النسبية الخاصة لأينشتاين",
+    "platform": "instagram",
+    "style": "kinetic-promo",
+    "aspect_ratio": "9:16",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "duration_sec": 15,
+    "dialect": "eg",
+    "archetype": "teach",
+    "captions": "rtl_karaoke",
+    "brand_preset": "none",
+    "no_prices_rule": false
+  },
+  "audio": {
+    "music_mood": "ambient_clean",
+    "bpm": 100,
+    "sfx_enabled": true
+  },
+  "scenes": [
+    {
+      "id": "s1",
+      "start_sec": 0,
+      "end_sec": 4,
+      "speaker": "host",
+      "headline": "ليه الوقت بيتغير لما تتحرك بسرعة؟",
+      "narration": "أينشتاين قال إن الزمن مش ثابت لكل الناس زي ما كنا فاكرين",
+      "on_screen": "مقارنة ساعتين: ساعة على الأرض وساعة بتتحرك بسرعة قريبة من الضوء",
+      "visual_type": "clocks",
+      "expression": "curious"
+    },
+    {
+      "id": "s2",
+      "start_sec": 4,
+      "end_sec": 8,
+      "speaker": "host",
+      "headline": "سرعة الضوء ثابتة للجميع",
+      "narration": "مهما جريت بسرعة، شعاع الضوء دايماً بيمشي بنفس السرعة الثابتة",
+      "on_screen": "فوتون ضوئي بيتحرك بين مرايتين بسرعة 300 ألف كم في الثانية",
+      "visual_type": "light",
+      "expression": "excited"
+    },
+    {
+      "id": "s3",
+      "start_sec": 8,
+      "end_sec": 12,
+      "speaker": "host",
+      "headline": "المعادلة اللي غيرت الفيزياء",
+      "narration": "الكتلة والطاقة وجهين لعملة واحدة عبر معادلة أينشتاين الشهيرة",
+      "on_screen": "ظهور المعادلة E = mc² وسط مدارات ذرية متوهجة",
+      "visual_type": "formula",
+      "expression": "amazed"
+    },
+    {
+      "id": "s4",
+      "start_sec": 12,
+      "end_sec": 15,
+      "speaker": "host",
+      "headline": "الزمن نفسه بقى نسبي",
+      "narration": "كل ما سرعتك تقرب للضوء، ساعتك بتتأخر أكتر مقارنة بالأرض",
+      "on_screen": "رسم بياني تفاعلي يوضح فرق مرور الزمن عند السرعات العالية",
+      "visual_type": "bars",
+      "expression": "confident"
+    }
+  ]
+}

@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #070A0F;
+      font-family: "Noto Sans Arabic", "Noto Kufi Arabic", "Cairo", "DejaVu Sans", sans-serif;
+      color: #F8FAFC;
+    }
+    #stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, #162033 0%, #090D14 60%, #05070B 100%);
+    }
+    #bgCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .grid-overlay {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(180,255,57,0.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(180,255,57,0.055) 1px, transparent 1px);
+      background-size: 72px 72px;
+      opacity: 0.65;
+    }
+    .vignette {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 45%, transparent 38%, rgba(4,6,10,0.78) 100%);
+      pointer-events: none;
+    }
+    .top-bar {
+      position: absolute;
+      top: 68px;
+      left: 64px;
+      right: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 10;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 26px;
+      border-radius: 999px;
+      background: rgba(20, 26, 35, 0.86);
+      border: 2px solid rgba(180, 255, 57, 0.45);
+      font-size: 28px;
+      font-weight: 700;
+      color: #F8FAFC;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    }
+    .live-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent, #B4FF39);
+      box-shadow: 0 0 16px var(--accent, #B4FF39);
+    }
+    .progress-rail {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 12px;
+      background: rgba(255,255,255,0.08);
+      z-index: 20;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent2, #38BDF8), var(--accent, #B4FF39));
+      box-shadow: 0 0 24px var(--accent, #B4FF39);
+    }
+    .content {
+      position: absolute;
+      top: 175px;
+      left: 64px;
+      right: 64px;
+      bottom: 360px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 10;
+      text-align: center;
+    }
+    .headline-wrap {
+      width: 100%;
+      padding: 28px 34px;
+      border-radius: 34px;
+      background: rgba(16, 22, 32, 0.78);
+      border: 2px solid rgba(255,255,255,0.12);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+    }
+    .scene-tag {
+      display: inline-block;
+      font-size: 24px;
+      font-weight: 700;
+      color: #0B0F14;
+      background: var(--accent, #B4FF39);
+      padding: 6px 22px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+    .headline {
+      font-size: 62px;
+      line-height: 1.32;
+      font-weight: 800;
+      color: #FFFFFF;
+      text-shadow: 0 6px 24px rgba(0,0,0,0.55);
+    }
+    .visual-stage {
+      width: 100%;
+      flex: 1;
+      margin: 28px 0;
+      border-radius: 40px;
+      background: linear-gradient(160deg, rgba(20, 29, 44, 0.90), rgba(10, 14, 22, 0.94));
+      border: 2px solid rgba(180, 255, 57, 0.30);
+      box-shadow: 0 28px 80px rgba(0,0,0,0.55), inset 0 0 80px rgba(56, 189, 248, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 36px;
+      position: relative;
+      overflow: hidden;
+    }
+    .visual-svg {
+      width: 100%;
+      height: 100%;
+      max-height: 540px;
+    }
+    .onscreen-note {
+      width: 100%;
+      padding: 20px 28px;
+      border-radius: 22px;
+      background: rgba(11, 15, 20, 0.85);
+      border-right: 8px solid var(--accent, #B4FF39);
+      font-size: 29px;
+      line-height: 1.45;
+      color: #CBD5E1;
+      text-align: right;
+    }
+    .captions-box {
+      position: absolute;
+      left: 56px;
+      right: 56px;
+      bottom: 135px;
+      z-index: 15;
+      display: flex;
+      justify-content: center;
+    }
+    .captions-inner {
+      background: rgba(8, 11, 16, 0.90);
+      border: 2px solid rgba(255,255,255,0.14);
+      border-radius: 28px;
+      padding: 24px 36px;
+      font-size: 46px;
+      font-weight: 800;
+      line-height: 1.5;
+      text-align: center;
+      box-shadow: 0 18px 48px rgba(0,0,0,0.65);
+      max-width: 100%;
+    }
+    .word {
+      display: inline-block;
+      margin: 0 6px;
+      color: #E2E8F0;
+      transition: none;
+    }
+    .word.active {
+      color: #0B0F14;
+      background: var(--accent, #B4FF39);
+      padding: 0 12px;
+      border-radius: 12px;
+      transform: scale(1.07);
+    }
+    .brand-foot {
+      position: absolute;
+      bottom: 62px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 24px;
+      color: rgba(203,213,225,0.55);
+      letter-spacing: 1px;
+      z-index: 12;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div class="progress-rail"><div id="progressFill" class="progress-fill"></div></div>
+    <canvas id="bgCanvas"></canvas>
+    <div id="gridOverlay" class="grid-overlay"></div>
+    <div class="vignette"></div>
+
+    <div class="top-bar">
+      <div class="pill"><span class="live-dot"></span><span id="metaTitle">StudioFlow AI</span></div>
+      <div class="pill"><span id="chapterPill">مشهد 01 / 01</span></div>
+    </div>
+
+    <div class="content">
+      <div id="headlineWrap" class="headline-wrap">
+        <div id="sceneTag" class="scene-tag">مفهوم أساسي</div>
+        <div id="headline" class="headline">جاري التحميل...</div>
+      </div>
+
+      <div id="visualStage" class="visual-stage">
+        <div id="svgHost" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;"></div>
+      </div>
+
+      <div id="onscreenNote" class="onscreen-note"></div>
+    </div>
+
+    <div id="captionsBox" class="captions-box">
+      <div id="captionsInner" class="captions-inner"></div>
+    </div>
+
+    <div id="brandFoot" class="brand-foot">StudioFlow AI · RTL Motion Renderer</div>
+  </div>
+
+  <script>
+    const STYLE_THEMES = {
+      "8bit": { accent: "#B4FF39", accent2: "#4CC9F0", bgA: "#111A2E", bgB: "#060911" },
+      "dark-comedy": { accent: "#FFD166", accent2: "#EF476F", bgA: "#241634", bgB: "#08060D" },
+      "vox-map": { accent: "#FFD166", accent2: "#E63946", bgA: "#231E18", bgB: "#0B0A09" },
+      "data-race": { accent: "#38BDF8", accent2: "#B4FF39", bgA: "#122136", bgB: "#060B12" },
+      "kinetic-promo": { accent: "#B4FF39", accent2: "#38BDF8", bgA: "#15232E", bgB: "#070A0F" },
+      "documentary": { accent: "#F59E0B", accent2: "#38BDF8", bgA: "#192231", bgB: "#070A0F" },
+      "chat-story": { accent: "#06D6A0", accent2: "#38BDF8", bgA: "#0E2429", bgB: "#050B0D" },
+    };
+
+    let SCENE = null;
+    let WORDS = [];
+    let W = 1080, H = 1920;
+
+    function pickVisualType(s, idx, meta) {
+      const explicit = String(s.visual_type || "").toLowerCase().trim();
+      const allowed = ["clocks", "light", "formula", "bars", "comic"];
+      if (allowed.includes(explicit)) return explicit;
+
+      // Match only scene headline (never meta.title) so scenes stay visually distinct
+      const h = String(s.headline || "").toLowerCase();
+      if (/e\s*=\s*mc|طاقة|كتلة|معادلة/.test(h)) return "formula";
+      if (/ضوء|فوتون|شعاع|300/.test(h)) return "light";
+      if (/زمن|ساعة|وقت|تمدد/.test(h)) return "clocks";
+      if (/مقارنة|بياني|نسبة|رقم|إحصاء|ترتيب/.test(h)) return "bars";
+      if ((meta.style === "dark-comedy" || meta.style === "stickman") && !/نسبي|فيزياء/.test(h)) return "comic";
+      if (meta.style === "data-race" || meta.style === "swiss-editorial") return "bars";
+
+      const cycle = ["clocks", "light", "formula", "bars"];
+      return cycle[idx % cycle.length];
+    }
+
+    function renderDiagramSvg(type, localT, accent, accent2, s) {
+      const pulse = 1 + 0.08 * Math.sin(localT * 4.2);
+      if (type === "clocks") {
+        const a1 = (localT * 110) % 360;
+        const a2 = (localT * 48) % 360;
+        return `
+          <svg class="visual-svg" viewBox="0 0 800 500">
+            <defs>
+              <radialGradient id="cg" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="${accent}" stop-opacity="0.22"/>
+                <stop offset="100%" stop-color="${accent}" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <path d="M 30 410 Q 400 ${340 + Math.sin(localT * 2.5) * 35} 770 410" stroke="${accent2}" stroke-width="4" fill="none" stroke-dasharray="14 10" opacity="0.65"/>
+            <path d="M 30 450 Q 400 ${380 + Math.cos(localT * 2.5) * 30} 770 450" stroke="${accent}" stroke-width="3" fill="none" opacity="0.35"/>
+            <g transform="translate(220,200)">
+              <circle r="135" fill="url(#cg)"/>
+              <circle r="110" fill="#0F172A" stroke="${accent}" stroke-width="8"/>
+              <line x1="0" y1="0" x2="0" y2="-78" stroke="#F8FAFC" stroke-width="8" stroke-linecap="round" transform="rotate(${a1})"/>
+              <line x1="0" y1="0" x2="0" y2="-52" stroke="${accent}" stroke-width="10" stroke-linecap="round" transform="rotate(${a1 * 0.2})"/>
+              <circle r="10" fill="${accent}"/>
+              <text x="0" y="160" fill="#E2E8F0" font-size="30" font-weight="700" text-anchor="middle">الأرض (زمن عادي)</text>
+            </g>
+            <g transform="translate(580,200)">
+              <circle r="135" fill="url(#cg)"/>
+              <circle r="110" fill="#0F172A" stroke="${accent2}" stroke-width="8"/>
+              <line x1="0" y1="0" x2="0" y2="-78" stroke="#F8FAFC" stroke-width="8" stroke-linecap="round" transform="rotate(${a2})"/>
+              <line x1="0" y1="0" x2="0" y2="-52" stroke="${accent2}" stroke-width="10" stroke-linecap="round" transform="rotate(${a2 * 0.2})"/>
+              <circle r="10" fill="${accent2}"/>
+              <text x="0" y="160" fill="${accent2}" font-size="30" font-weight="700" text-anchor="middle">قرب سرعة الضوء</text>
+            </g>
+            <rect x="295" y="18" width="210" height="52" rx="26" fill="${accent}" opacity="0.18" stroke="${accent}" stroke-width="2"/>
+            <text x="400" y="54" fill="${accent}" font-size="28" font-weight="800" text-anchor="middle">v ≈ 0.87 c</text>
+          </svg>`;
+      }
+      if (type === "light") {
+        const px = 90 + ((localT * 360) % 620);
+        const wave = Array.from({ length: 24 }, (_, i) => {
+          const x = 80 + i * 28;
+          const y = 250 + Math.sin(i * 0.65 - localT * 9) * 58;
+          return `${i === 0 ? "M" : "L"}${x},${y}`;
+        }).join(" ");
+        return `
+          <svg class="visual-svg" viewBox="0 0 800 500">
+            <rect x="55" y="95" width="22" height="310" rx="10" fill="${accent2}" opacity="0.85"/>
+            <rect x="723" y="95" width="22" height="310" rx="10" fill="${accent}" opacity="0.85"/>
+            <path d="${wave}" stroke="${accent}" stroke-width="7" fill="none" stroke-linecap="round"/>
+            <circle cx="${px}" cy="250" r="${24 * pulse}" fill="${accent}" opacity="0.28"/>
+            <circle cx="${px}" cy="250" r="14" fill="#FFFFFF"/>
+            <rect x="190" y="34" width="420" height="62" rx="31" fill="rgba(15,23,42,0.9)" stroke="${accent}" stroke-width="3"/>
+            <text x="400" y="75" fill="${accent}" font-size="32" font-weight="800" text-anchor="middle">c = 300,000 km/s ثابت</text>
+            <text x="400" y="455" fill="#CBD5E1" font-size="28" font-weight="700" text-anchor="middle">سرعة الضوء لا تتغير مهما تحرك الراصد</text>
+          </svg>`;
+      }
+      if (type === "formula") {
+        const rot1 = (localT * 65) % 360;
+        const rot2 = (-localT * 45) % 360;
+        return `
+          <svg class="visual-svg" viewBox="0 0 800 500">
+            <g transform="translate(400,235)">
+              <ellipse rx="270" ry="95" fill="none" stroke="${accent2}" stroke-width="4" opacity="0.55" transform="rotate(${rot1})"/>
+              <ellipse rx="270" ry="95" fill="none" stroke="${accent}" stroke-width="4" opacity="0.55" transform="rotate(${rot2 + 60})"/>
+              <circle r="${128 * pulse}" fill="${accent}" opacity="0.14"/>
+              <rect x="-220" y="-82" width="440" height="164" rx="36" fill="#0B1120" stroke="${accent}" stroke-width="6"/>
+              <text x="0" y="28" fill="#FFFFFF" font-size="96" font-weight="900" text-anchor="middle" direction="ltr">E = mc²</text>
+            </g>
+            <text x="400" y="460" fill="${accent}" font-size="30" font-weight="700" text-anchor="middle">الطاقة = الكتلة × مربع سرعة الضوء</text>
+          </svg>`;
+      }
+      if (type === "bars") {
+        const h1 = 120 + 90 * (0.5 + 0.5 * Math.sin(localT * 2.1));
+        const h2 = 210 + 70 * (0.5 + 0.5 * Math.cos(localT * 1.8));
+        const h3 = 290 + 50 * (0.5 + 0.5 * Math.sin(localT * 1.5 + 1));
+        return `
+          <svg class="visual-svg" viewBox="0 0 800 500">
+            <rect x="130" y="${410 - h1}" width="120" height="${h1}" rx="18" fill="${accent2}"/>
+            <rect x="340" y="${410 - h2}" width="120" height="${h2}" rx="18" fill="${accent}"/>
+            <rect x="550" y="${410 - h3}" width="120" height="${h3}" rx="18" fill="#F8FAFC" opacity="0.88"/>
+            <line x1="80" y1="415" x2="720" y2="415" stroke="#475569" stroke-width="5"/>
+            <text x="400" y="465" fill="#CBD5E1" font-size="28" font-weight="700" text-anchor="middle">مقارنة تفاعلية مباشرة</text>
+          </svg>`;
+      }
+      // Default comic/expressive avatar
+      const mouthH = 14 + Math.abs(Math.sin(localT * 11)) * 26;
+      const bob = Math.sin(localT * 5) * 10;
+      return `
+        <svg class="visual-svg" viewBox="0 0 800 500">
+          <g transform="translate(400,${245 + bob})">
+            <circle r="150" fill="#1E293B" stroke="${accent}" stroke-width="10"/>
+            <circle cx="-52" cy="-28" r="24" fill="#FFFFFF"/>
+            <circle cx="52" cy="-28" r="24" fill="#FFFFFF"/>
+            <circle cx="-48" cy="-26" r="10" fill="#0B0F14"/>
+            <circle cx="56" cy="-26" r="10" fill="#0B0F14"/>
+            <rect x="-46" y="34" width="92" height="${mouthH}" rx="18" fill="${accent2}"/>
+          </g>
+          <text x="400" y="460" fill="${accent}" font-size="30" font-weight="700" text-anchor="middle">${(s.expression || "فاعل").toUpperCase()}</text>
+        </svg>`;
+    }
+
+    window.__STUDIO_INIT__ = function (scene, wordsObj, width, height) {
+      SCENE = scene;
+      WORDS = Array.isArray(wordsObj?.words) ? wordsObj.words : [];
+      W = width || scene.meta.width || 1080;
+      H = height || scene.meta.height || 1920;
+
+      const theme = STYLE_THEMES[scene.meta?.style] || STYLE_THEMES["kinetic-promo"];
+      document.documentElement.style.setProperty("--accent", theme.accent);
+      document.documentElement.style.setProperty("--accent2", theme.accent2);
+      document.getElementById("stage").style.background =
+        `radial-gradient(circle at 50% 24%, ${theme.bgA} 0%, ${theme.bgB} 68%, #04060A 100%)`;
+
+      const cv = document.getElementById("bgCanvas");
+      cv.width = W;
+      cv.height = H;
+      document.getElementById("metaTitle").textContent = scene.meta?.title || "StudioFlow AI";
+      document.getElementById("captionsBox").style.display =
+        scene.meta?.captions === "none" ? "none" : "flex";
+    };
+
+    window.__STUDIO_SEEK__ = function (tSec) {
+      if (!SCENE) return;
+      const meta = SCENE.meta || {};
+      const dur = Math.max(1, Number(meta.duration_sec) || 15);
+      const pct = Math.max(0, Math.min(100, (tSec / dur) * 100));
+      document.getElementById("progressFill").style.width = `${pct}%`;
+
+      // Draw deterministic moving particles
+      const cv = document.getElementById("bgCanvas");
+      const ctx = cv.getContext("2d");
+      ctx.clearRect(0, 0, W, H);
+      const theme = STYLE_THEMES[meta.style] || STYLE_THEMES["kinetic-promo"];
+      for (let i = 0; i < 42; i++) {
+        const px = ((i * 197 + tSec * (24 + (i % 5) * 9)) % (W + 80)) - 40;
+        const py = ((i * 313 + Math.sin(tSec * 1.1 + i) * 60) % H + H) % H;
+        const r = 2 + (i % 4) * 1.8;
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.fillStyle = i % 3 === 0 ? theme.accent : theme.accent2;
+        ctx.globalAlpha = 0.22 + 0.18 * Math.sin(tSec * 2 + i);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Active scene
+      const scenes = SCENE.scenes || [];
+      let sIdx = scenes.findIndex((s) => tSec >= Number(s.start_sec) && tSec < Number(s.end_sec));
+      if (sIdx === -1) sIdx = tSec >= Number(scenes[scenes.length - 1]?.end_sec || 0) ? scenes.length - 1 : 0;
+      const s = scenes[sIdx] || {};
+      const localT = Math.max(0, tSec - (Number(s.start_sec) || 0));
+
+      // Crisp entrance spring animation on scene cut
+      const enter = Math.min(1, localT / 0.45);
+      const easeOut = 1 - Math.pow(1 - enter, 3);
+      const hWrap = document.getElementById("headlineWrap");
+      hWrap.style.transform = `translateY(${(1 - easeOut) * 32}px) scale(${0.96 + 0.04 * easeOut})`;
+      hWrap.style.opacity = `${0.25 + 0.75 * easeOut}`;
+
+      const vStage = document.getElementById("visualStage");
+      vStage.style.transform = `scale(${0.95 + 0.05 * easeOut})`;
+
+      document.getElementById("chapterPill").textContent = `مشهد ${String(sIdx + 1).padStart(2, "0")} / ${String(scenes.length).padStart(2, "0")}`;
+      document.getElementById("sceneTag").textContent = s.speaker === "host" ? "الشرح الرئيسي" : (s.speaker || "مشهد");
+      document.getElementById("headline").textContent = s.headline || s.narration || "";
+      document.getElementById("onscreenNote").textContent = s.on_screen || s.narration || "";
+
+      const vType = pickVisualType(s, sIdx, meta);
+      document.getElementById("svgHost").innerHTML = renderDiagramSvg(vType, localT, theme.accent, theme.accent2, s);
+
+      // Synced RTL Karaoke captions
+      if (meta.captions !== "none") {
+        const capInner = document.getElementById("captionsInner");
+        let activeWords = WORDS.filter((w) => w.start >= (Number(s.start_sec) - 0.1) && w.end <= (Number(s.end_sec) + 0.25));
+        if (activeWords.length === 0) {
+          const toks = String(s.narration || "").trim().split(/\s+/).filter(Boolean);
+          const sDur = Math.max(0.5, (Number(s.end_sec) || 4) - (Number(s.start_sec) || 0));
+          activeWords = toks.map((word, idx) => ({
+            word,
+            start: Number(s.start_sec) + (idx / toks.length) * sDur,
+            end: Number(s.start_sec) + ((idx + 1) / toks.length) * sDur,
+          }));
+        }
+        // Show crisp sliding window of up to 7 words so phone text stays giant & legible
+        let curIdx = activeWords.findIndex((w) => tSec >= w.start && tSec <= w.end);
+        if (curIdx === -1) curIdx = tSec < (activeWords[0]?.start || 0) ? 0 : activeWords.length - 1;
+        const winSize = 6;
+        const startWin = Math.floor(Math.max(0, curIdx) / winSize) * winSize;
+        const slice = activeWords.slice(startWin, startWin + winSize);
+        capInner.innerHTML = slice
+          .map((w, i) => {
+            const globalI = startWin + i;
+            return `<span class="word${globalI === curIdx ? " active" : ""}">${w.word}</span>`;
+          })
+          .join(" ");
+      }
+    };
+  </script>
+</body>
+</html>

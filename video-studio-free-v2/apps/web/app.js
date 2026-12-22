@@ -1,582 +1,909 @@
-(() => {
-  const STYLES = [
-    { id: "dark-comedy", label: "كوميديا مصرية دارك-كوميك (Default)", bpm: 116 },
-    { id: "8bit", label: "8-bit طبي / علمي", bpm: 128 },
-    { id: "vox-map", label: "خرائط فوكس وثائقية", bpm: 98 },
-    { id: "documentary", label: "ميني-دوكيومنتري 2D", bpm: 88 },
-    { id: "data-race", label: "سباق بيانات / Bar Chart Race", bpm: 112 },
-    { id: "kinetic-promo", label: "برومو حركي / إطلاق منتج", bpm: 124 },
-    { id: "chat-story", label: "قصة شات / Fake Text", bpm: 100 },
-    { id: "whiteboard", label: "سبورة بيضاء رسم حي", bpm: 96 },
-    { id: "apple-launch", label: "إطلاق ستايل Apple / موكاب 3D", bpm: 108 },
-    { id: "manim-math", label: "Manim رياضيات وعلوم", bpm: 90 },
-    { id: "audiogram", label: "أوديوغرام بودكاست", bpm: 92 },
-    { id: "swiss-editorial", label: "تحريري سويسري / أبحاث", bpm: 94 },
-    { id: "stickman", label: "إكسبلينر Stickman", bpm: 110 },
-    { id: "shotcraft", label: "فيديو منتجات Shotcraft", bpm: 122 },
-    { id: "custom", label: "ستايل مخصص (اكتبه بنفسك)", bpm: 110 },
-  ];
+/**
+ * StudioFlow AI — Video Studio v4.0 (Mobile-First RTL Arabic)
+ * - Custom styled dropdown menus (no plain native <select>)
+ * - Visual style picker card grid (15 styles + custom)
+ * - Live Render Tracker with honest progress percentage & Arabic steps
+ * - Direct MP4 streaming download for Android Chrome / WebView (+ Blob & ZIP fallback)
+ * - localStorage History tab (scripts + renders)
+ * - Madar Digital Studio remains strictly an optional brandPreset (OFF by default)
+ */
 
-  const LS_WORKER = "studioflow_worker_url";
-  const LS_JOB_ID = "studioflow_active_job_id";
-  const LS_JOB_START = "studioflow_active_job_started_at";
-  const POLL_INTERVAL_MS = 5000;
+const STYLES_CATALOG = [
+  { id: "kinetic-promo", icon: "⚡", name: "موشن تايبوجرافي", badge: "موصى به", desc: "رسوم متحركة + كابشن كاريوكي سريع" },
+  { id: "8bit", icon: "🎮", name: "8-Bit طبي وعلمي", badge: "ريترو", desc: "تبسيط العلوم والطب بأسلوب الألعاب" },
+  { id: "dark-comedy", icon: "😂", name: "كوميديا مصرية", badge: "فيرال", desc: "شخصيات معبّرة وتوقيت كوميدي" },
+  { id: "vox-map", icon: "🗺️", name: "خرائط Vox", badge: "وثائقي", desc: "تحليل جغرافي وأحداث عالمية" },
+  { id: "data-race", icon: "📊", name: "سباق الأرقام", badge: "بيانات", desc: "مقارنات وإحصائيات متحركة" },
+  { id: "documentary", icon: "🎬", name: "ميني وثائقي 2D", badge: "سردي", desc: "إيقاع هادئ وقصص عميقة" },
+  { id: "chat-story", icon: "💬", name: "قصة محادثة", badge: "شات", desc: "رسائل وتفاعل مثل واتساب" },
+  { id: "whiteboard", icon: "✍️", name: "رسم سبورة", badge: "تعليمي", desc: "شرح بالخطوات والرسومات" },
+  { id: "apple-launch", icon: "📱", name: "إطلاق منتج", badge: "بريميوم", desc: "عرض نظيف للمنتجات والتطبيقات" },
+  { id: "manim", icon: "∑", name: "معادلات ورياضيات", badge: "أكاديمي", desc: "تبسيط الفيزياء والمعادلات" },
+  { id: "audiogram", icon: "🎙️", name: "بودكاست ويف", badge: "صوتي", desc: "موجة صوتية ومقتطفات بودكاست" },
+  { id: "swiss-editorial", icon: "📰", name: "تقرير سويسري", badge: "تحليلي", desc: "شبكة نظيفة ومعلومات مركزة" },
+  { id: "stickman", icon: "🧍", name: "ستيك مان", badge: "خفيف", desc: "شخصيات خطية سريعة وممتعة" },
+  { id: "shotcraft", icon: "🎥", name: "شوت كرافت", badge: "إعلاني", desc: "لقطات منتجات سريعة واحترافية" },
+  { id: "custom", icon: "✨", name: "ستايل مخصص", badge: "حر", desc: "اكتب وصفك الخاص للستايل" },
+];
 
-  const state = {
-    mode: "idea",
-    currentResult: null,
-    jobId: null,
-    jobStartedAt: null,
-    pollTimer: null,
-    elapsedTimer: null,
-    artifactLoadedForJob: null,
-    videoBlobUrl: null,
-    downloadBlob: null,
-    downloadFilename: "studioflow-video.mp4",
+const DROPDOWN_CONFIGS = {
+  platform: {
+    label: "المنصة المستهدفة",
+    options: [
+      { value: "instagram", icon: "📸", title: "Instagram Reels", desc: "هوك سريع + كابشن قصير" },
+      { value: "youtube", icon: "▶", title: "YouTube / Shorts", desc: "احتفاظ عالي + عناوين جذابة" },
+      { value: "tiktok", icon: "🎵", title: "TikTok", desc: "إيقاع سريع ولوب في النهاية" },
+      { value: "linkedin", icon: "💼", title: "LinkedIn", desc: "محتوى مهني وتحليلي واضح" },
+      { value: "general", icon: "🌐", title: "عام", desc: "مناسب لكل المنصات" },
+    ],
+  },
+  dialect: {
+    label: "اللهجة",
+    options: [
+      { value: "eg", icon: "🇪🇬", title: "مصري عامي", desc: "الأفضل للشرح والكوميديا والريلز" },
+      { value: "ms", icon: "📖", title: "فصحى مبسطة", desc: "مناسبة للوثائقي والعلم والمحتوى الرسمي" },
+      { value: "sa", icon: "🇸🇦", title: "سعودي / خليجي", desc: "نبرة طبيعية للجمهور الخليجي" },
+      { value: "sh", icon: "🇱🇧", title: "شامي", desc: "أسلوب دافئ وقريب للمشاهد" },
+    ],
+  },
+  aspect: {
+    label: "مقاس الفيديو",
+    options: [
+      { value: "9:16", icon: "▯", title: "9:16 عمودي (Reels/Shorts)", desc: "1080×1920 — مناسب للهاتف" },
+      { value: "16:9", icon: "▭", title: "16:9 أفقي (YouTube)", desc: "1920×1080 — عرضي" },
+      { value: "1:1", icon: "◻", title: "1:1 مربع", desc: "1080×1080 — فيد السوشيال" },
+    ],
+  },
+  duration: {
+    label: "المدة المستهدفة",
+    options: [
+      { value: "15", icon: "⚡", title: "15 ثانية", desc: "سريع وخاطف" },
+      { value: "30", icon: "⏱", title: "30 ثانية", desc: "المثالي للريلز والشورتس" },
+      { value: "45", icon: "🎬", title: "45 ثانية", desc: "شرح متوسط متوازن" },
+      { value: "60", icon: "📽", title: "60 ثانية", desc: "تفصيل كامل للقصة" },
+      { value: "90", icon: "🎞", title: "90 ثانية", desc: "وثائقي قصير معمّق" },
+    ],
+  },
+  archetype: {
+    label: "نبرة الصوت (Arabic Voice Studio)",
+    options: [
+      { value: "teach", icon: "🎓", title: "شرح وتعليم", desc: "واضح وهادئ وموثوق" },
+      { value: "comedy", icon: "😄", title: "كوميدي وحيوي", desc: "مناسب للمواقف الساخرة" },
+      { value: "ads", icon: "📢", title: "إعلاني وحماسي", desc: "إيقاع قوي للمبيعات" },
+      { value: "story", icon: "🌙", title: "حكواتي / سردي", desc: "نبرة قصصية جذابة" },
+    ],
+  },
+  brand: {
+    label: "الهوية البصرية (اختياري)",
+    options: [
+      { value: "none", icon: "○", title: "بدون هوية محددة (عام)", desc: "الافتراضي — محايد لأي مشروع" },
+      { value: "madar", icon: "◈", title: "مدار الرقمية (Preset اختياري)", desc: "يفعّل قاعدة عدم ذكر أسعار ثابتة" },
+      { value: "custom", icon: "✎", title: "هوية مخصصة", desc: "أدخل تفاصيل براندك يدوياً" },
+    ],
+  },
+  fps: {
+    label: "معدل الإطارات",
+    options: [
+      { value: "30", icon: "🎞", title: "30 FPS", desc: "متوازن وسريع في الريندر" },
+      { value: "24", icon: "🎥", title: "24 FPS", desc: "طابع سينمائي" },
+      { value: "60", icon: "⚡", title: "60 FPS", desc: "حركة فائقة السلاسة" },
+    ],
+  },
+  mood: {
+    label: "الخلفية الصوتية",
+    options: [
+      { value: "ambient_clean", icon: "🌿", title: "هادئة نظيفة", desc: "مناسبة فوق الصوت البشري" },
+      { value: "tech_pulse", icon: "🔮", title: "تقنية حديثة", desc: "للعلوم والمنتجات" },
+      { value: "warm_doc", icon: "🎻", title: "وثائقية دافئة", desc: "للقصص والتحليل" },
+    ],
+  },
+};
+
+const STORAGE_KEYS = {
+  workerUrl: "sf_v4_worker_url",
+  activeJob: "sf_v4_active_job",
+  history: "sf_v4_history",
+};
+
+const state = {
+  mode: "idea",
+  style: window.STUDIO_CONFIG?.DEFAULT_STYLE || "kinetic-promo",
+  platform: window.STUDIO_CONFIG?.DEFAULT_PLATFORM || "instagram",
+  dialect: window.STUDIO_CONFIG?.DEFAULT_DIALECT || "eg",
+  aspect: "9:16",
+  duration: "30",
+  archetype: "teach",
+  brand: "none", // strictly OFF by default
+  fps: "30",
+  mood: "ambient_clean",
+  workerUrl: (localStorage.getItem(STORAGE_KEYS.workerUrl) || window.STUDIO_CONFIG?.WORKER_BASE_URL || "").replace(/\/$/, ""),
+  project: null, // { title, hooks, scene_json, created_at, job_id?, download_mp4_url?, download_url? }
+  activeJobId: null,
+  pollTimer: null,
+  elapsedTimer: null,
+  renderStartedAt: null,
+  lastStatus: null,
+  history: [],
+};
+
+// ---------------- Utils ----------------
+function $(id) { return document.getElementById(id); }
+
+function showToast(msg, ms = 3200) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.remove("hidden");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.add("hidden"), ms);
+}
+
+function escapeHtml(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function formatSec(sec) {
+  const n = Math.max(0, Math.floor(sec));
+  const m = String(Math.floor(n / 60)).padStart(2, "0");
+  const s = String(n % 60).padStart(2, "0");
+  return `${m}:${s}`;
+}
+
+function normalizeSceneLocal(raw, fallbackTitle = "مشروع جديد") {
+  let obj = raw && typeof raw === "object" ? { ...raw } : {};
+  if (obj.scene_json && typeof obj.scene_json === "object") obj = obj.scene_json;
+  const list = Array.isArray(obj.scenes) && obj.scenes.length > 0
+    ? obj.scenes
+    : Array.isArray(obj.script_lines) && obj.script_lines.length > 0
+      ? obj.script_lines
+      : Array.isArray(obj.beats) && obj.beats.length > 0
+        ? obj.beats
+        : [];
+  let cursor = 0;
+  const scenes = list.map((s, idx) => {
+    const startRaw = Number(s?.start_sec ?? s?.start);
+    const start_sec = Number.isFinite(startRaw) && startRaw >= 0 ? startRaw : cursor;
+    const endRaw = Number(s?.end_sec ?? s?.end);
+    const end_sec = Number.isFinite(endRaw) && endRaw > start_sec ? endRaw : start_sec + 4;
+    cursor = end_sec;
+    const narration = String(s?.narration || s?.text || s?.line || s?.headline || `مشهد ${idx + 1}`).trim();
+    return {
+      id: String(s?.id || `s${idx + 1}`),
+      start_sec,
+      end_sec,
+      speaker: String(s?.speaker || "host"),
+      headline: String(s?.headline || narration.slice(0, 48)),
+      narration,
+      on_screen: String(s?.on_screen || s?.visual || ""),
+      visual_type: String(s?.visual_type || ["clocks", "light", "formula", "bars"][idx % 4]),
+      expression: String(s?.expression || "neutral"),
+    };
+  });
+  const aspect = ["9:16", "16:9", "1:1"].includes(obj.meta?.aspect_ratio || state.aspect)
+    ? (obj.meta?.aspect_ratio || state.aspect) : "9:16";
+  const width = aspect === "16:9" ? 1920 : 1080;
+  const height = aspect === "9:16" ? 1920 : 1080;
+  const duration_sec = scenes.length > 0 ? Math.max(3, Math.ceil(scenes[scenes.length - 1].end_sec)) : Number(state.duration) || 30;
+  return {
+    meta: {
+      title: String(obj.meta?.title || fallbackTitle),
+      platform: String(obj.meta?.platform || state.platform),
+      style: String(obj.meta?.style || state.style),
+      custom_style: String(obj.meta?.custom_style || $("customStyleInput")?.value || ""),
+      aspect_ratio: aspect,
+      width,
+      height,
+      fps: Number(obj.meta?.fps || state.fps) || 30,
+      duration_sec,
+      dialect: String(obj.meta?.dialect || state.dialect),
+      archetype: String(obj.meta?.archetype || state.archetype),
+      captions: "rtl_karaoke",
+      brand_preset: String(obj.meta?.brand_preset || state.brand || "none"),
+      no_prices_rule: (obj.meta?.brand_preset || state.brand) === "madar",
+    },
+    audio: {
+      music_mood: state.mood,
+      bpm: 100,
+      sfx_enabled: true,
+    },
+    scenes,
   };
+}
 
-  const $ = (id) => document.getElementById(id);
+// ---------------- Custom Styled Dropdowns ----------------
+function renderCustomDropdown(key) {
+  const host = $(`dd-${key}`);
+  const cfg = DROPDOWN_CONFIGS[key];
+  if (!host || !cfg) return;
+  const curVal = state[key];
+  const curOpt = cfg.options.find((o) => o.value === curVal) || cfg.options[0];
 
-  // Populate style picker
-  const styleSelect = $("styleSelect");
-  STYLES.forEach((s) => {
-    const opt = document.createElement("option");
-    opt.value = s.id;
-    opt.textContent = s.label;
-    styleSelect.appendChild(opt);
-  });
-  styleSelect.value = window.STUDIO_CONFIG?.DEFAULT_STYLE || "dark-comedy";
+  host.innerHTML = `
+    <div class="cdd" data-key="${key}">
+      <span class="cdd-label">${escapeHtml(cfg.label)}</span>
+      <button type="button" class="cdd-trigger" aria-haspopup="listbox">
+        <span class="cdd-val">
+          <span class="cdd-opt-ico">${curOpt.icon}</span>
+          <span class="cdd-val-txt">
+            <strong>${escapeHtml(curOpt.title)}</strong>
+            <small>${escapeHtml(curOpt.desc)}</small>
+          </span>
+        </span>
+        <span class="cdd-arrow">⌄</span>
+      </button>
+      <div class="cdd-menu" role="listbox">
+        ${cfg.options.map((o) => `
+          <button type="button" class="cdd-opt ${o.value === curVal ? "selected" : ""}" data-value="${escapeHtml(o.value)}">
+            <span class="cdd-opt-ico">${o.icon}</span>
+            <span class="cdd-opt-body">
+              <strong>${escapeHtml(o.title)}</strong>
+              <small>${escapeHtml(o.desc)}</small>
+            </span>
+            <span class="cdd-check">${o.value === curVal ? "✓" : ""}</span>
+          </button>
+        `).join("")}
+      </div>
+    </div>
+  `;
 
-  // Worker URL setup (persisted in localStorage)
-  const workerUrlInput = $("workerUrlInput");
-  workerUrlInput.value = window.STUDIO_CONFIG?.WORKER_BASE_URL || localStorage.getItem(LS_WORKER) || "";
-  function getWorkerUrl() {
-    return (workerUrlInput.value || "").trim().replace(/\/$/, "");
-  }
-  function updateBadge() {
-    const badge = $("connBadge");
-    if (getWorkerUrl()) {
-      badge.className = "badge live";
-      badge.textContent = "متصل بـ Cloudflare Worker";
-    } else {
-      badge.className = "badge demo";
-      badge.textContent = "وضع المعاينة المحلي (Demo Preview — بدون Backend)";
-    }
-  }
-  workerUrlInput.addEventListener("input", () => {
-    localStorage.setItem(LS_WORKER, getWorkerUrl());
-    updateBadge();
+  const wrap = host.querySelector(".cdd");
+  wrap.querySelector(".cdd-trigger").addEventListener("click", (e) => {
+    e.stopPropagation();
+    const isOpen = wrap.classList.contains("open");
+    document.querySelectorAll(".cdd.open").forEach((el) => el.classList.remove("open"));
+    if (!isOpen) wrap.classList.add("open");
   });
-  updateBadge();
+  wrap.querySelectorAll(".cdd-opt").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      state[key] = btn.dataset.value;
+      renderCustomDropdown(key);
+      if (key === "brand") {
+        $("customBrandWrap").classList.toggle("hidden", state.brand !== "custom");
+      }
+    });
+  });
+}
 
-  // Mode toggle
-  $("modeIdeaBtn").addEventListener("click", () => {
-    state.mode = "idea";
-    $("modeIdeaBtn").classList.add("active");
-    $("modeScriptBtn").classList.remove("active");
-    $("inputLabel").textContent = "اكتب فكرة الفيديو (أو المشكلة / الموضوع)";
-  });
-  $("modeScriptBtn").addEventListener("click", () => {
-    state.mode = "script";
-    $("modeScriptBtn").classList.add("active");
-    $("modeIdeaBtn").classList.remove("active");
-    $("inputLabel").textContent = "الصق السكريبت الجاهز (هيتم تقسيمه لمشاهد بدون تغيير كلامك)";
-  });
+document.addEventListener("click", () => {
+  document.querySelectorAll(".cdd.open").forEach((el) => el.classList.remove("open"));
+});
 
-  // Custom style & brand preset toggles
-  styleSelect.addEventListener("change", () => {
-    const picked = STYLES.find((s) => s.id === styleSelect.value);
-    if (picked) $("bpmInput").value = picked.bpm;
-    $("customStyleWrap").classList.toggle("hidden", styleSelect.value !== "custom");
-  });
-  $("brandPresetSelect").addEventListener("change", () => {
-    $("customBrandWrap").classList.toggle("hidden", $("brandPresetSelect").value !== "custom");
-  });
-
-  // Tabs
-  document.querySelectorAll(".tabs button").forEach((btn) => {
+// ---------------- Style Picker Grid ----------------
+function renderStyleGrid() {
+  const grid = $("styleGrid");
+  grid.innerHTML = STYLES_CATALOG.map((s) => `
+    <button type="button" class="style-card ${state.style === s.id ? "active" : ""}" data-style="${s.id}">
+      <div class="st-top">
+        <span class="st-ico">${s.icon}</span>
+        <span class="st-badge">${escapeHtml(s.badge)}</span>
+      </div>
+      <strong>${escapeHtml(s.name)}</strong>
+      <small>${escapeHtml(s.desc)}</small>
+    </button>
+  `).join("");
+  grid.querySelectorAll(".style-card").forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll(".tabs button").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      const tab = btn.dataset.tab;
-      $("tabScript").classList.toggle("hidden", tab !== "script");
-      $("tabJson").classList.toggle("hidden", tab !== "json");
-      $("tabPackaging").classList.toggle("hidden", tab !== "packaging");
+      state.style = btn.dataset.style;
+      renderStyleGrid();
+      $("customStyleWrap").classList.toggle("hidden", state.style !== "custom");
+    });
+  });
+}
+
+// ---------------- Tabs ----------------
+function switchTab(tabId) {
+  document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabId));
+  document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${tabId}`));
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+// ---------------- History (localStorage) ----------------
+function loadHistory() {
+  try {
+    state.history = JSON.parse(localStorage.getItem(STORAGE_KEYS.history) || "[]");
+  } catch {
+    state.history = [];
+  }
+  renderHistory();
+}
+
+function saveHistory() {
+  try {
+    localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(state.history.slice(0, 30)));
+  } catch { /* ignore quota */ }
+  renderHistory();
+}
+
+function upsertHistory(entry) {
+  const idx = state.history.findIndex((h) => h.id === entry.id);
+  if (idx >= 0) {
+    state.history[idx] = { ...state.history[idx], ...entry, updated_at: Date.now() };
+  } else {
+    state.history.unshift({ ...entry, updated_at: Date.now() });
+  }
+  saveHistory();
+}
+
+function renderHistory() {
+  const badge = $("historyBadge");
+  badge.textContent = String(state.history.length);
+  badge.classList.toggle("hidden", state.history.length === 0);
+
+  const list = $("historyList");
+  if (state.history.length === 0) {
+    list.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-ico">◷</div>
+        <strong>السجل فارغ حالياً</strong>
+        <p>كل سكريبت تولّده أو فيديو ترندره هيظهر هنا تلقائياً.</p>
+      </div>`;
+    return;
+  }
+
+  list.innerHTML = state.history.map((h) => `
+    <div class="history-card">
+      <div class="history-head">
+        <div>
+          <strong>${escapeHtml(h.title || "مشروع فيديو")}</strong>
+          <div class="history-meta">${escapeHtml(h.style || "")} · ${h.scene_json?.scenes?.length || 0} مشاهد · ${new Date(h.updated_at || h.created_at || Date.now()).toLocaleString("ar-EG")}</div>
+        </div>
+        <span class="mini-pill">${h.status === "completed" ? "مكتمل" : (h.status === "failed" ? "فشل" : "مسودة")}</span>
+      </div>
+      <div class="row-actions">
+        <button type="button" class="btn btn-secondary btn-sm" data-h-open="${escapeHtml(h.id)}">فتح وتعديل</button>
+        ${h.download_mp4_url ? `<a class="btn btn-primary btn-sm" href="${escapeHtml(h.download_mp4_url)}" download>تحميل MP4</a>` : ""}
+        <button type="button" class="btn btn-ghost btn-sm" data-h-del="${escapeHtml(h.id)}">حذف</button>
+      </div>
+    </div>
+  `).join("");
+
+  list.querySelectorAll("[data-h-open]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const item = state.history.find((x) => x.id === btn.dataset.hOpen);
+      if (!item) return;
+      state.project = item;
+      renderScenesTab();
+      if (item.download_mp4_url || item.download_url) {
+        showVideoResult({
+          job_id: item.job_id || item.id,
+          download_mp4_url: item.download_mp4_url,
+          download_url: item.download_url,
+          artifact_size_bytes: item.artifact_size_bytes,
+        });
+      }
+      switchTab("script");
     });
   });
 
-  function formatElapsed(ms) {
-    const totalSec = Math.max(0, Math.floor(ms / 1000));
-    const mm = String(Math.floor(totalSec / 60)).padStart(2, "0");
-    const ss = String(totalSec % 60).padStart(2, "0");
-    return `${mm}:${ss}`;
-  }
-
-  function startElapsedTimer() {
-    stopElapsedTimer();
-    const tick = () => {
-      if (!state.jobStartedAt) return;
-      $("trackerTimer").textContent = formatElapsed(Date.now() - state.jobStartedAt);
-    };
-    tick();
-    state.elapsedTimer = setInterval(tick, 1000);
-  }
-
-  function stopElapsedTimer() {
-    if (state.elapsedTimer) {
-      clearInterval(state.elapsedTimer);
-      state.elapsedTimer = null;
-    }
-  }
-
-  function stopPolling() {
-    if (state.pollTimer) {
-      clearInterval(state.pollTimer);
-      state.pollTimer = null;
-    }
-    stopElapsedTimer();
-  }
-
-  function clearActiveJobStorage() {
-    localStorage.removeItem(LS_JOB_ID);
-    localStorage.removeItem(LS_JOB_START);
-  }
-
-  function resetVideoPlayer() {
-    if (state.videoBlobUrl) {
-      URL.revokeObjectURL(state.videoBlobUrl);
-      state.videoBlobUrl = null;
-    }
-    state.downloadBlob = null;
-    $("videoPreviewPlayer").removeAttribute("src");
-    $("videoPreviewWrap").classList.add("hidden");
-  }
-
-  function renderTracker(data) {
-    $("renderTracker").classList.remove("hidden");
-    const pct = Math.max(0, Math.min(100, Number(data.progress_percent) || 0));
-    $("trackerProgressFill").style.width = `${pct}%`;
-    $("trackerPercent").textContent = `${pct}%`;
-    $("trackerStepTitle").textContent = data.current_step_ar || "في الانتظار";
-
-    const listEl = $("trackerStepsList");
-    listEl.innerHTML = "";
-    (data.steps || []).forEach((s) => {
-      const li = document.createElement("li");
-      let cls = "step-item";
-      if (s.status === "completed" && s.conclusion === "success") cls += " done";
-      else if (s.status === "in_progress") cls += " running";
-      else if (s.conclusion && s.conclusion !== "success" && s.conclusion !== "skipped") cls += " failed";
-      li.className = cls;
-      li.innerHTML = `<span class="step-dot"></span><span>${s.label_ar || s.name}</span>`;
-      listEl.appendChild(li);
+  list.querySelectorAll("[data-h-del]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.history = state.history.filter((x) => x.id !== btn.dataset.hDel);
+      saveHistory();
     });
+  });
+}
 
-    if (data.html_url) {
-      $("runDetailsLink").href = data.html_url;
-      $("detailsFallback").classList.remove("hidden");
-    }
+// ---------------- Scenes Editor Tab ----------------
+function renderScenesTab() {
+  const proj = state.project;
+  const badge = $("scenesBadge");
+  if (!proj || !proj.scene_json) {
+    badge.classList.add("hidden");
+    return;
+  }
+  const sc = proj.scene_json.scenes || [];
+  badge.textContent = String(sc.length);
+  badge.classList.toggle("hidden", sc.length === 0);
 
-    const errCard = $("renderErrorCard");
-    if (data.error_summary) {
-      errCard.textContent = data.error_summary;
-      errCard.classList.remove("hidden");
-    } else {
-      errCard.classList.add("hidden");
-    }
+  $("projectTitleDisplay").textContent = proj.scene_json.meta?.title || "المشاهد والسكريبت";
+  $("projectMetaDisplay").textContent = `${sc.length} مشاهد · ${proj.scene_json.meta?.duration_sec || 0} ثانية · ${proj.scene_json.meta?.aspect_ratio || "9:16"}`;
+
+  const hooksEl = $("hooksStrip");
+  if (Array.isArray(proj.hooks) && proj.hooks.length > 0) {
+    hooksEl.classList.remove("hidden");
+    hooksEl.innerHTML = `<strong>أقوى خيارات الـ Hook:</strong>` + proj.hooks.slice(0, 3).map((h) => `<div class="hook-item">• ${escapeHtml(typeof h === "string" ? h : (h.text || h.hook || JSON.stringify(h)))}</div>`).join("");
+  } else {
+    hooksEl.classList.add("hidden");
   }
 
-  async function fetchAndExtractVideo(downloadUrl, jobId) {
-    if (state.artifactLoadedForJob === jobId) return;
-    state.artifactLoadedForJob = jobId;
+  $("scenesList").innerHTML = sc.map((s, idx) => `
+    <div class="scene-card" data-idx="${idx}">
+      <div class="scene-top">
+        <span class="scene-time">${s.start_sec}s → ${s.end_sec}s</span>
+        <span class="scene-type-tag">${escapeHtml(s.visual_type || "auto")}</span>
+        <button type="button" class="scene-del" data-del="${idx}">حذف</button>
+      </div>
+      <div class="field-group">
+        <label class="field-label">عنوان المشهد</label>
+        <input class="studio-input" data-f="headline" value="${escapeHtml(s.headline || "")}" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">نص التعليق الصوتي (Voiceover)</label>
+        <textarea class="studio-textarea" rows="2" data-f="narration">${escapeHtml(s.narration || "")}</textarea>
+      </div>
+      <div class="scene-grid">
+        <div class="field-group">
+          <label class="field-label">نوع الرسم (clocks / light / formula / bars / comic)</label>
+          <input class="studio-input" dir="ltr" data-f="visual_type" value="${escapeHtml(s.visual_type || "")}" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">المدة (ثواني)</label>
+          <input class="studio-input" type="number" min="1" max="30" data-f="dur" value="${Math.max(1, Number(s.end_sec) - Number(s.start_sec))}" />
+        </div>
+      </div>
+    </div>
+  `).join("");
 
-    $("renderStatus").className = "status-box";
-    $("renderStatus").textContent = "اكتمل الريندر! جاري تجهيز الفيديو للمعاينة المباشرة جوه التطبيق...";
-
-    try {
-      const res = await fetch(downloadUrl);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const buf = await res.arrayBuffer();
-
-      let extracted = null;
-      if (window.StudioZip && typeof window.StudioZip.extractEntryByExt === "function") {
-        try {
-          extracted = await window.StudioZip.extractEntryByExt(buf, ".mp4");
-        } catch (zipErr) {
-          extracted = null;
-        }
-      }
-
-      if (extracted && extracted.data) {
-        const mp4Blob = new Blob([extracted.data], { type: "video/mp4" });
-        resetVideoPlayer();
-        state.downloadBlob = mp4Blob;
-        state.downloadFilename = `studioflow-${jobId || "video"}.mp4`;
-        state.videoBlobUrl = URL.createObjectURL(mp4Blob);
-        $("videoPreviewPlayer").src = state.videoBlobUrl;
-        $("downloadMp4Btn").textContent = "تحميل الفيديو (MP4)";
-        $("videoPreviewWrap").classList.remove("hidden");
-        $("renderStatus").className = "status-box ok";
-        $("renderStatus").textContent = "الفيديو جاهز للمعاينة والتحميل مباشرة جوه التطبيق!";
-      } else {
-        // Fallback: save the ZIP directly
-        const zipBlob = new Blob([buf], { type: "application/zip" });
-        resetVideoPlayer();
-        state.downloadBlob = zipBlob;
-        state.downloadFilename = `studioflow-${jobId || "video"}.zip`;
-        $("downloadMp4Btn").textContent = "تحميل ملف الفيديو (ZIP)";
-        $("videoPreviewWrap").classList.remove("hidden");
-        $("renderStatus").className = "status-box ok";
-        $("renderStatus").textContent = "الفيديو جاهز! اضغط الزر بالأسفل لتحميله (ملف ZIP).";
-      }
-    } catch (err) {
-      state.artifactLoadedForJob = null;
-      $("renderStatus").className = "status-box warn";
-      $("renderStatus").textContent = `تم الريندر لكن تعذر سحب الفيديو تلقائياً: ${err.message}. جرب الضغط على تحديث الحالة.`;
-    }
-  }
-
-  async function pollStatusOnce() {
-    const base = getWorkerUrl();
-    if (!base || !state.jobId) return;
-    try {
-      const res = await fetch(`${base}/api/status?job_id=${encodeURIComponent(state.jobId)}`);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-
-      renderTracker(data);
-
-      if (data.status === "completed") {
-        stopPolling();
-        clearActiveJobStorage();
-        if (data.conclusion === "success") {
-          $("renderStatus").className = "status-box ok";
-          $("renderStatus").textContent = "اكتمل الريندر بنجاح!";
-          if (data.download_url) {
-            await fetchAndExtractVideo(data.download_url, state.jobId);
-          } else if (data.r2_output_url) {
-            resetVideoPlayer();
-            $("videoPreviewPlayer").src = data.r2_output_url;
-            $("videoPreviewWrap").classList.remove("hidden");
-          }
+  $("scenesList").querySelectorAll(".scene-card").forEach((card) => {
+    const idx = Number(card.dataset.idx);
+    card.querySelectorAll("[data-f]").forEach((inp) => {
+      inp.addEventListener("change", () => {
+        const f = inp.dataset.f;
+        if (f === "dur") {
+          const d = Math.max(1, Number(inp.value) || 4);
+          let cursor = 0;
+          proj.scene_json.scenes[idx].end_sec = proj.scene_json.scenes[idx].start_sec + d;
+          proj.scene_json.scenes = proj.scene_json.scenes.map((x) => {
+            const len = Math.max(1, Number(x.end_sec) - Number(x.start_sec));
+            const out = { ...x, start_sec: cursor, end_sec: cursor + len };
+            cursor += len;
+            return out;
+          });
+          proj.scene_json.meta.duration_sec = Math.ceil(cursor);
+          renderScenesTab();
         } else {
-          $("renderStatus").className = "status-box warn";
-          $("renderStatus").textContent = data.error_summary || `انتهت المهمة بحالة: ${data.conclusion}`;
+          proj.scene_json.scenes[idx][f] = inp.value;
         }
-      } else {
-        $("renderStatus").className = "status-box";
-        $("renderStatus").textContent = `جاري التنفيذ: ${data.current_step_ar || "في الانتظار"} (${data.progress_percent || 0}%)`;
-      }
-    } catch (err) {
-      $("renderStatus").className = "status-box warn";
-      $("renderStatus").textContent = `تعذر تحديث الحالة حالياً: ${err.message}`;
-    }
-  }
-
-  function startPolling(jobId, startedAtMs) {
-    stopPolling();
-    state.jobId = jobId;
-    state.jobStartedAt = startedAtMs || Date.now();
-    localStorage.setItem(LS_JOB_ID, state.jobId);
-    localStorage.setItem(LS_JOB_START, String(state.jobStartedAt));
-    $("jobIdPill").textContent = state.jobId;
-    startElapsedTimer();
-    pollStatusOnce();
-    state.pollTimer = setInterval(pollStatusOnce, POLL_INTERVAL_MS);
-  }
-
-  function buildDemoResult(payload) {
-    const width = payload.aspect_ratio === "16:9" ? 1920 : 1080;
-    const height = payload.aspect_ratio === "9:16" ? 1920 : 1080;
-    const ctaLine = payload.brand_preset === "madar"
-      ? "ابعتلنا لتفاصيل العرض المناسب ليك."
-      : "تابعنا ولو عندك فكرة اكتبها في الكومنتات.";
-    return {
-      skills_used: [
-        payload.platform === "youtube" ? "yt-script" : "ig-reel",
-        payload.platform === "youtube" ? "yt-package" : "ig-caption",
-        payload.style === "8bit" ? "8-bit-orbit-video-template" : "short-form-video",
-        "caption-animation",
-      ],
-      data: {
-        title: "معاينة تجريبية: " + (payload.input.slice(0, 38) || "فيديو سريع"),
-        hook_options: [
-          { formula: "POV / Relatable", text: "لما العميل يقولك تعديلة صغيرة بس.. وبعدها يغير الفكرة كلها!", visual: "[ON SCREEN] Zoom سريع على شاشة تصميم بتنفجر" },
-          { formula: "Myth-busting", text: "أكبر غلطة بتضيع الريتش في أول 3 ثواني!", visual: "[ON SCREEN] عداد وقت بيوقف عند 00:03 باللون #B4FF39" },
-          { formula: "Direct Question", text: "ليه الفيديو ده بيشد الناس وإنت لسه مش لاقي الفكرة؟", visual: "[ON SCREEN] Split-screen بين لقطة مملة ولقطة حركية" },
-        ],
-        script_lines: [
-          { id: 1, start_sec: 0, end_sec: 3, speaker: "host", text: "لما العميل يقولك تعديلة صغيرة بس.. وتلاقي الدنيا اتقلبت!", on_screen: "شخصية كرتون مصدومة مع فلاش أصفر", sfx: "vine_boom", interrupt: "shake" },
-          { id: 2, start_sec: 3, end_sec: 7, speaker: "host", text: payload.input.slice(0, 75) || "غيّر اللون والخط واللوجو قبل الفجر!", on_screen: "Mock UI نوافذ بتتغير بسرعة", sfx: "whoosh", interrupt: "cutaway" },
-          { id: 3, start_sec: 7, end_sec: 12, speaker: "host", text: ctaLine, on_screen: "كارت ختامي واضح جوه Safe Zone", sfx: "sparkle", interrupt: "zoom_in" },
-        ],
-        platform_packaging: {
-          title_suggestion: "التعديلة الصغيرة اللي قلبت المشروع",
-          thumbnail_concept: "وجه مصمم مصدوم + كلمة واحدة: تاني؟",
-          caption: "كل مصمم وصانع محتوى عدّى باللحظة دي! " + ctaLine,
-          hashtags: ["#صناعة_محتوى", "#مصر", "#ريلز"],
-          chapters: [{ time: "00:00", label: "الـ Hook" }, { time: "00:03", label: "التصعيد" }, { time: "00:07", label: "الخلاصة والـ CTA" }],
-        },
-        scene_json: {
-          meta: {
-            title: "Demo Preview",
-            platform: payload.platform,
-            style: payload.style,
-            custom_style: payload.custom_style || "",
-            aspect_ratio: payload.aspect_ratio,
-            width,
-            height,
-            fps: payload.fps,
-            duration_sec: Math.min(payload.duration_sec, 12),
-            dialect: payload.dialect,
-            archetype: payload.archetype,
-            captions: payload.captions,
-            brand_preset: payload.brand_preset,
-            no_prices_rule: payload.madar_no_prices,
-          },
-          audio: { music_mood: payload.music_mood, bpm: payload.bpm, sfx_enabled: true },
-          scenes: [
-            { id: "s1", start_sec: 0, end_sec: 3, speaker: "host", narration: "لما العميل يقولك تعديلة صغيرة بس.. وتلاقي الدنيا اتقلبت!", on_screen: "Zoom + flash", headline: "تعديلة صغيرة!", visual_type: payload.style, sfx: "vine_boom", interrupt: "shake", expression: "shocked" },
-            { id: "s2", start_sec: 3, end_sec: 7, speaker: "host", narration: payload.input.slice(0, 75) || "غيّر اللون والخط واللوجو!", on_screen: "Mock UI evolving", headline: "فكرة جديدة!", visual_type: payload.style, sfx: "whoosh", interrupt: "cutaway", expression: "sweating" },
-            { id: "s3", start_sec: 7, end_sec: 12, speaker: "host", narration: ctaLine, on_screen: "CTA card", headline: "ابعتلنا دلوقتي", visual_type: payload.style, sfx: "sparkle", interrupt: "zoom_in", expression: "confident" },
-          ],
-        },
-      },
-    };
-  }
-
-  function renderInspector(res) {
-    state.currentResult = res;
-    $("skillCountPill").textContent = `Active Skills: ${(res.skills_used || []).join(", ") || "—"}`;
-
-    const hooksEl = $("hooksContainer");
-    hooksEl.innerHTML = "";
-    (res.data?.hook_options || []).forEach((h, idx) => {
-      const div = document.createElement("div");
-      div.className = "hook-card";
-      div.innerHTML = `<strong>Hook ${idx + 1} · ${h.formula}</strong><div>${h.text}</div><div class="beat-meta"><span class="pill">${h.visual}</span></div>`;
-      hooksEl.appendChild(div);
-    });
-
-    const beatsEl = $("beatsContainer");
-    beatsEl.innerHTML = "";
-    let cursorSec = 0;
-    (res.data?.script_lines || []).forEach((l) => {
-      const sRaw = Number(l.start_sec ?? l.start);
-      const start = Number.isFinite(sRaw) && sRaw >= 0 ? sRaw : cursorSec;
-      const eRaw = Number(l.end_sec ?? l.end);
-      const end = Number.isFinite(eRaw) && eRaw > start ? eRaw : start + 4;
-      cursorSec = end;
-      const div = document.createElement("div");
-      div.className = "beat-card";
-      div.innerHTML = `<strong>[${start}s → ${end}s] ${l.speaker || "host"}</strong><div>${l.text || l.narration || ""}</div><div class="beat-meta"><span class="pill">ON SCREEN: ${l.on_screen || "—"}</span><span class="pill">SFX: ${l.sfx || "none"}</span><span class="pill">${l.interrupt || "none"}</span></div>`;
-      beatsEl.appendChild(div);
-    });
-
-    $("sceneJsonEditor").value = JSON.stringify(res.data?.scene_json || {}, null, 2);
-
-    const pkg = res.data?.platform_packaging || {};
-    $("packagingContainer").innerHTML = `
-      <div><strong>العنوان:</strong> ${pkg.title_suggestion || "—"}</div>
-      <div><strong>الثامبنيل:</strong> ${pkg.thumbnail_concept || "—"}</div>
-      <div><strong>الكابشن:</strong> ${pkg.caption || "—"}</div>
-      <div><strong>هاشتاجات:</strong> ${(pkg.hashtags || []).join(" ")}</div>
-    `;
-  }
-
-  function collectPayload() {
-    return {
-      mode: state.mode,
-      input: $("ideaInput").value.trim(),
-      platform: $("platformSelect").value,
-      style: styleSelect.value,
-      custom_style: $("customStyleInput").value.trim(),
-      aspect_ratio: $("aspectSelect").value,
-      duration_sec: Number($("durationInput").value) || 45,
-      fps: Number($("fpsSelect").value) || 30,
-      dialect: $("dialectSelect").value,
-      archetype: $("archetypeSelect").value,
-      music_mood: $("moodInput").value.trim() || "upbeat_funky",
-      bpm: Number($("bpmInput").value) || 116,
-      captions: $("captionsSelect").value,
-      brand_preset: $("brandPresetSelect").value,
-      custom_brand: $("customBrandInput").value.trim(),
-      // Optional Brand Preset rule — strictly OFF by default
-      madar_no_prices: $("brandPresetSelect").value === "madar",
-    };
-  }
-
-  $("generateBtn").addEventListener("click", async () => {
-    const payload = collectPayload();
-    if (!payload.input) {
-      $("renderStatus").className = "status-box warn";
-      $("renderStatus").textContent = "اكتب فكرة الفيديو أو الصق السكريبت الأول.";
-      return;
-    }
-    const base = getWorkerUrl();
-    if (!base) {
-      const demo = buildDemoResult(payload);
-      renderInspector(demo);
-      $("renderStatus").className = "status-box warn";
-      $("renderStatus").textContent = "تم توليد معاينة Demo محلية لأن رابط Cloudflare Worker غير مضبوط بعد.";
-      return;
-    }
-    try {
-      $("generateBtn").disabled = true;
-      $("renderStatus").className = "status-box";
-      $("renderStatus").textContent = "جاري الاتصال بـ Smart LLM Router...";
-      const res = await fetch(`${base}/api/script`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        $("sceneJsonEditor").value = JSON.stringify(proj.scene_json, null, 2);
+        upsertHistory(proj);
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-      renderInspector(data);
-      $("renderStatus").className = "status-box ok";
-      $("renderStatus").textContent = `تم التوليد بنجاح عبر ${data.provider} (${data.model}).`;
-    } catch (err) {
-      $("renderStatus").className = "status-box warn";
-      $("renderStatus").textContent = `خطأ في الاتصال: ${err.message}`;
-    } finally {
-      $("generateBtn").disabled = false;
-    }
+    });
+    card.querySelector("[data-del]").addEventListener("click", () => {
+      if (proj.scene_json.scenes.length <= 1) return showToast("لازم يكون في مشهد واحد على الأقل");
+      proj.scene_json.scenes.splice(idx, 1);
+      proj.scene_json = normalizeSceneLocal(proj.scene_json, proj.title);
+      renderScenesTab();
+      upsertHistory(proj);
+    });
   });
 
-  $("applyJsonBtn").addEventListener("click", () => {
-    try {
-      const parsed = JSON.parse($("sceneJsonEditor").value);
-      if (!state.currentResult) state.currentResult = { data: {}, skills_used: [] };
-      state.currentResult.data.scene_json = parsed;
-      $("renderStatus").className = "status-box ok";
-      $("renderStatus").textContent = "تم تحديث Scene JSON بنجاح وجاهز للريندر.";
-    } catch (err) {
-      $("renderStatus").className = "status-box warn";
-      $("renderStatus").textContent = `صيغة JSON غير صحيحة: ${err.message}`;
-    }
-  });
+  $("sceneJsonEditor").value = JSON.stringify(proj.scene_json, null, 2);
+}
 
-  $("downloadJsonBtn").addEventListener("click", () => {
-    const blob = new Blob([$("sceneJsonEditor").value || "{}"], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "scene.json";
-    a.click();
-  });
+// ---------------- Worker Health ----------------
+async function checkHealth() {
+  const pill = $("connPill");
+  const label = $("connLabel");
+  if (!state.workerUrl) {
+    pill.className = "conn-pill";
+    label.textContent = "وضع تجريبي (اضبط الرابط)";
+    $("healthCard").innerHTML = `<div class="health-item"><span>الحالة</span><span class="health-off">لم يتم إدخال رابط Worker</span></div>`;
+    return;
+  }
+  try {
+    const res = await fetch(`${state.workerUrl}/api/health`);
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error("health failed");
+    pill.className = "conn-pill ok";
+    label.textContent = "متصل بالـ Worker";
+    const c = data.configured || {};
+    $("healthCard").innerHTML = [
+      ["الذكاء الاصطناعي (Groq)", c.groq],
+      ["Arabic Voice Studio", c.voice_studio],
+      ["GitHub Actions", c.github_actions],
+      ["تخزين R2", c.r2],
+    ].map(([k, v]) => `
+      <div class="health-item">
+        <span>${k}</span>
+        <span class="${v ? "health-ok" : "health-off"}">${v ? "✓ جاهز" : "غير مضبوط"}</span>
+      </div>
+    `).join("");
+  } catch {
+    pill.className = "conn-pill err";
+    label.textContent = "تعذر الاتصال";
+    $("healthCard").innerHTML = `<div class="health-item"><span>خطأ</span><span class="health-off">تأكد من رابط Worker</span></div>`;
+  }
+}
 
-  $("downloadMp4Btn").addEventListener("click", () => {
-    if (!state.downloadBlob) return;
-    const url = state.videoBlobUrl || URL.createObjectURL(state.downloadBlob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = state.downloadFilename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  });
+// ---------------- Actions: Generate Script ----------------
+function loadEinsteinDemo() {
+  const demo = {
+    id: `demo_${Date.now()}`,
+    title: "النظرية النسبية الخاصة لأينشتاين",
+    style: "kinetic-promo",
+    status: "draft",
+    created_at: Date.now(),
+    hooks: ["ليه الوقت بيتغير لما تتحرك بسرعة؟", "سرعة الضوء هي القانون الوحيد اللي مبيتغيرش"],
+    scene_json: normalizeSceneLocal({
+      meta: { title: "النظرية النسبية الخاصة لأينشتاين", style: "kinetic-promo", aspect_ratio: state.aspect, duration_sec: 15, dialect: "eg", archetype: "teach" },
+      scenes: [
+        { id: "s1", start_sec: 0, end_sec: 4, speaker: "host", headline: "ليه الوقت بيتغير لما تتحرك بسرعة؟", narration: "أينشتاين قال إن الزمن مش ثابت لكل الناس زي ما كنا فاكرين", visual_type: "clocks" },
+        { id: "s2", start_sec: 4, end_sec: 8, speaker: "host", headline: "سرعة الضوء ثابتة للجميع", narration: "مهما جريت بسرعة، شعاع الضوء دايماً بيمشي بنفس السرعة الثابتة", visual_type: "light" },
+        { id: "s3", start_sec: 8, end_sec: 12, speaker: "host", headline: "المعادلة اللي غيرت الفيزياء", narration: "الكتلة والطاقة وجهين لعملة واحدة عبر معادلة أينشتاين الشهيرة", visual_type: "formula" },
+        { id: "s4", start_sec: 12, end_sec: 15, speaker: "host", headline: "الزمن نفسه بقى نسبي", narration: "كل ما سرعتك تقرب للضوء، ساعتك بتتأخر أكتر مقارنة بالأرض", visual_type: "bars" },
+      ],
+    }),
+  };
+  state.project = demo;
+  upsertHistory(demo);
+  renderScenesTab();
+  switchTab("script");
+  showToast("تم تحميل نموذج النسبية الجاهز للريندر");
+}
 
-  $("voiceBtn").addEventListener("click", async () => {
-    const base = getWorkerUrl();
-    if (!base) {
-      $("renderStatus").className = "status-box warn";
-      $("renderStatus").textContent = "لتوليد الصوت الحقيقي من Arabic Voice Studio، اربط رابط Worker بعد إضافة STUDIO_API_TOKEN كـ secret.";
-      return;
-    }
-    const text = (state.currentResult?.data?.script_lines || []).map((l) => l.text).join(" ") || $("ideaInput").value.trim();
-    if (!text) return;
-    const res = await fetch(`${base}/api/voice`, {
+async function generateScript() {
+  const input = $("topicInput").value.trim();
+  if (!input) return showToast("اكتب فكرة الفيديو أو السكريبت الأول");
+  if (!state.workerUrl) {
+    showToast("رابط Worker غير مضبوط — تم فتح نموذج تجريبي");
+    return loadEinsteinDemo();
+  }
+
+  const btn = $("btnGenerateScript");
+  btn.disabled = true;
+  const orig = btn.innerHTML;
+  btn.innerHTML = "<span>جارٍ توليد السكريبت...</span>";
+
+  try {
+    const res = await fetch(`${state.workerUrl}/api/script`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        action: "tts",
-        payload: {
-          text: text.slice(0, 4500),
-          dialect: $("dialectSelect").value,
-          character: `${$("dialectSelect").value}_${$("archetypeSelect").value}`,
-          format: "wav",
-          sfx: false,
-        },
+        mode: state.mode,
+        input,
+        platform: state.platform,
+        style: state.style,
+        custom_style: $("customStyleInput")?.value || "",
+        dialect: state.dialect,
+        archetype: state.archetype,
+        duration_sec: Number(state.duration) || 30,
+        aspect_ratio: state.aspect,
+        fps: Number(state.fps) || 30,
+        music_mood: state.mood,
+        brand_preset: state.brand,
+        custom_brand: $("customBrandInput")?.value || "",
       }),
     });
-    if (!res.ok) {
-      $("renderStatus").className = "status-box warn";
-      $("renderStatus").textContent = `تعذر توليد الصوت (HTTP ${res.status}).`;
-      return;
-    }
-    const blob = await res.blob();
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "voice-dry.wav";
-    a.click();
-    $("renderStatus").className = "status-box ok";
-    $("renderStatus").textContent = "تم تحميل voice-dry.wav بنجاح (صوت جاف جاهز للميكس).";
-  });
+    const json = await res.json();
+    if (!res.ok || !json.ok) throw new Error(json.error || `HTTP ${res.status}`);
 
-  $("renderBtn").addEventListener("click", async () => {
-    let sceneJson;
-    try {
-      sceneJson = JSON.parse($("sceneJsonEditor").value);
-    } catch {
-      $("renderStatus").className = "status-box warn";
-      $("renderStatus").textContent = "ولّد أو الصق Scene JSON صالح الأول قبل الريندر.";
-      return;
-    }
-    const base = getWorkerUrl();
-    if (!base) {
-      $("renderStatus").className = "status-box warn";
-      $("renderStatus").textContent = "وضع Demo: اضبط رابط Cloudflare Worker لإرسال المهمة ومتابعة الريندر.";
-      return;
-    }
-
-    resetVideoPlayer();
-    state.artifactLoadedForJob = null;
-    $("renderErrorCard").classList.add("hidden");
-    $("renderBtn").disabled = true;
-    $("renderStatus").className = "status-box";
-    $("renderStatus").textContent = "جاري إرسال مهمة الريندر...";
-
-    try {
-      const res = await fetch(`${base}/api/render`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ scene_json: sceneJson, style: styleSelect.value }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-
-      renderTracker({
-        status: "queued",
-        progress_percent: data.progress_percent || 5,
-        current_step_ar: data.current_step_ar || "في الانتظار",
-        steps: [],
-        html_url: data.actions_url,
-      });
-      $("renderStatus").className = "status-box ok";
-      $("renderStatus").textContent = "تم إرسال الريندر! جاري متابعة الخطوات تلقائياً كل 5 ثواني...";
-      startPolling(data.job_id, Date.now());
-    } catch (err) {
-      $("renderStatus").className = "status-box warn";
-      $("renderStatus").textContent = `فشل إرسال الريندر: ${err.message}`;
-    } finally {
-      $("renderBtn").disabled = false;
-    }
-  });
-
-  $("statusBtn").addEventListener("click", () => {
-    const savedId = state.jobId || localStorage.getItem(LS_JOB_ID);
-    if (!savedId) {
-      $("renderStatus").className = "status-box warn";
-      $("renderStatus").textContent = "لا توجد مهمة ريندر نشطة حالياً.";
-      return;
-    }
-    state.jobId = savedId;
-    pollStatusOnce();
-  });
-
-  // Auto-resume active job on reopen
-  const savedJobId = localStorage.getItem(LS_JOB_ID);
-  const savedJobStart = Number(localStorage.getItem(LS_JOB_START)) || Date.now();
-  if (savedJobId && getWorkerUrl()) {
-    startPolling(savedJobId, savedJobStart);
+    const data = json.data || {};
+    const scene_json = normalizeSceneLocal(data.scene_json || data, input.slice(0, 48));
+    const proj = {
+      id: `proj_${Date.now()}`,
+      title: scene_json.meta.title,
+      style: scene_json.meta.style,
+      status: "draft",
+      created_at: Date.now(),
+      hooks: data.hooks || [],
+      scene_json,
+    };
+    state.project = proj;
+    upsertHistory(proj);
+    renderScenesTab();
+    switchTab("script");
+    showToast(`تم التوليد بنجاح (${scene_json.scenes.length} مشاهد)`);
+  } catch (err) {
+    showToast(`خطأ: ${err.message}`, 4500);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = orig;
   }
-})();
+}
+
+// ---------------- Render + Live Polling ----------------
+function startElapsedClock() {
+  stopElapsedClock();
+  state.renderStartedAt = state.renderStartedAt || Date.now();
+  state.elapsedTimer = setInterval(() => {
+    $("renderElapsed").textContent = formatSec((Date.now() - state.renderStartedAt) / 1000);
+  }, 1000);
+}
+function stopElapsedClock() {
+  if (state.elapsedTimer) clearInterval(state.elapsedTimer);
+  state.elapsedTimer = null;
+}
+
+function renderStatusUI(s) {
+  state.lastStatus = s;
+  const pct = Math.max(0, Math.min(100, Number(s.progress_percent) || 0));
+  $("renderPct").textContent = `${pct}%`;
+  const bar = $("renderBar");
+  bar.style.width = `${pct}%`;
+  bar.classList.toggle("failed", s.conclusion === "failure");
+
+  $("renderStatusLabel").textContent =
+    s.status === "completed" && s.conclusion === "success" ? "اكتمل الريندر بنجاح 🎉"
+      : s.conclusion === "failure" ? "توقف الريندر بسبب خطأ"
+        : s.status === "in_progress" ? "جارٍ الريندر الآن..."
+          : "في الانتظار...";
+
+  $("renderStepText").textContent = s.current_step_ar || "—";
+  $("renderDot").classList.toggle("hidden", s.status === "completed");
+
+  const errBox = $("renderErrorBox");
+  if (s.conclusion === "failure") {
+    errBox.textContent = s.error_summary || `حدث خطأ في خطوة: ${s.failed_step_ar || "غير معروف"}`;
+    errBox.classList.remove("hidden");
+  } else {
+    errBox.classList.add("hidden");
+  }
+
+  const ghLink = $("ghRunLink");
+  if (s.html_url) {
+    ghLink.href = s.html_url;
+    ghLink.classList.remove("hidden");
+  }
+
+  const steps = Array.isArray(s.steps) ? s.steps : [];
+  $("stepsChecklist").innerHTML = steps.map((st) => {
+    const cls = st.conclusion === "failure" ? "failure"
+      : st.conclusion === "success" ? "success"
+        : st.conclusion === "skipped" ? "skipped"
+          : st.status === "in_progress" ? "in_progress" : "";
+    const icon = cls === "success" ? "✓" : cls === "failure" ? "✕" : cls === "in_progress" ? "●" : "○";
+    return `<div class="step-row ${cls}"><span>${escapeHtml(st.label_ar || st.name)}</span><span>${icon}</span></div>`;
+  }).join("");
+
+  if (s.status === "completed" && s.conclusion === "success" && (s.download_mp4_url || s.download_url)) {
+    showVideoResult(s);
+    if (state.project) {
+      state.project.status = "completed";
+      state.project.job_id = s.job_id;
+      state.project.download_mp4_url = s.download_mp4_url;
+      state.project.download_url = s.download_url;
+      state.project.artifact_size_bytes = s.artifact_size_bytes;
+      upsertHistory(state.project);
+    }
+  } else if (s.conclusion === "failure" && state.project) {
+    state.project.status = "failed";
+    upsertHistory(state.project);
+  }
+}
+
+function showVideoResult(s) {
+  $("videoResultCard").classList.remove("hidden");
+  const mp4Url = s.download_mp4_url || null;
+  const zipUrl = s.download_url || null;
+  const player = $("videoPlayer");
+  if (mp4Url) {
+    player.src = `${mp4Url}${mp4Url.includes("?") ? "&" : "?"}inline=1`;
+    $("directMp4Link").href = mp4Url;
+    $("directMp4Link").classList.remove("hidden");
+  }
+  if (zipUrl) {
+    $("zipFallbackLink").href = zipUrl;
+    $("zipFallbackLink").classList.remove("hidden");
+  }
+  if (s.artifact_size_bytes) {
+    $("videoMetaInfo").textContent = `الحجم التقريبي: ${(s.artifact_size_bytes / (1024 * 1024)).toFixed(1)} MB · MP4 جاهز`;
+  }
+}
+
+async function downloadMp4Reliable() {
+  const s = state.lastStatus || state.project || {};
+  const mp4Url = s.download_mp4_url;
+  const zipUrl = s.download_url;
+  const jobId = s.job_id || "video";
+  const btn = $("btnDownloadMp4");
+  const hint = $("downloadHint");
+
+  if (!mp4Url && !zipUrl) return showToast("لا يوجد ملف جاهز للتحميل بعد");
+
+  btn.disabled = true;
+  btn.innerHTML = "<span>جارٍ تجهيز الملف للحفظ...</span>";
+  hint.classList.add("hidden");
+
+  try {
+    if (mp4Url) {
+      const res = await fetch(mp4Url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      const objUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = objUrl;
+      a.download = `studioflow-${jobId}.mp4`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(objUrl), 60000);
+      showToast("بدأ تحميل الفيديو (MP4) ✓");
+      return;
+    }
+    throw new Error("MP4 endpoint unavailable");
+  } catch (err) {
+    // Reliable Android fallback: open direct link with Content-Disposition: attachment
+    hint.textContent = "إذا لم يبدأ الحفظ تلقائياً على متصفحك، اضغط «رابط تحميل مباشر (MP4)» بالأسفل.";
+    hint.classList.remove("hidden");
+    if (mp4Url) window.location.href = mp4Url;
+    else if (zipUrl) window.location.href = zipUrl;
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = "<span>⬇ تحميل الفيديو (MP4)</span>";
+  }
+}
+
+async function pollStatusOnce() {
+  if (!state.workerUrl || !state.activeJobId) return;
+  try {
+    const res = await fetch(`${state.workerUrl}/api/status?job_id=${encodeURIComponent(state.activeJobId)}`);
+    const data = await res.json();
+    if (res.ok && data.ok) {
+      renderStatusUI(data);
+      if (data.status === "completed") {
+        clearInterval(state.pollTimer);
+        state.pollTimer = null;
+        stopElapsedClock();
+        localStorage.removeItem(STORAGE_KEYS.activeJob);
+      }
+    }
+  } catch { /* silent retry */ }
+}
+
+function startPolling(jobId) {
+  state.activeJobId = jobId;
+  state.renderStartedAt = Date.now();
+  localStorage.setItem(STORAGE_KEYS.activeJob, jobId);
+  clearInterval(state.pollTimer);
+  startElapsedClock();
+  $("renderDot").classList.remove("hidden");
+  pollStatusOnce();
+  state.pollTimer = setInterval(pollStatusOnce, 5000);
+}
+
+async function startRender() {
+  if (!state.project?.scene_json) return showToast("أنشئ السكريبت الأول");
+  if (!state.workerUrl) return showToast("اضبط رابط Cloudflare Worker في الإعدادات أولاً");
+
+  const btn = $("btnStartRender");
+  btn.disabled = true;
+  try {
+    const res = await fetch(`${state.workerUrl}/api/render`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        scene_json: state.project.scene_json,
+        style: state.project.scene_json.meta?.style || state.style,
+        dry_run: $("dryRunCheck").checked,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+    $("videoResultCard").classList.add("hidden");
+    renderStatusUI({
+      job_id: data.job_id,
+      status: "queued",
+      progress_percent: 5,
+      current_step_ar: "تم إرسال المهمة لـ GitHub Actions...",
+      steps: [],
+    });
+    switchTab("render");
+    startPolling(data.job_id);
+    showToast("بدأ الريندر — تابع التقدم لحظة بلحظة");
+  } catch (err) {
+    showToast(`تعذر بدء الريندر: ${err.message}`, 4500);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ---------------- Boot ----------------
+function init() {
+  renderStyleGrid();
+  Object.keys(DROPDOWN_CONFIGS).forEach(renderCustomDropdown);
+  loadHistory();
+
+  // Tabs
+  document.querySelectorAll(".tab-btn").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+  document.querySelectorAll("[data-goto]").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.goto)));
+
+  // Mode toggle
+  document.querySelectorAll(".seg-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.mode = btn.dataset.mode;
+      document.querySelectorAll(".seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      $("inputLabel").textContent = state.mode === "script" ? "الصق السكريبت الجاهز هنا" : "اشرح فكرة الفيديو أو الموضوع";
+    });
+  });
+
+  // Quick topic chips
+  document.querySelectorAll(".chip").forEach((c) => {
+    c.addEventListener("click", () => {
+      $("topicInput").value = c.dataset.sample;
+      showToast("تم نسخ المثال — اضغط توليد السكريبت");
+    });
+  });
+
+  // Accordion
+  $("advToggle").addEventListener("click", () => {
+    const acc = $("advToggle").closest(".accordion");
+    const open = acc.classList.toggle("open");
+    $("advBody").classList.toggle("hidden", !open);
+    $("advToggle").setAttribute("aria-expanded", String(open));
+  });
+
+  // Buttons
+  $("btnGenerateScript").addEventListener("click", generateScript);
+  $("btnQuickDemo").addEventListener("click", loadEinsteinDemo);
+  $("btnStartRender").addEventListener("click", startRender);
+  $("btnRefreshStatus").addEventListener("click", pollStatusOnce);
+  $("btnDownloadMp4").addEventListener("click", downloadMp4Reliable);
+
+  // Scenes Card / JSON switch
+  $("viewCardsBtn").addEventListener("click", () => {
+    $("viewCardsBtn").classList.add("active");
+    $("viewJsonBtn").classList.remove("active");
+    $("scenesList").classList.remove("hidden");
+    $("jsonEditorWrap").classList.add("hidden");
+  });
+  $("viewJsonBtn").addEventListener("click", () => {
+    $("viewJsonBtn").classList.add("active");
+    $("viewCardsBtn").classList.remove("active");
+    $("jsonEditorWrap").classList.remove("hidden");
+    $("scenesList").classList.add("hidden");
+  });
+  $("btnApplyJson").addEventListener("click", () => {
+    try {
+      const parsed = JSON.parse($("sceneJsonEditor").value);
+      state.project.scene_json = normalizeSceneLocal(parsed, state.project.title);
+      renderScenesTab();
+      upsertHistory(state.project);
+      showToast("تم حفظ تعديلات JSON");
+    } catch (err) {
+      showToast(`JSON غير صالح: ${err.message}`);
+    }
+  });
+  $("btnAddScene").addEventListener("click", () => {
+    if (!state.project) return loadEinsteinDemo();
+    const sc = state.project.scene_json.scenes;
+    const lastEnd = sc.length ? Number(sc[sc.length - 1].end_sec) : 0;
+    sc.push({
+      id: `s${sc.length + 1}`,
+      start_sec: lastEnd,
+      end_sec: lastEnd + 4,
+      speaker: "host",
+      headline: "عنوان المشهد الجديد",
+      narration: "اكتب التعليق الصوتي للمشهد هنا",
+      visual_type: ["clocks", "light", "formula", "bars"][sc.length % 4],
+    });
+    state.project.scene_json = normalizeSceneLocal(state.project.scene_json, state.project.title);
+    renderScenesTab();
+    upsertHistory(state.project);
+  });
+
+  // History clear
+  $("btnClearHistory").addEventListener("click", () => {
+    state.history = [];
+    saveHistory();
+    showToast("تم مسح السجل");
+  });
+
+  // Worker settings
+  $("workerUrlInput").value = state.workerUrl;
+  $("btnSaveWorker").addEventListener("click", () => {
+    state.workerUrl = $("workerUrlInput").value.trim().replace(/\/$/, "");
+    localStorage.setItem(STORAGE_KEYS.workerUrl, state.workerUrl);
+    checkHealth();
+    showToast("تم حفظ رابط الـ Worker");
+  });
+
+  checkHealth();
+
+  // Resume active render job if refreshed
+  const savedJob = localStorage.getItem(STORAGE_KEYS.activeJob);
+  if (savedJob && state.workerUrl) {
+    startPolling(savedJob);
+  }
+
+  // Register PWA Service Worker
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+}
+
+document.addEventListener("DOMContentLoaded", init);

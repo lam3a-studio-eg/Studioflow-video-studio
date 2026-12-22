@@ -1,15 +1,15 @@
 /**
- * Maps GitHub Actions workflow steps to clear Arabic labels and progress %.
- * Pure module — testable directly in Node.js.
+ * Maps GitHub Actions workflow steps to clear Arabic labels and real progress %.
+ * Only counts conclusion === "success" so skipped steps after failure never inflate %.
  */
 
 export const STEP_LABELS_AR = [
   { match: /checkout/i, label: "تجهيز المشروع" },
   { match: /setup node/i, label: "تجهيز البيئة" },
-  { match: /ffmpeg|fonts|arabic/i, label: "تثبيت FFmpeg والخطوط العربية" },
+  { match: /chromium|chrome|playwright|ffmpeg|fonts|arabic/i, label: "تثبيت Chromium وFFmpeg والخطوط العربية" },
   { match: /materialize|inputs/i, label: "تجهيز ملفات المشاهد والصوت" },
   { match: /validate|contract/i, label: "فحص ملف المشاهد" },
-  { match: /render mp4|render|audio mix/i, label: "ريندر الفيديو والمكساج" },
+  { match: /render mp4|render|audio mix|voice/i, label: "توليد الصوت وريندر الفيديو" },
   { match: /ffprobe|qa/i, label: "فحص الجودة" },
   { match: /r2/i, label: "رفع إلى التخزين السحابي" },
   { match: /upload.*artifact/i, label: "رفع الفيديو" },
@@ -24,9 +24,6 @@ export function translateStepNameAr(name = "") {
   return name || "جاري التنفيذ";
 }
 
-/**
- * Filter out internal GitHub Post/Complete boilerplate steps for cleaner UX.
- */
 function isUserVisibleStep(step) {
   const n = String(step?.name || "");
   if (/^post /i.test(n) || /^complete job$/i.test(n) || /^set up job$/i.test(n)) {
@@ -38,7 +35,7 @@ function isUserVisibleStep(step) {
 export function mapRunProgress(run, jobs = []) {
   const runStatus = run?.status || "queued";
   const conclusion = run?.conclusion || null;
-  const rawSteps = jobs.flatMap((j) => Array.isArray(j.steps) ? j.steps : []);
+  const rawSteps = jobs.flatMap((j) => (Array.isArray(j.steps) ? j.steps : []));
   const visibleRaw = rawSteps.filter(isUserVisibleStep);
   const effectiveSteps = visibleRaw.length > 0 ? visibleRaw : rawSteps;
 
@@ -58,7 +55,6 @@ export function mapRunProgress(run, jobs = []) {
   if (runStatus === "completed" && conclusion === "success") {
     progressPercent = 100;
   } else if (totalSteps > 0) {
-    // Give a small slice for an active in-progress step so the bar feels alive
     const partial = runningStep ? 0.5 : 0;
     progressPercent = Math.min(95, Math.round(((completedSteps + partial) / totalSteps) * 100));
   } else if (runStatus === "in_progress") {
