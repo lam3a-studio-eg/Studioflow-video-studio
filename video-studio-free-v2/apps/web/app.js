@@ -289,15 +289,33 @@ const STYLE_AUTO_PRESETS = {
   }
 };
 function applyStyleAutoPreset(styleId) {
+  if (typeof STYLE_AUTO_PRESETS === "undefined" || typeof state === "undefined") return;
   const p = STYLE_AUTO_PRESETS[styleId] || STYLE_AUTO_PRESETS["kinetic-promo"];
-  if (!p || typeof state === "undefined") return;
+  if (!p) return;
   state.dialect = p.dialect;
   state.archetype = p.archetype;
+  state.mood = p.mood;
   state.musicMood = p.mood;
   state.bpm = p.bpm;
   state.sfxIntensity = p.sfx_intensity;
   state.rhythm = p.rhythm;
   state.mediaMode = p.media_mode;
+  state.allowArchival = p.allow_archival_footage !== false;
+  if (p.cast_preset && typeof CAST_PRESETS_UI !== "undefined" && CAST_PRESETS_UI[p.cast_preset]) {
+    state.castPreset = p.cast_preset;
+    state.cast = CAST_PRESETS_UI[p.cast_preset].map((c) => ({ ...c }));
+  }
+  if (typeof renderCustomDropdown === "function") {
+    ["dialect", "archetype", "mood", "sfx"].forEach((k) => {
+      try { renderCustomDropdown(k); } catch (_) {}
+    });
+  }
+  document.querySelectorAll(".rhythm-btn").forEach((b) => {
+    b.classList.toggle("active", (b.dataset.rhythm || "balanced") === state.rhythm);
+  });
+  document.querySelectorAll(".cast-preset-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.preset === state.castPreset);
+  });
 }
 
 /**
@@ -698,6 +716,7 @@ function renderStyleGrid() {
   grid.querySelectorAll(".style-card").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.style = btn.dataset.style;
+      applyStyleAutoPreset(state.style);
       renderStyleGrid();
   renderCastPanel();
   document.querySelectorAll(".rhythm-btn").forEach((btn) => {
