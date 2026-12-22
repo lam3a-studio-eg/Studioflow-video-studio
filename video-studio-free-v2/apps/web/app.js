@@ -1,3 +1,305 @@
+const STYLE_AUTO_PRESETS = {
+  "kinetic-promo": {
+    "dialect": "eg",
+    "archetype": "trend",
+    "mood": "upbeat_funk",
+    "bpm": 120,
+    "sfx_intensity": "high",
+    "rhythm": "fast",
+    "multi_speaker": false,
+    "allow_archival_footage": false,
+    "media_mode": "auto",
+    "cast_preset": null
+  },
+  "8bit": {
+    "dialect": "eg",
+    "archetype": "teach",
+    "mood": "chiptune_8bit",
+    "bpm": 126,
+    "sfx_intensity": "high",
+    "rhythm": "fast",
+    "multi_speaker": false,
+    "allow_archival_footage": false,
+    "media_mode": "graphics_only",
+    "cast_preset": null
+  },
+  "dark-comedy": {
+    "dialect": "eg",
+    "archetype": "comedy",
+    "mood": "upbeat_funk",
+    "bpm": 112,
+    "sfx_intensity": "high",
+    "rhythm": "dynamic",
+    "multi_speaker": false,
+    "allow_archival_footage": false,
+    "media_mode": "graphics_only",
+    "cast_preset": null
+  },
+  "vox-map": {
+    "dialect": "ms",
+    "archetype": "doc",
+    "mood": "documentary_drone",
+    "bpm": 92,
+    "sfx_intensity": "medium",
+    "rhythm": "balanced",
+    "multi_speaker": false,
+    "allow_archival_footage": true,
+    "media_mode": "archival",
+    "cast_preset": null
+  },
+  "data-race": {
+    "dialect": "ms",
+    "archetype": "news",
+    "mood": "tech_pulse",
+    "bpm": 110,
+    "sfx_intensity": "medium",
+    "rhythm": "dynamic",
+    "multi_speaker": false,
+    "allow_archival_footage": false,
+    "media_mode": "graphics_only",
+    "cast_preset": null
+  },
+  "documentary": {
+    "dialect": "ms",
+    "archetype": "doc",
+    "mood": "documentary_drone",
+    "bpm": 84,
+    "sfx_intensity": "low",
+    "rhythm": "balanced",
+    "multi_speaker": false,
+    "allow_archival_footage": true,
+    "media_mode": "archival",
+    "cast_preset": null
+  },
+  "chat-story": {
+    "dialect": "eg",
+    "archetype": "story",
+    "mood": "lofi_warm",
+    "bpm": 96,
+    "sfx_intensity": "medium",
+    "rhythm": "dynamic",
+    "multi_speaker": true,
+    "allow_archival_footage": false,
+    "media_mode": "graphics_only",
+    "cast_preset": "comedy_friends"
+  },
+  "whiteboard": {
+    "dialect": "eg",
+    "archetype": "teach",
+    "mood": "lofi_warm",
+    "bpm": 96,
+    "sfx_intensity": "low",
+    "rhythm": "balanced",
+    "multi_speaker": false,
+    "allow_archival_footage": false,
+    "media_mode": "graphics_only",
+    "cast_preset": null
+  },
+  "apple-launch": {
+    "dialect": "ms",
+    "archetype": "ads",
+    "mood": "tech_pulse",
+    "bpm": 108,
+    "sfx_intensity": "medium",
+    "rhythm": "balanced",
+    "multi_speaker": false,
+    "allow_archival_footage": true,
+    "media_mode": "auto",
+    "cast_preset": null
+  },
+  "manim": {
+    "dialect": "ms",
+    "archetype": "teach",
+    "mood": "ambient_minimal",
+    "bpm": 88,
+    "sfx_intensity": "low",
+    "rhythm": "slow",
+    "multi_speaker": false,
+    "allow_archival_footage": false,
+    "media_mode": "graphics_only",
+    "cast_preset": null
+  },
+  "audiogram": {
+    "dialect": "eg",
+    "archetype": "story",
+    "mood": "lofi_warm",
+    "bpm": 90,
+    "sfx_intensity": "low",
+    "rhythm": "balanced",
+    "multi_speaker": false,
+    "allow_archival_footage": false,
+    "media_mode": "graphics_only",
+    "cast_preset": null
+  },
+  "swiss-editorial": {
+    "dialect": "ms",
+    "archetype": "news",
+    "mood": "ambient_minimal",
+    "bpm": 92,
+    "sfx_intensity": "low",
+    "rhythm": "balanced",
+    "multi_speaker": false,
+    "allow_archival_footage": true,
+    "media_mode": "auto",
+    "cast_preset": null
+  },
+  "stickman": {
+    "dialect": "eg",
+    "archetype": "teach",
+    "mood": "lofi_warm",
+    "bpm": 104,
+    "sfx_intensity": "medium",
+    "rhythm": "balanced",
+    "multi_speaker": false,
+    "allow_archival_footage": false,
+    "media_mode": "graphics_only",
+    "cast_preset": null
+  },
+  "shotcraft": {
+    "dialect": "ms",
+    "archetype": "ads",
+    "mood": "tech_pulse",
+    "bpm": 114,
+    "sfx_intensity": "medium",
+    "rhythm": "dynamic",
+    "multi_speaker": false,
+    "allow_archival_footage": true,
+    "media_mode": "auto",
+    "cast_preset": null
+  },
+  "custom": {
+    "dialect": "eg",
+    "archetype": "teach",
+    "mood": "tech_pulse",
+    "bpm": 100,
+    "sfx_intensity": "medium",
+    "rhythm": "balanced",
+    "multi_speaker": false,
+    "allow_archival_footage": true,
+    "media_mode": "auto",
+    "cast_preset": null
+  },
+  "isometric-3d": {
+    "dialect": "ms",
+    "archetype": "teach",
+    "mood": "tech_pulse",
+    "bpm": 106,
+    "sfx_intensity": "medium",
+    "rhythm": "balanced",
+    "multi_speaker": false,
+    "allow_archival_footage": false,
+    "media_mode": "graphics_only",
+    "cast_preset": null
+  },
+  "parallax-depth-3d": {
+    "dialect": "ms",
+    "archetype": "doc",
+    "mood": "dramatic_tension",
+    "bpm": 94,
+    "sfx_intensity": "medium",
+    "rhythm": "balanced",
+    "multi_speaker": false,
+    "allow_archival_footage": true,
+    "media_mode": "archival",
+    "cast_preset": null
+  },
+  "glassmorphism-ui": {
+    "dialect": "eg",
+    "archetype": "ads",
+    "mood": "tech_pulse",
+    "bpm": 112,
+    "sfx_intensity": "medium",
+    "rhythm": "balanced",
+    "multi_speaker": false,
+    "allow_archival_footage": false,
+    "media_mode": "auto",
+    "cast_preset": null
+  },
+  "stickman-2d": {
+    "dialect": "eg",
+    "archetype": "teach",
+    "mood": "lofi_warm",
+    "bpm": 102,
+    "sfx_intensity": "medium",
+    "rhythm": "balanced",
+    "multi_speaker": false,
+    "allow_archival_footage": false,
+    "media_mode": "graphics_only",
+    "cast_preset": null
+  },
+  "ascii-terminal": {
+    "dialect": "ms",
+    "archetype": "teach",
+    "mood": "chiptune_8bit",
+    "bpm": 118,
+    "sfx_intensity": "medium",
+    "rhythm": "fast",
+    "multi_speaker": false,
+    "allow_archival_footage": false,
+    "media_mode": "graphics_only",
+    "cast_preset": null
+  },
+  "podcast-studio": {
+    "dialect": "eg",
+    "archetype": "story",
+    "mood": "lofi_warm",
+    "bpm": 92,
+    "sfx_intensity": "low",
+    "rhythm": "balanced",
+    "multi_speaker": true,
+    "allow_archival_footage": false,
+    "media_mode": "graphics_only",
+    "cast_preset": "host_guest"
+  },
+  "debate-clash": {
+    "dialect": "ms",
+    "archetype": "news",
+    "mood": "dramatic_tension",
+    "bpm": 116,
+    "sfx_intensity": "high",
+    "rhythm": "dynamic",
+    "multi_speaker": true,
+    "allow_archival_footage": false,
+    "media_mode": "graphics_only",
+    "cast_preset": "debate_two"
+  },
+  "comedy-duo": {
+    "dialect": "eg",
+    "archetype": "comedy",
+    "mood": "upbeat_funk",
+    "bpm": 116,
+    "sfx_intensity": "high",
+    "rhythm": "dynamic",
+    "multi_speaker": true,
+    "allow_archival_footage": false,
+    "media_mode": "graphics_only",
+    "cast_preset": "comedy_friends"
+  },
+  "apple-keynote": {
+    "dialect": "ms",
+    "archetype": "ads",
+    "mood": "ambient_minimal",
+    "bpm": 98,
+    "sfx_intensity": "low",
+    "rhythm": "slow",
+    "multi_speaker": false,
+    "allow_archival_footage": true,
+    "media_mode": "auto",
+    "cast_preset": null
+  }
+};
+function applyStyleAutoPreset(styleId) {
+  const p = STYLE_AUTO_PRESETS[styleId] || STYLE_AUTO_PRESETS["kinetic-promo"];
+  if (!p || typeof state === "undefined") return;
+  state.dialect = p.dialect;
+  state.archetype = p.archetype;
+  state.musicMood = p.mood;
+  state.bpm = p.bpm;
+  state.sfxIntensity = p.sfx_intensity;
+  state.rhythm = p.rhythm;
+  state.mediaMode = p.media_mode;
+}
+
 /**
  * StudioFlow AI — Video Studio v5.0 (Mobile-First RTL Arabic)
  * - Custom styled dropdown menus (no plain native <select>)
@@ -684,7 +986,8 @@ async function generateScript() {
       const outRes = await fetch(`${state.workerUrl}/api/script-outline`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ input, duration_sec: durNum, dialect: state.dialect, style: state.style }),
+        body: JSON.stringify({ input, duration_sec: durNum, dialect: state.dialect,
+        media_mode: state.mediaMode || "auto", style: state.style }),
       });
       const outJson = await outRes.json();
       if (!outRes.ok || !outJson.ok) throw new Error(outJson.error || `HTTP ${outRes.status}`);

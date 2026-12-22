@@ -247,7 +247,8 @@ async function handleRender(request, env, cors) {
   const ref = env.GITHUB_REF || "main";
   const url = `https://api.github.com/repos/${env.GITHUB_REPO}/actions/workflows/${workflowFile}/dispatches`;
 
-  const normalizedScene = normalizeSceneJson(body.scene_json, { style: body.style || "kinetic-promo" });
+  const rawRenderDialect = String(body.dialect || body.scene_json?.meta?.dialect || "eg").toLowerCase();
+  const normalizedScene = normalizeSceneJson(body.scene_json, { style: body.style || body.scene_json?.meta?.style || "kinetic-promo", dialect: rawRenderDialect === "msa" ? "ms" : rawRenderDialect, archetype: body.archetype || body.voice_archetype || body.scene_json?.meta?.archetype || "teach", guest_archetype: body.guest_archetype || body.scene_json?.meta?.guest_archetype || "story", rhythm: body.rhythm || body.scene_json?.meta?.rhythm || "balanced", music_mood: body.music_mood || body.scene_json?.meta?.music_mood || "tech_pulse", bpm: Number(body.bpm || body.scene_json?.meta?.bpm || 0) || undefined, sfx_intensity: body.sfx_intensity || body.scene_json?.meta?.sfx_intensity || "medium", media_mode: body.media_mode || body.scene_json?.meta?.media_mode || "auto", allow_archival_footage: body.allow_archival_footage !== undefined ? Boolean(body.allow_archival_footage) : undefined, cast: Array.isArray(body.cast) ? body.cast : body.scene_json?.meta?.cast, cast_preset: body.cast_preset || body.scene_json?.meta?.cast_preset, platform: body.platform || body.scene_json?.meta?.platform, aspect_ratio: body.aspect_ratio || body.scene_json?.meta?.aspect_ratio });
   const sceneJsonStr = JSON.stringify(normalizedScene);
   let sceneB64 = "";
   let sceneUrl = "";

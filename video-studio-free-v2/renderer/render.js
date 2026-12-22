@@ -16,6 +16,7 @@ import { buildSrtCaptions } from "./captions.js";
 import { launchChromium } from "./cdp.js";
 import { generatePerSceneVoice } from "./voice.js";
 import { runQa } from "./qa.js";
+import { fetchMediaForScenes } from "./media-fetch.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -82,6 +83,19 @@ async function main() {
   const captureFps = Math.max(5, Math.min(outFps, args.renderFps || (durationSec > 180 ? 10 : (args.dryRun ? 10 : 15))));
   const totalFrames = Math.max(1, Math.ceil(durationSec * captureFps));
 
+  // 1b. Fetch copyright-free archival/stock media
+  const mediaMode = String(scene.meta?.media_mode || "auto").toLowerCase();
+  const allowArchival = scene.meta?.allow_archival_footage !== false && mediaMode !== "graphics_only" && !args.dryRun;
+  if (allowArchival) {
+    try {
+      const mRes = await fetchMediaForScenes(scene, path.join(tmpDir, "media"), { enabled: true, mediaMode });
+      if (mRes && mRes.updatedScene) scene = mRes.updatedScene;
+      console.log("[render] Media fetch done | matched=" + (mRes?.matched || 0) + " | attributions=" + (mRes?.attributionsPath || "none"));
+    } catch (err) {
+      console.warn("[render] Media fetch skipped:", err?.message || err);
+    }
+  }
+
   // 2. Synthesize soft ambient bed + subtle transition whoosh
   const bedWav = path.join(tmpDir, "bed.wav");
   const srtPath = path.join(tmpDir, "captions.srt");
@@ -111,8 +125,8 @@ async function main() {
     ffmpegArgs.push(
       "-filter_complex",
       "[1:a]aformat=channel_layouts=stereo,volume=1.0,asplit=2[vo_sc][vo_mix];" +
-      "[2:a]aformat=channel_layouts=stereo,volume=0.24[bed_raw];" +
-      "[bed_raw][vo_sc]sidechaincompress=threshold=0.04:ratio=6:attack=35:release=320[bed_duck];" +
+      "[2:a]aformat=channel_layouts=stereo,volume=0.52[bed_raw];" +
+      "[bed_raw][vo_sc]sidechaincompress=threshold=0.09:ratio=2.2:attack=50:release=400[bed_duck];" +
       "[vo_mix][bed_duck]amix=inputs=2:duration=longest:dropout_transition=2,loudnorm=I=-14:TP=-1.5:LRA=11[aout]",
       "-map",
       "0:v",

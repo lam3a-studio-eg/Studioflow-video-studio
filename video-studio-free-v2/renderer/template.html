@@ -92,7 +92,32 @@
     body.landscape .visual-stage { top: 248px; bottom: 204px; left: 100px; right: 100px; }
     body.landscape .captions-box { bottom: 48px; }
     body.landscape .captions-inner { font-size: 38px; padding: 14px 28px; }
-  </style>
+  /* STUDIOFLOW_24_SKINS */
+body[data-style="documentary"] { --bg: #0f1318; --accent: #d4a359; --panel: rgba(18,22,28,0.84); }
+body[data-style="vox-map"] { --bg: #16181c; --accent: #facc15; --panel: rgba(24,26,32,0.86); }
+body[data-style="8bit"] { --bg: #0d1021; --accent: #39ff14; --panel: rgba(16,22,42,0.92); }
+body[data-style="dark-comedy"] { --bg: #181024; --accent: #ff5d8f; --panel: rgba(30,18,44,0.88); }
+body[data-style="data-race"] { --bg: #0b1120; --accent: #38bdf8; --panel: rgba(15,23,42,0.88); }
+body[data-style="chat-story"] { --bg: #0b141a; --accent: #25d366; --panel: rgba(17,27,33,0.9); }
+body[data-style="whiteboard"] { --bg: #f6f4ee; --accent: #2563eb; --panel: rgba(255,255,255,0.92); color: #111827; }
+body[data-style="apple-launch"], body[data-style="apple-keynote"] { --bg: #050507; --accent: #f5f5f7; --panel: rgba(20,20,24,0.82); }
+body[data-style="manim"] { --bg: #0c0d14; --accent: #60a5fa; --panel: rgba(15,18,30,0.88); }
+body[data-style="audiogram"] { --bg: #12101a; --accent: #a78bfa; --panel: rgba(24,20,38,0.88); }
+body[data-style="swiss-editorial"] { --bg: #f4f2ec; --accent: #dc2626; --panel: rgba(255,255,255,0.92); color: #111827; }
+body[data-style="stickman"], body[data-style="stickman-2d"] { --bg: #fbfaf5; --accent: #f97316; --panel: rgba(255,255,255,0.94); color: #111827; }
+body[data-style="shotcraft"] { --bg: #111318; --accent: #e11d48; --panel: rgba(20,22,30,0.86); }
+body[data-style="kinetic-promo"] { --bg: #0a0a0f; --accent: #22d3ee; --panel: rgba(16,18,28,0.88); }
+body[data-style="isometric-3d"] { --bg: #0f172a; --accent: #14b8a6; --panel: rgba(18,28,48,0.86); }
+body[data-style="parallax-depth-3d"] { --bg: #090d16; --accent: #f59e0b; --panel: rgba(12,18,28,0.84); }
+body[data-style="glassmorphism-ui"] { --bg: #0f1020; --accent: #818cf8; --panel: rgba(255,255,255,0.12); backdrop-filter: blur(18px); }
+body[data-style="ascii-terminal"] { --bg: #050805; --accent: #22c55e; --panel: rgba(8,20,8,0.92); font-family: monospace; }
+body[data-style="podcast-studio"] { --bg: #141118; --accent: #fb923c; --panel: rgba(28,22,34,0.9); }
+body[data-style="debate-clash"] { --bg: #140c12; --accent: #ef4444; --panel: rgba(32,14,22,0.9); }
+body[data-style="comedy-duo"] { --bg: #1a1220; --accent: #fbbf24; --panel: rgba(34,20,42,0.9); }
+body[data-style="custom"] { --bg: #0e131b; --accent: #38bdf8; --panel: rgba(18,24,34,0.86); }
+.sf-archival-bg { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; transition: transform 0.25s linear; opacity: 0.92; }
+.sf-archival-scrim { position: fixed; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0.52) 55%, rgba(0,0,0,0.82) 100%); pointer-events: none; }
+</style>
 </head>
 <body>
   <div id="stage">
@@ -125,6 +150,14 @@
   </div>
 
   <script>
+// SOLO_BLOCK_DIALOGUE
+const SF_DIALOGUE_STYLES = new Set(["podcast-studio","debate-clash","comedy-duo","chat-story"]);
+const SF_DIALOGUE_TYPES = new Set(["debate_split","podcast_stage","comedy_duo_stage","chat_thread"]);
+function sfResolveVisualType(st, vt) {
+  if (!SF_DIALOGUE_STYLES.has(String(st || "")) && SF_DIALOGUE_TYPES.has(String(vt || ""))) return "keynote_card";
+  return vt || "keynote_card";
+}
+
     let SCENE = window.__SCENE__ || { meta: {}, scenes: [] };
     let WORDS = (window.__WORDS__ && window.__WORDS__.words) || [];
     let W = Number(SCENE.meta?.width || 1080);

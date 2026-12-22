@@ -142,8 +142,9 @@ async function callTtsWithRetry({ base, token, text, dialect, character, emotion
     try {
       const payload = {
         text: text.slice(0, 4800),
-        dialect: dialect || "eg",
-        character: character || `${dialect || "eg"}_teach`,
+        dialect: (dialect === "msa" ? "ms" : (dialect || "eg")),
+        character: character || `${(dialect === "msa" ? "ms" : (dialect || "eg"))}_teach`,
+        voice: character || `${(dialect === "msa" ? "ms" : (dialect || "eg"))}_teach`,
         format: "wav",
         sfx: false,
       };

@@ -1,3 +1,11 @@
+function trimArabicWords(str, maxLen = 58) {
+  const s = String(str || "").replace(/\s+/g, " ").trim();
+  if (s.length <= maxLen) return s;
+  const cut = s.slice(0, maxLen);
+  const sp = cut.lastIndexOf(" ");
+  return (sp > 16 ? cut.slice(0, sp) : cut).trim();
+}
+
 /**
  * StudioFlow AI v5.1 — Normalizes LLM output & user-edited scene payloads into valid scene.json.
  *   - Recursively selects the LONGEST array of scene-like objects across all aliases
@@ -88,7 +96,7 @@ export function normalizeSceneJson(input, fallbackMeta = {}) {
   const rawMapped = rawScenes.map((s, idx) => ({
     ...s,
     narration: String(s?.narration || s?.voiceover || s?.text || s?.line || s?.caption || s?.headline || `مشهد ${idx + 1}`).trim(),
-    headline: String(s?.headline || s?.narration || s?.text || `مشهد ${idx + 1}`).trim().slice(0, 54),
+    headline: trimArabicWords(s?.headline || s?.narration || s?.text || `Scene ${idx + 1}`, 58),
   }));
 
   const deduped = fallbackMeta.skip_dedup
@@ -106,7 +114,10 @@ export function normalizeSceneJson(input, fallbackMeta = {}) {
     fallbackMeta.multi_speaker ||
     (Array.isArray(rawCast) && rawCast.length >= 2)
   );
-  const dialect = String(metaSrc.dialect || fallbackMeta.dialect || "eg");
+  const rawDialect = String(metaSrc.dialect || fallbackMeta.dialect || "eg").toLowerCase();
+  const dialect = rawDialect === "msa" ? "ms" : rawDialect;
+  const mediaMode = String(metaSrc.media_mode || fallbackMeta.media_mode || "auto").toLowerCase();
+  const allowArchival = metaSrc.allow_archival_footage !== undefined ? Boolean(metaSrc.allow_archival_footage) : (fallbackMeta.allow_archival_footage !== undefined ? Boolean(fallbackMeta.allow_archival_footage) : mediaMode !== "graphics_only");
   const hostArchetype = String(metaSrc.archetype || fallbackMeta.archetype || "teach");
   const guestArchetype = String(metaSrc.guest_archetype || fallbackMeta.guest_archetype || "story");
 
@@ -155,6 +166,9 @@ export function normalizeSceneJson(input, fallbackMeta = {}) {
       end_sec: end,
       speaker,
       emotion,
+      broll_query: String(s?.broll_query || s?.media_query || "").trim().slice(0, 120),
+      media_type: ["video","image","auto","none"].includes(String(s?.media_type || "").toLowerCase()) ? String(s.media_type).toLowerCase() : "auto",
+      broll_preference: String(s?.broll_preference || "").trim().slice(0, 80),
       narration: s.narration,
       on_screen: String(s?.on_screen || s?.visual || ""),
       headline: s.headline,
@@ -198,6 +212,8 @@ export function normalizeSceneJson(input, fallbackMeta = {}) {
       archetype: hostArchetype,
       multi_speaker: multiSpeaker,
       guest_archetype: guestArchetype,
+      media_mode: mediaMode,
+      allow_archival_footage: allowArchival,
       cast_preset: castPreset,
       cast,
       captions: String(metaSrc.captions || fallbackMeta.captions || "rtl_karaoke"),

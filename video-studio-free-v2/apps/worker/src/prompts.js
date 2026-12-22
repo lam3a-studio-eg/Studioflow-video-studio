@@ -85,7 +85,8 @@ export function buildSystemPrompt({
   madarNoPrices = false,
   selectedSkillRules = [],
 }) {
-  const dialectRule = DIALECT_RULES[dialect] || DIALECT_RULES.eg;
+  const normDialect = dialect === "msa" ? "ms" : dialect;
+  const dialectRule = DIALECT_RULES[normDialect] || DIALECT_RULES.ms || DIALECT_RULES.eg;
   const rSpec = getRhythmSpec(rhythm);
   const isDialogue = Boolean(multiSpeaker || isMultiSpeakerStyle(style));
   const resolvedCast = isDialogue
@@ -186,6 +187,8 @@ Return STRICT valid JSON only (no markdown fences, no commentary) matching this 
       "duration_sec": ${durationSec},
       "dialect": "${dialect}",
       "archetype": "${archetype}",
+      "media_mode": "auto",
+      "broll_query": "concise English archival search query",
       "multi_speaker": ${isDialogue},
       "captions": "rtl_karaoke",
       "brand_preset": "${brandPreset}",
@@ -215,3 +218,31 @@ Return STRICT valid JSON only (no markdown fences, no commentary) matching this 
   }
 }`;
 }
+
+export const UNIVERSAL_VISUAL_RULE = "Every scene MUST visually illustrate its exact spoken sentence. Include a concise English broll_query (2-6 words) and media_type (video|image|auto|none) for archival/stock matching; use none for pure charts/equations.";
+export const STYLE_WRITING_RULES = {
+  "kinetic-promo": "Clear, crisp, high-retention scripting matched strictly to the selected style and topic.",
+  "8bit": "Clear, crisp, high-retention scripting matched strictly to the selected style and topic.",
+  "dark-comedy": "Punchy comedic setup-twist rhythm in natural Egyptian Arabic with expressive reactions.",
+  "vox-map": "Write factual historical/scientific narrative with real dates and clean transitions. Never invent fake jokes.",
+  "data-race": "Clear, crisp, high-retention scripting matched strictly to the selected style and topic.",
+  "documentary": "Write factual historical/scientific narrative with real dates and clean transitions. Never invent fake jokes.",
+  "chat-story": "Natural multi-speaker turns with distinct viewpoints and smooth handoffs.",
+  "whiteboard": "Clear, crisp, high-retention scripting matched strictly to the selected style and topic.",
+  "apple-launch": "Clear, crisp, high-retention scripting matched strictly to the selected style and topic.",
+  "manim": "Clear, crisp, high-retention scripting matched strictly to the selected style and topic.",
+  "audiogram": "Clear, crisp, high-retention scripting matched strictly to the selected style and topic.",
+  "swiss-editorial": "Clear, crisp, high-retention scripting matched strictly to the selected style and topic.",
+  "stickman": "Clear, crisp, high-retention scripting matched strictly to the selected style and topic.",
+  "shotcraft": "Clear, crisp, high-retention scripting matched strictly to the selected style and topic.",
+  "custom": "Clear, crisp, high-retention scripting matched strictly to the selected style and topic.",
+  "isometric-3d": "Clear, crisp, high-retention scripting matched strictly to the selected style and topic.",
+  "parallax-depth-3d": "Write factual historical/scientific narrative with real dates and clean transitions. Never invent fake jokes.",
+  "glassmorphism-ui": "Clear, crisp, high-retention scripting matched strictly to the selected style and topic.",
+  "stickman-2d": "Clear, crisp, high-retention scripting matched strictly to the selected style and topic.",
+  "ascii-terminal": "Clear, crisp, high-retention scripting matched strictly to the selected style and topic.",
+  "podcast-studio": "Natural multi-speaker turns with distinct viewpoints and smooth handoffs.",
+  "debate-clash": "Natural multi-speaker turns with distinct viewpoints and smooth handoffs.",
+  "comedy-duo": "Punchy comedic setup-twist rhythm in natural Egyptian Arabic with expressive reactions.",
+  "apple-keynote": "Clear, crisp, high-retention scripting matched strictly to the selected style and topic."
+};
