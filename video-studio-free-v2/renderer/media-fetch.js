@@ -163,7 +163,7 @@ export async function fetchMediaForScenes(scene, tmpDir, options = {}) {
     const s = scene.scenes[i];
     const mType = String(s.media_type || "auto").toLowerCase();
     const query = String(s.broll_query || "").trim();
-    if (mType === "none" || !query) continue;
+    if (mType === "none" || !query) { console.log("[media-fetch] scene " + (i + 1) + " skipped (type=" + mType + ", empty query)"); continue; }
 
     let candidates = [];
     try {
@@ -180,6 +180,7 @@ export async function fetchMediaForScenes(scene, tmpDir, options = {}) {
       continue;
     }
 
+    console.log("[media-fetch] scene " + (i + 1) + " query=" + JSON.stringify(query) + " candidates=" + candidates.length);
     const picked = candidates.find((c) => !usedIds.has(c.id));
     if (!picked) continue;
 
