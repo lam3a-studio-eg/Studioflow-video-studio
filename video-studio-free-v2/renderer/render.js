@@ -209,6 +209,13 @@ async function main() {
   }
 
   // 5. Run ffprobe QA gate
+  try {
+    const resolvedPath = path.join(path.dirname(args.scene), "scene.resolved.json");
+    fs.writeFileSync(resolvedPath, JSON.stringify(scene, null, 2), "utf8");
+    console.log("[render] Saved voice-synced scene -> " + resolvedPath);
+  } catch (e) {
+    console.warn("[render] Could not save scene.resolved.json:", e?.message || e);
+  }
   const qa = runQa(args.out, scene);
   const manifest = {
     ok: qa.ok,
