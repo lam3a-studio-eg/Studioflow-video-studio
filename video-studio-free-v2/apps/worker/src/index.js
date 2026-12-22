@@ -290,7 +290,7 @@ async function handleRender(request, env, cors) {
       inputs: {
         job_id: jobId,
         scene_json_b64: sceneB64,
-        scene_url: sceneUrl,
+        ...(sceneUrl ? { scene_url: sceneUrl } : {}),
         words_json_b64: body.words_json ? toBase64Utf8(JSON.stringify(body.words_json)) : "",
         voice_url: String(body.voice_url || ""),
         style: String(body.style || normalizedScene.meta?.style || "kinetic-promo"),
@@ -301,7 +301,7 @@ async function handleRender(request, env, cors) {
 
   if (!ghRes.ok) {
     const errText = await ghRes.text();
-    return jsonResponse({ error: "GitHub dispatch failed", status: ghRes.status, detail: errText.slice(0, 400) }, 502, cors);
+    return jsonResponse({ error: `GitHub dispatch failed (HTTP ${ghRes.status}): ${errText.slice(0, 220)}`, status: ghRes.status, detail: errText.slice(0, 400) }, 502, cors);
   }
 
   const r2Url = env.R2_PUBLIC_BASE_URL
