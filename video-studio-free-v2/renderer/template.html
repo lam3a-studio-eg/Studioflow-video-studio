@@ -136,7 +136,7 @@
     .captions-box {
       position: absolute; left: 48px; right: 48px; bottom: 72px; z-index: 22; text-align: center;
     }
-    .captions-inner {
+    .captions-inner { text-wrap: balance !important; line-break: loose;
       display: inline-block; max-width: 96%;
       padding: 18px 30px; border-radius: 22px;
       background: var(--cap-bg, rgba(8, 11, 16, 0.86));
@@ -170,7 +170,7 @@
 
     /* Landscape tuning */
     body.landscape .top-bar { top: 36px; left: 72px; right: 72px; }
-    body.landscape #heroStage { padding: 110px 72px 190px; }
+    body.landscape:not(.fullbleed-wb) #heroStage { padding: 110px 72px 190px; }
     body.landscape #docTimeline { bottom: 184px; left: 72px; right: 72px; }
     body.landscape .captions-box { bottom: 44px; left: 72px; right: 72px; }
     body.landscape .captions-inner { font-size: 34px; padding: 12px 26px; }
@@ -212,6 +212,21 @@
     body[data-style="8bit"] .crt-scanlines { display: block; }
     body[data-style="documentary"] .letterbox-bar,
     body[data-style="parallax-depth-3d"] .letterbox-bar { height: 22px; }
+    body[data-style="whiteboard"] #heroStage,
+    body[data-style="stickman"] #heroStage,
+    body[data-style="stickman-2d"] #heroStage {
+      padding: 0 !important;
+      display: block !important;
+    }
+    body[data-style="whiteboard"] #visualHost,
+    body[data-style="stickman"] #visualHost,
+    body[data-style="stickman-2d"] #visualHost {
+      position: absolute !important;
+      inset: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      display: block !important;
+    }
     body[data-style="whiteboard"] #stage,
     body[data-style="stickman"] #stage,
     body[data-style="stickman-2d"] #stage {
@@ -236,6 +251,13 @@
   /* v7.0 Landscape 16:9 clean vertical spacing (zero map/dossier/timeline overlap) */
   body.landscape #visualHost { padding-top: 58px !important; padding-bottom: 155px !important; justify-content: flex-start !important; }
   body.landscape #visualHost > * { transform: scale(0.68); transform-origin: center top; }
+  body.landscape[data-style="stickman"] #visualHost,
+  body.landscape[data-style="stickman-2d"] #visualHost,
+  body.landscape[data-style="whiteboard"] #visualHost { padding: 0 !important; }
+  body.landscape[data-style="stickman"] #visualHost > *,
+  body.landscape[data-style="stickman-2d"] #visualHost > *,
+  body.landscape[data-style="whiteboard"] #visualHost > * { transform: none !important; }
+
   body.landscape #docTimeline { bottom: 118px !important; }
 
   
@@ -274,10 +296,10 @@
   body[data-platform="instagram_reels"] #visualHost,
   body[data-platform="facebook_reels"] #visualHost,
   body[data-platform="youtube_shorts"] #visualHost { justify-content: center !important; }
-  body[data-platform="tiktok"] #visualHost > *,
-  body[data-platform="instagram_reels"] #visualHost > *,
-  body[data-platform="facebook_reels"] #visualHost > *,
-  body[data-platform="youtube_shorts"] #visualHost > * { transform: scale(0.82); transform-origin: center center; }
+  body[data-platform="tiktok"]:not(.fullbleed-wb) #visualHost > *,
+  body[data-platform="instagram_reels"]:not(.fullbleed-wb) #visualHost > *,
+  body[data-platform="facebook_reels"]:not(.fullbleed-wb) #visualHost > *,
+  body[data-platform="youtube_shorts"]:not(.fullbleed-wb) #visualHost > * { transform: scale(0.82); transform-origin: center center; }
 
   /* Feed 4:5: Instagram Feed, Facebook Feed, LinkedIn */
   body[data-platform="instagram_feed"] .top-bar,
@@ -330,7 +352,7 @@
     transform-origin: center center !important;
   }
   @media (max-width: 640px) {
-    body:not(.landscape) #heroStage > div {
+    body:not(.landscape):not(.fullbleed-wb) #heroStage > div {
       transform: scale(0.84) !important;
     }
   }
@@ -352,7 +374,7 @@
     align-items: center !important;
     justify-content: center !important;
   }
-  body.landscape #heroStage > div {
+  body.landscape:not(.fullbleed-wb) #heroStage > div {
     transform: scale(0.70) !important;
     transform-origin: center center !important;
     max-width: 90% !important;
@@ -381,7 +403,124 @@
   body[data-style="glassmorphism-ui"] #heroStage {
     overflow: visible !important;
   }
-  </style>
+  
+  /* v8.9 Full-Bleed Cinema Mode (ZERO boxed center cards, floating upper subtitles!) */
+  body.fullbleed-wb .grid-overlay, body.fullbleed-wb #bgCanvas { opacity: 0 !important; }
+  body.fullbleed-wb #heroStage {
+    padding: 0 !important;
+    inset: 0 !important;
+  }
+  body.fullbleed-wb #visualHost {
+    position: fixed !important;
+    top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
+    width: 100vw !important; height: 100vh !important;
+    padding: 0 !important; margin: 0 !important; transform: none !important;
+  }
+  body.fullbleed-wb #visualHost,
+  body.fullbleed-wb #visualHost > [data-fullbleed="true"] {
+    transform: none !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.fullbleed-wb .hud, body.fullbleed-wb #topHud,
+  body.fullbleed-wb .top-bar,
+  body.fullbleed-wb .hud-top {
+    top: 22px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+  body.fullbleed-wb .progress-track {
+    bottom: 2.5% !important; left: 6% !important; right: 6% !important; z-index: 45 !important;
+  }
+  body.fullbleed-wb .progress-wrap,
+  body.fullbleed-wb .progress-bar,
+  body.fullbleed-wb #progressBar,
+  body.fullbleed-wb .caption-progress,
+  body.fullbleed-wb .cap-progress {
+    top: auto !important;
+    bottom: 14px !important;
+  }
+  body.fullbleed-wb .captions-box {
+    top: 136px !important;
+    bottom: auto !important;
+    left: 6% !important;
+    right: 6% !important;
+    width: auto !important;
+    max-width: none !important;
+    text-align: center !important;
+    z-index: 40 !important;
+    pointer-events: none;
+  }
+  body.fullbleed-wb.landscape .top-bar {
+    top: 18px !important;
+    left: 32px !important;
+    right: 32px !important;
+  }
+  body.fullbleed-wb.landscape .captions-box {
+    top: 18.5% !important;
+    left: 10% !important;
+    right: 10% !important;
+  }
+  body.fullbleed-wb .captions-inner { text-wrap: balance !important; 
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    padding: 4px 12px !important;
+    font-size: 30px !important;
+    font-weight: 900 !important;
+    line-height: 1.30 !important;
+    color: #ffffff !important;
+    text-shadow: 0 3px 14px rgba(0,0,0,0.90), 0 1px 2px rgba(0,0,0,0.98) !important;
+    display: inline-block !important;
+    max-width: 96% !important;
+  }
+  body.fullbleed-wb .captions-inner span,
+  body.fullbleed-wb .captions-inner .w {
+    color: #ffffff !important;
+    opacity: 0.94 !important;
+  }
+  body.fullbleed-wb.landscape .captions-inner {
+    font-size: 28px !important;
+    line-height: 1.32 !important;
+    max-width: 88% !important;
+  }
+  body.fullbleed-wb .captions-inner span.active,
+  body.fullbleed-wb .captions-inner .w-active,
+  body.fullbleed-wb .captions-inner .cur {
+    background: #f97316 !important;
+    color: #ffffff !important;
+    padding: 2px 10px !important;
+    border-radius: 10px !important;
+    text-shadow: none !important;
+    box-shadow: 0 4px 14px rgba(249,115,22,0.50) !important;
+  }
+  body.fullbleed-wb .captions-inner::after,
+  body.fullbleed-wb .captions-inner .cap-progress,
+  body.fullbleed-wb .cap-track,
+  body.fullbleed-wb .captions-progress {
+    display: none !important;
+  }
+  body.fullbleed-wb .top-hud,
+  body.fullbleed-wb .hud-top {
+    z-index: 45 !important;
+  }
+  /* Relax cramped padding on ALL other styles so full-bleed visuals breathe! */
+  body:not(.landscape) #heroStage {
+    padding: 120px 24px 230px;
+  }
+
+</style>
+  <script src="./vendor/gsap.min.js"></script>
+  <script src="./vendor/anime.umd.min.js"></script>
+  <script src="./vendor/vivus.min.js"></script>
+  <script src="./vendor/three.min.js"></script>
+  <script src="./unified-motion.js"></script>
 </head>
 <body data-style="documentary">
   <div id="stage">
@@ -688,40 +827,1447 @@ function renderDataOrSwissEngine(styleId, s, sIdx, scenes, localT, sDur, colors)
   </div>`;
 }
 
-// 3. WHITEBOARD / STICKMAN ENGINE (warm paper + SVG stroke draw-on!)
-function renderWhiteboardEngine(styleId, s, sIdx, localT, sDur, colors) {
-  const drawP = Math.min(1, Math.max(0, localT / 1.4));
-  const wave = Math.sin(localT * 6) * 16;
-  const kicker = shortLabel(s, 4);
-  const strokeOff = Math.round(520 * (1 - drawP));
-  return `<div style="width:100%;max-width:920px;display:flex;flex-direction:column;align-items:center;gap:28px;color:#111827;">
-    <svg viewBox="0 0 800 380" style="width:100%;max-height:400px;">
-      <!-- Hand-drawn frame -->
-      <rect x="30" y="24" width="740" height="330" rx="22" fill="#ffffff" stroke="#111827" stroke-width="5" stroke-dasharray="10 6"/>
-      <!-- Animated stickman presenter -->
-      <g transform="translate(200,205)">
-        <circle cx="0" cy="-78" r="34" fill="#fff" stroke="#111827" stroke-width="6"/>
-        <circle cx="-11" cy="-84" r="4" fill="#111827"/><circle cx="11" cy="-84" r="4" fill="#111827"/>
-        <path d="M-12,-66 Q0,-54 12,-66" fill="none" stroke="#111827" stroke-width="4" stroke-linecap="round"/>
-        <line x1="0" y1="-44" x2="0" y2="54" stroke="#111827" stroke-width="7" stroke-linecap="round"/>
-        <line x1="0" y1="-22" x2="72" y2="${-34 + wave}" stroke="${colors.accent}" stroke-width="7" stroke-linecap="round"/>
-        <line x1="0" y1="-22" x2="-48" y2="18" stroke="#111827" stroke-width="6" stroke-linecap="round"/>
-        <line x1="0" y1="54" x2="-36" y2="122" stroke="#111827" stroke-width="6" stroke-linecap="round"/>
-        <line x1="0" y1="54" x2="36" y2="122" stroke="#111827" stroke-width="6" stroke-linecap="round"/>
-      </g>
-      <!-- Animated concept arrow & checkmark draw-on -->
-      <path d="M320,210 C380,115 475,115 535,195" fill="none" stroke="${colors.accent}" stroke-width="8" stroke-linecap="round" stroke-dasharray="520" stroke-dashoffset="${strokeOff}"/>
-      <circle cx="620" cy="195" r="76" fill="rgba(37,99,235,0.08)" stroke="${colors.accent2}" stroke-width="6"/>
-      <path d="M585,195 L612,222 L662,165" fill="none" stroke="${colors.accent2}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="140" stroke-dashoffset="${Math.round(140 * (1 - drawP))}"/>
-    </svg>
-    <div style="text-align:center;">
-      <div style="font-size:52px;font-weight:900;color:#111827;line-height:1.25;">${esc(kicker)}</div>
-      <div style="height:10px;width:${Math.round(drawP * 320)}px;background:${colors.accent};margin:12px auto 0;border-radius:999px;"></div>
-    </div>
-  </div>`;
+// 3. v8.8 FULL-FRAME STICKMAN / STICKMAN-2D / WHITEBOARD STORY ENGINE
+// 10 distinct, richly animated, meaning-matched SVG compositions + dynamic camera framing + zero repeats!
+const WB_PALETTES = [
+  { a: "#f97316", b: "#0f766e", soft: "#fff7ed", badgeBg: "#ffedd5", ink: "#111827" },
+  { a: "#2563eb", b: "#7c3aed", soft: "#eff6ff", badgeBg: "#dbeafe", ink: "#0f172a" },
+  { a: "#dc2626", b: "#ea580c", soft: "#fef2f2", badgeBg: "#fee2e2", ink: "#111827" },
+  { a: "#0d9488", b: "#0284c7", soft: "#f0fdfa", badgeBg: "#ccfbf1", ink: "#0f172a" },
+  { a: "#4f46e5", b: "#0ea5e9", soft: "#eef2ff", badgeBg: "#e0e7ff", ink: "#0f172a" },
+  { a: "#16a34a", b: "#0f766e", soft: "#f0fdf4", badgeBg: "#dcfce7", ink: "#0f172a" },
+];
+
+const WB_SCENE_BADGES = {
+  drained: "المشكلة",
+  brain: "الكيمياء",
+  food: "الوقود",
+  stress: "التأثير",
+  breath: "الحل السريع",
+  sleep: "الصيانة",
+  solution: "الخلاصة",
+  comparison: "الخطأ الشائع",
+  timeline: "الخطوات",
+  spotlight: "الفكرة",
+  money_leak: "التسريب المالي",
+  habit_trap: "الفخ اليومي",
+  budget_split: "تقسيم الميزانية",
+  growth_curve: "المضاعفة",
+  checklist_steps: "خطة عملية",
+};
+
+function wbStickmanFigure(x, y, pose, col, localT, scale = 1) {
+  const bob = Math.sin(localT * 4.2) * (pose === "sleep" ? 1.5 : 4);
+  const wave = Math.sin(localT * 6.5) * 18;
+  const shake = pose === "stress" ? Math.sin(localT * 26) * 2.5 : 0;
+  let headY = -88, bodyBend = 0, mouth = `M-12,-76 Q0,-64 12,-76`, brow = "";
+  let armL = `M0,-32 L-48,14`, armR = `M0,-32 L52,${-42 + wave}`, legL = `M0,52 L-34,126`, legR = `M0,52 L34,126`;
+  let extra = "";
+
+  if (pose === "tired") {
+    headY = -74; bodyBend = 14;
+    mouth = `M-12,-58 Q0,-66 12,-58`;
+    brow = `<path d="M-18,-90 L-6,-84 M18,-90 L6,-84" stroke="#111827" stroke-width="3.5" stroke-linecap="round"/>`;
+    armL = `M6,-24 L-30,36`; armR = `M6,-24 L36,42`;
+    legL = `M0,54 L-24,126`; legR = `M0,54 L28,126`;
+    extra = `<path d="M22,-104 Q32,-118 22,-128" fill="none" stroke="${col.a}" stroke-width="3.5" stroke-linecap="round"/>
+             <circle cx="-42" cy="-94" r="5" fill="#94a3b8" opacity="${(0.5 + 0.4 * Math.sin(localT * 4)).toFixed(2)}"/>`;
+  } else if (pose === "point") {
+    mouth = `M-11,-74 Q0,-62 14,-74`;
+    armL = `M0,-32 L-40,18`; armR = `M0,-32 L82,${-66 + wave * 0.45}`;
+  } else if (pose === "hungry") {
+    mouth = `M-10,-70 Q0,-80 10,-70`;
+    armL = `M0,-32 L-22,22 L-4,24`; armR = `M0,-32 L38,6 L14,22`;
+    extra = `<circle cx="-6" cy="22" r="14" fill="none" stroke="${col.a}" stroke-width="3" stroke-dasharray="4 4" opacity="${(0.45 + 0.45 * Math.sin(localT * 7)).toFixed(2)}"/>`;
+  } else if (pose === "stress") {
+    mouth = `M-13,-70 Q0,-82 13,-70`;
+    brow = `<path d="M-19,-98 L-6,-92 M19,-98 L6,-92" stroke="#dc2626" stroke-width="4" stroke-linecap="round"/>`;
+    armL = `M0,-32 L-44,-68`; armR = `M0,-32 L44,-68`;
+    extra = `<path d="M-50,-112 L-38,-126 M0,-130 L0,-148 M50,-112 L38,-126" stroke="#dc2626" stroke-width="4.5" stroke-linecap="round" opacity="${(0.6 + 0.4 * Math.sin(localT * 10)).toFixed(2)}"/>`;
+  } else if (pose === "calm") {
+    mouth = `M-11,-74 Q0,-64 11,-74`;
+    armL = `M0,-32 L-48,8 L-28,28`; armR = `M0,-32 L48,8 L28,28`;
+    legL = `M0,48 L-48,74 L-12,86`; legR = `M0,48 L48,74 L12,86`;
+    extra = `<path d="M-16,-90 Q-11,-95 -6,-90 M6,-90 Q11,-95 16,-90" fill="none" stroke="#111827" stroke-width="3.5" stroke-linecap="round"/>`;
+  } else if (pose === "sleep") {
+    return `<g transform="translate(${x},${y}) scale(${scale}) rotate(-84)">
+      <circle cx="0" cy="-78" r="32" fill="#fff" stroke="#111827" stroke-width="6"/>
+      <path d="M-14,-82 Q-8,-76 -2,-82 M2,-82 Q8,-76 14,-82" fill="none" stroke="#111827" stroke-width="3.5" stroke-linecap="round"/>
+      <line x1="0" y1="-46" x2="0" y2="54" stroke="#111827" stroke-width="7" stroke-linecap="round"/>
+      <line x1="0" y1="-22" x2="-34" y2="18" stroke="#111827" stroke-width="6" stroke-linecap="round"/>
+      <line x1="0" y1="54" x2="-24" y2="112" stroke="#111827" stroke-width="6" stroke-linecap="round"/>
+      <line x1="0" y1="54" x2="26" y2="108" stroke="#111827" stroke-width="6" stroke-linecap="round"/>
+    </g>`;
+  } else if (pose === "celebrate") {
+    mouth = `M-15,-78 Q0,-56 15,-78 Z`;
+    armL = `M0,-32 L-56,${-96 - Math.abs(wave) * 0.5}`; armR = `M0,-32 L56,${-96 - Math.abs(wave) * 0.5}`;
+    legL = `M0,52 L-42,118`; legR = `M0,52 L42,118`;
+  } else if (pose === "think") {
+    mouth = `M-8,-70 L10,-72`;
+    armL = `M0,-32 L-40,18`; armR = `M0,-32 L38,-14 L18,-62`;
+  }
+
+  const eyes = pose === "calm" ? "" : `<circle cx="-11" cy="${headY - 6}" r="4.5" fill="#111827"/><circle cx="11" cy="${headY - 6}" r="4.5" fill="#111827"/>`;
+  return `<g transform="translate(${x + shake},${y + bob}) scale(${scale})">
+    <circle cx="${bodyBend * 0.5}" cy="${headY}" r="34" fill="#fff" stroke="#111827" stroke-width="6.5"/>
+    ${eyes}${brow}
+    <path d="${mouth}" fill="${pose === "celebrate" ? col.a : "none"}" stroke="#111827" stroke-width="4" stroke-linecap="round"/>
+    <line x1="${bodyBend * 0.5}" y1="${headY + 34}" x2="0" y2="52" stroke="#111827" stroke-width="7.5" stroke-linecap="round"/>
+    <path d="${armL}" fill="none" stroke="#111827" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="${armR}" fill="none" stroke="${col.a}" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="${legL}" fill="none" stroke="#111827" stroke-width="6.5" stroke-linecap="round"/>
+    <path d="${legR}" fill="none" stroke="#111827" stroke-width="6.5" stroke-linecap="round"/>
+    ${extra}
+  </g>`;
 }
 
-// 4. 8-BIT & ASCII TERMINAL ENGINES
+const WB_POOL = ["drained", "brain", "food", "stress", "breath", "sleep", "solution", "comparison", "timeline", "spotlight"];
+const __wbSceneKindCache = {};
+let __wbLastKind = "";
+function pickWbSceneKind(s, sIdx) {
+  const key = `${sIdx}:${s.id || ""}:${(s.headline || "").slice(0, 24)}`;
+  if (__wbSceneKindCache[key]) return __wbSceneKindCache[key];
+  const txt = `${s.headline || ""} ${s.narration || ""} ${s.on_screen || ""}`.toLowerCase();
+  const globalTxt = `${(typeof SCENE !== "undefined" && SCENE?.meta?.title) || ""}`.toLowerCase();
+  const isFinanceTopic = /(فلوس|مرتب|راتب|ميزانية|ادخار|محفظة|مصاريف|صرف|خصومات|money|salary|budget|save)/.test(globalTxt);
+  const isKemiaTopic = /(كيمياء|سكر|جلوكوز|دوبامين|كورتيزول|عقل|طاقة|glucose|cortisol|dopamine)/.test(globalTxt);
+  const totalSc = (typeof SCENE !== "undefined" && Array.isArray(SCENE?.scenes)) ? SCENE.scenes.length : 7;
+
+  let kind = "";
+  if (sIdx === totalSc - 1) kind = "solution";
+  else if (isFinanceTopic && /(إغراء|خصم|خصومات|عروض|مشتريات|أونلاين|تفاهات|trap|impulse|buy|discount)/.test(txt)) kind = "habit_trap";
+  else if (isFinanceTopic && /(ميزانية|تقسيم|ادخار|توفير|50|30|20|budget|split|save|alloc)/.test(txt)) kind = "budget_split";
+  else if (isFinanceTopic && /(فلوس|مرتب|راتب|محفظة|مصاريف|صرف|آخر الشهر|بيخلص|money|salary|wallet|spend|broke)/.test(txt)) kind = "money_leak";
+  else if (/(مضاعف|تراكم|استثمار|نمو|أسس|قوة المضاعفة|compound|invest|grow)/.test(txt)) kind = "growth_curve";
+  else if (/(نوم|ليل|صيانة|راحة|رفاهية|منبه|غفوة|سنوز|بدري|sleep|night|repair|rest|alarm)/.test(txt)) kind = "sleep";
+  else if (/(نفس|عميق|هدوء|استرخاء|تنفس|شهيق|زفير|breath|deep|calm|relax)/.test(txt)) kind = "breath";
+  else if (/(كورتيزول|قفل|أبواب|ضغط|قلق|توتر|صادم|هلوسة|حرب|cortisol|lock|stress|door|panic)/.test(txt)) kind = "stress";
+  else if (isKemiaTopic && /(جلوكوز|سكر|جوعان|أكل|وقود|glucose|sugar|hungry|fuel)/.test(txt)) kind = "food";
+  else if (/(كسل|طاقة|بيسرب|بيتسرب|بطارية|تعبان|فاضية|exhaust|lazy|drain|battery|leak)/.test(txt)) kind = "drained";
+  else if (/(غلط|خطأ|مقارنة|بدل|مش موهبة|مش.*لكن|wrong|mistake|compare|vs)/.test(txt)) kind = "comparison";
+  else if (/(خطوة|خطوات|أول خطوة|تاني|تالت|خطة عملية|تسلسل|دورة|checklist|step|timeline)/.test(txt)) kind = "timeline";
+  else if (/(دماغ|عقل|كيمياء|شبكة|ذكاء|توكنز|أرقام|بيانات|فلكية|ثقب|فضاء|brain|chem|ai|neural|math|space)/.test(txt)) kind = "brain";
+  else kind = ["spotlight", "timeline", "brain", "comparison", "checklist_steps"][sIdx % 5];
+
+  // Prevent consecutive duplicate visuals on long 60s / 90s videos
+  if (kind === __wbLastKind && sIdx > 0 && kind !== "solution") {
+    const rot = ["spotlight", "timeline", "brain", "comparison", "checklist_steps", "drained", "breath"];
+    kind = rot[(sIdx + 2) % rot.length];
+  }
+  __wbLastKind = kind;
+  __wbSceneKindCache[key] = kind;
+  return kind;
+}
+
+
+function wbBuildIllustration(kind, localT, sDur, col) {
+  const p = Math.min(1, Math.max(0, localT / Math.min(1.4, sDur * 0.55)));
+  const pulse = 0.5 + 0.5 * Math.sin(localT * 5);
+
+  switch (kind) {
+    case "drained": {
+      const level = Math.max(12, Math.round(82 - p * 64));
+      const dropY = 175 + ((localT * 110) % 95);
+      return `
+        ${wbStickmanFigure(175, 315, "tired", col, localT, 1.08)}
+        <g transform="translate(360,125)">
+          <rect x="0" y="0" width="165" height="270" rx="22" fill="#fff" stroke="#111827" stroke-width="8"/>
+          <rect x="46" y="-26" width="73" height="26" rx="8" fill="#111827"/>
+          <rect x="18" y="${252 - level * 2.3}" width="129" height="${level * 2.3}" rx="12" fill="${level < 35 ? "#dc2626" : col.a}"/>
+          <path d="M90,15 L52,115 L96,115 L68,205 L126,95 L82,95 Z" fill="#fff" opacity="0.72"/>
+          <text x="82" y="315" text-anchor="middle" font-size="34" font-weight="900" fill="${level < 35 ? "#dc2626" : col.ink}">${level}%</text>
+          <path d="M168,175 Q205,${dropY} 185,${dropY + 28}" fill="none" stroke="#dc2626" stroke-width="5" stroke-dasharray="7 6"/>
+          <circle cx="185" cy="${dropY + 34}" r="11" fill="#dc2626"/>
+        </g>`;
+    }
+    case "brain": {
+      return `
+        ${wbStickmanFigure(145, 330, "point", col, localT, 1.02)}
+        <!-- Large animated neural brain -->
+        <g transform="translate(420,185)">
+          <ellipse cx="0" cy="0" rx="145" ry="102" fill="${col.soft}" stroke="#111827" stroke-width="7"/>
+          <path d="M-95,-15 Q-45,-65 5,-25 T95,-15 M-85,35 Q-30,-5 15,40 T95,22" fill="none" stroke="${col.b}" stroke-width="6" stroke-linecap="round"/>
+          ${[[-70,-30],[0,-50],[68,-25],[-52,32],[20,38],[76,34]].map(([nx,ny],i)=>`
+            <circle cx="${nx}" cy="${ny}" r="${11 + Math.sin(localT * 6 + i) * 4}" fill="${i % 2 === 0 ? col.a : col.b}" stroke="#111827" stroke-width="3"/>
+          `).join("")}
+        </g>
+        <!-- Bubbling chemical flask -->
+        <g transform="translate(430,365)">
+          <path d="M-24,-65 L24,-65 L24,-30 L68,52 Q72,66 56,66 L-56,66 Q-72,66 -68,52 L-24,-30 Z" fill="#fff" stroke="#111827" stroke-width="6.5" stroke-linejoin="round"/>
+          <path d="M-48,26 L48,26 L62,56 Q64,60 54,60 L-54,60 Q-64,60 -62,56 Z" fill="${col.a}" opacity="0.88"/>
+          <circle cx="${-12 + Math.sin(localT*4)*8}" cy="${-15 - ((localT*55)%60)}" r="9" fill="${col.b}" opacity="0.8"/>
+          <circle cx="${18 + Math.cos(localT*5)*7}" cy="${-5 - ((localT*70+25)%65)}" r="7" fill="${col.a}" opacity="0.85"/>
+        </g>`;
+    }
+    case "food": {
+      const spikeX = Math.round(p * 330);
+      return `
+        ${wbStickmanFigure(145, 330, "hungry", col, localT, 1.0)}
+        <g transform="translate(265,95)">
+          <rect x="0" y="0" width="350" height="230" rx="22" fill="#fff" stroke="#111827" stroke-width="6"/>
+          <text x="175" y="42" text-anchor="middle" font-size="28" font-weight="900" fill="${col.ink}">السكر vs الطاقة</text>
+          <line x1="28" y1="190" x2="322" y2="190" stroke="#94a3b8" stroke-width="4"/>
+          <path d="M30,175 Q95,35 145,155 T255,195 T320,165" fill="none" stroke="#dc2626" stroke-width="8" stroke-linecap="round" stroke-dasharray="480" stroke-dashoffset="${Math.round(480 * (1 - p))}"/>
+          <path d="M30,168 Q125,102 220,105 T320,96" fill="none" stroke="#16a34a" stroke-width="7" stroke-linecap="round" stroke-dasharray="360" stroke-dashoffset="${Math.round(360 * (1 - p))}"/>
+          <circle cx="${30 + Math.min(290, spikeX)}" cy="${165 - Math.sin(p * Math.PI) * 55}" r="11" fill="${col.a}"/>
+        </g>
+        <!-- Lightning fuel bolt -->
+        <g transform="translate(440,395)">
+          <circle cx="0" cy="0" r="${46 + pulse * 8}" fill="${col.soft}" stroke="${col.a}" stroke-width="5"/>
+          <path d="M8,-34 L-22,6 L2,6 L-8,36 L26,-8 L2,-8 Z" fill="${col.a}" stroke="#111827" stroke-width="3.5" stroke-linejoin="round"/>
+        </g>`;
+    }
+    case "stress": {
+      const doorShift = Math.round(p * 34);
+      return `
+        ${wbStickmanFigure(175, 330, "stress", col, localT, 1.02)}
+        <!-- Heavy locked door with red alarm pulse -->
+        <g transform="translate(360,92)">
+          <rect x="0" y="0" width="210" height="310" rx="18" fill="#fef2f2" stroke="#111827" stroke-width="8"/>
+          <rect x="${12 + doorShift * 0.2}" y="14" width="186" height="282" rx="12" fill="#fee2e2" stroke="#dc2626" stroke-width="6"/>
+          <!-- Giant padlock -->
+          <g transform="translate(105,175)">
+            <path d="M-34,-28 L-34,-66 A34,34 0 0,1 34,-66 L34,-28" fill="none" stroke="#111827" stroke-width="11" stroke-linecap="round"/>
+            <rect x="-52" y="-28" width="104" height="84" rx="14" fill="#dc2626" stroke="#111827" stroke-width="7"/>
+            <circle cx="0" cy="8" r="12" fill="#fff"/>
+            <rect x="-5" y="14" width="10" height="22" rx="4" fill="#fff"/>
+          </g>
+          <circle cx="105" cy="-22" r="${22 + pulse * 10}" fill="rgba(220,38,38,0.22)" stroke="#dc2626" stroke-width="5"/>
+          <circle cx="105" cy="-22" r="10" fill="#dc2626"/>
+        </g>`;
+    }
+    case "breath": {
+      const br = Math.sin(localT * 1.9);
+      const r1 = 82 + br * 22, r2 = 132 + br * 30, r3 = 182 + br * 36;
+      return `
+        <g transform="translate(320,260)">
+          <circle cx="0" cy="0" r="${r3}" fill="${col.soft}" stroke="${col.b}" stroke-width="4" opacity="0.55"/>
+          <circle cx="0" cy="0" r="${r2}" fill="${col.badgeBg}" stroke="${col.b}" stroke-width="5" opacity="0.72"/>
+          <circle cx="0" cy="0" r="${r1}" fill="#fff" stroke="${col.a}" stroke-width="6"/>
+        </g>
+        ${wbStickmanFigure(320, 290, "calm", col, localT, 1.12)}
+        <text x="320" y="72" text-anchor="middle" font-size="30" font-weight="900" fill="${col.b}">${br >= 0 ? "شهيق هادئ..." : "زفير عميق..."}</text>`;
+    }
+    case "sleep": {
+      const charge = Math.min(100, Math.round(20 + p * 78));
+      return `
+        <rect x="28" y="32" width="584" height="440" rx="34" fill="#0f172a" stroke="#111827" stroke-width="6"/>
+        <!-- Crescent moon & twinkling stars -->
+        <path d="M510,85 A54,54 0 1,0 568,168 A42,42 0 1,1 510,85 Z" fill="#facc15"/>
+        ${[[110,95],[210,75],[320,115],[155,165],[415,88]].map(([sx,sy],i)=>`
+          <circle cx="${sx}" cy="${sy}" r="${4 + (Math.sin(localT * 5 + i) > 0 ? 3 : 0)}" fill="#fef08a"/>
+        `).join("")}
+        <!-- Bed + sleeping stickman -->
+        <rect x="95" y="295" width="380" height="48" rx="14" fill="#1e293b" stroke="#64748b" stroke-width="4"/>
+        <rect x="115" y="268" width="90" height="32" rx="14" fill="#f8fafc"/>
+        <g opacity="0.95">${wbStickmanFigure(270, 270, "sleep", { ...col, a: "#38bdf8" }, localT, 0.92)}</g>
+        <text x="195" y="${215 - ((localT * 24) % 42)}" font-size="36" font-weight="900" fill="#bae6fd">Z</text>
+        <text x="235" y="${180 - ((localT * 30 + 18) % 48)}" font-size="28" font-weight="900" fill="#fde047">z</text>
+        <!-- Brain repair charging bar -->
+        <g transform="translate(110,382)">
+          <rect x="0" y="0" width="420" height="40" rx="20" fill="#1e293b" stroke="#38bdf8" stroke-width="4"/>
+          <rect x="6" y="6" width="${Math.round(408 * charge / 100)}" height="28" rx="14" fill="#22c55e"/>
+          <text x="210" y="-14" text-anchor="middle" font-size="24" font-weight="800" fill="#e2e8f0">صيانة الدماغ ${charge}%</text>
+        </g>`;
+    }
+    case "solution": {
+      return `
+        ${[[-180,-120],[185,-110],[-150,90],[175,85],[0,-165],[-80,-150],[95,-145]].map(([dx,dy],i)=>`
+          <circle cx="${320 + dx}" cy="${240 + dy + Math.sin(localT*6+i)*10}" r="${8 + (i%3)*3}" fill="${i%2===0 ? col.a : col.b}" opacity="0.88"/>
+        `).join("")}
+        ${wbStickmanFigure(210, 320, "celebrate", col, localT, 1.15)}
+        <!-- Glowing bulb + checkmark badge -->
+        <g transform="translate(460,210)">
+          <circle cx="0" cy="0" r="${88 + pulse * 10}" fill="rgba(22,163,74,0.16)" stroke="#16a34a" stroke-width="8"/>
+          <path d="M-36,0 L-10,28 L42,-32" fill="none" stroke="#16a34a" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="140" stroke-dashoffset="${Math.round(140 * (1 - p))}"/>
+        </g>`;
+    }
+    case "comparison": {
+      return `
+        <g transform="translate(40,100)">
+          <rect x="0" y="0" width="265" height="310" rx="26" fill="#fef2f2" stroke="#dc2626" stroke-width="7"/>
+          <circle cx="132" cy="86" r="46" fill="#fee2e2" stroke="#dc2626" stroke-width="6"/>
+          <path d="M110,64 L154,108 M154,64 L110,108" stroke="#dc2626" stroke-width="10" stroke-linecap="round"/>
+          <text x="132" y="185" text-anchor="middle" font-size="34" font-weight="900" fill="#991b1b">غلط</text>
+          ${wbStickmanFigure(132, 265, "tired", { a: "#dc2626", b: "#dc2626", ink: "#111827" }, localT, 0.52)}
+        </g>
+        <g transform="translate(335,100)">
+          <rect x="0" y="0" width="265" height="310" rx="26" fill="#f0fdf4" stroke="#16a34a" stroke-width="7"/>
+          <circle cx="132" cy="86" r="46" fill="#dcfce7" stroke="#16a34a" stroke-width="6"/>
+          <path d="M108,86 L126,104 L160,68" fill="none" stroke="#16a34a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="132" y="185" text-anchor="middle" font-size="34" font-weight="900" fill="#166534">صح</text>
+          ${wbStickmanFigure(132, 265, "celebrate", { a: "#16a34a", b: "#16a34a", ink: "#111827" }, localT, 0.52)}
+        </g>`;
+    }
+    case "timeline": {
+      const dotX = 110 + (p * 420);
+      return `
+        <line x1="110" y1="220" x2="530" y2="220" stroke="#cbd5e1" stroke-width="10" stroke-linecap="round"/>
+        <line x1="110" y1="220" x2="${dotX}" y2="220" stroke="${col.a}" stroke-width="10" stroke-linecap="round"/>
+        ${[110, 320, 530].map((cx, i) => `
+          <circle cx="${cx}" cy="220" r="44" fill="${p >= i * 0.4 ? col.a : "#fff"}" stroke="#111827" stroke-width="7"/>
+          <text x="${cx}" y="232" text-anchor="middle" font-size="34" font-weight="900" fill="${p >= i * 0.4 ? "#fff" : "#111827"}">0${i + 1}</text>
+        `).join("")}
+        ${wbStickmanFigure(320, 385, "point", col, localT, 0.78)}`;
+    }
+    case "spotlight":
+    default: {
+      return `
+        ${wbStickmanFigure(190, 325, "think", col, localT, 1.08)}
+        <g transform="translate(435,195)">
+          <circle cx="0" cy="0" r="${92 + pulse * 10}" fill="${col.badgeBg}" stroke="${col.a}" stroke-width="7"/>
+          <text x="0" y="34" text-anchor="middle" font-size="118" font-weight="900" fill="${col.a}">؟</text>
+        </g>
+        <path d="M265,245 Q315,175 345,195" fill="none" stroke="${col.b}" stroke-width="6" stroke-dasharray="10 8" stroke-linecap="round"/>`;
+    }
+  }
+}
+
+// v9.1 NATIVE 540x960 PORTRAIT STICKMAN ENGINE (ALAN BECKER 12 PRINCIPLES + VISUAL HIERARCHY + COMIC REACTIONS)
+function sfComicReaction(kind, x, y, t = 0) {
+  const pulse = 0.5 + 0.5 * Math.sin(t * 7.5);
+  const floatY = Math.sin(t * 4.2) * 5;
+  if (kind === "sweat") {
+    const dropY = ((t * 36) % 28);
+    const op = (1 - dropY / 32).toFixed(2);
+    return `<g transform="translate(${x}, ${y})" opacity="${op}">
+      <path d="M 0 ${(-10 + dropY).toFixed(1)} Q 10 ${(2 + dropY).toFixed(1)} 0 ${(14 + dropY).toFixed(1)} Q -10 ${(2 + dropY).toFixed(1)} 0 ${(-10 + dropY).toFixed(1)} Z" fill="#38bdf8" stroke="#0284c7" stroke-width="2.5"/>
+    </g>`;
+  }
+  if (kind === "alert") {
+    const sc = (0.94 + pulse * 0.14).toFixed(2);
+    return `<g transform="translate(${x}, ${y}) scale(${sc})">
+      <line x1="-22" y1="-18" x2="-12" y2="-10" stroke="#ef4444" stroke-width="4" stroke-linecap="round"/>
+      <line x1="0" y1="-26" x2="0" y2="-14" stroke="#ef4444" stroke-width="4.5" stroke-linecap="round"/>
+      <line x1="22" y1="-18" x2="12" y2="-10" stroke="#ef4444" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="0" cy="4" r="16" fill="#fee2e2" stroke="#dc2626" stroke-width="3.5"/>
+      <text x="0" y="12" text-anchor="middle" font-size="24" font-weight="900" fill="#dc2626">!</text>
+    </g>`;
+  }
+  if (kind === "spark") {
+    const sc = (0.85 + pulse * 0.25).toFixed(2);
+    return `<g transform="translate(${x}, ${(y + floatY).toFixed(1)}) scale(${sc})">
+      <path d="M 0 -16 L 4 -4 L 16 0 L 4 4 L 0 16 L -4 4 L -16 0 L -4 -4 Z" fill="#fde047" stroke="#eab308" stroke-width="2.5" stroke-linejoin="round"/>
+    </g>`;
+  }
+  if (kind === "bulb") {
+    const sc = (0.92 + pulse * 0.12).toFixed(2);
+    return `<g transform="translate(${x}, ${(y + floatY * 0.6).toFixed(1)}) scale(${sc})">
+      <line x1="-24" y1="-14" x2="-17" y2="-9" stroke="#facc15" stroke-width="3.5" stroke-linecap="round"/>
+      <line x1="24" y1="-14" x2="17" y2="-9" stroke="#facc15" stroke-width="3.5" stroke-linecap="round"/>
+      <line x1="0" y1="-26" x2="0" y2="-18" stroke="#facc15" stroke-width="3.5" stroke-linecap="round"/>
+      <circle cx="0" cy="-2" r="13" fill="#fef08a" stroke="#ca8a04" stroke-width="3"/>
+      <rect x="-5" y="10" width="10" height="7" rx="2" fill="#475569"/>
+    </g>`;
+  }
+  return "";
+}
+function sfEaseInOutCubic(x) {
+  const u = Math.max(0, Math.min(1, x));
+  return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+}
+function sfEaseOutBack(x) {
+  const u = Math.max(0, Math.min(1, x));
+  const c1 = 1.70158, c3 = c1 + 1;
+  return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2);
+}
+
+// Single analytical glucose spike-and-crash curve inside native 540x960 chart box (x: 68..472, y: 400..625)
+
+// Exact analytical compounding growth curve inside native 540x960 chart (x: 76..464, y: 390..625)
+function sfGrowthPoint(u) {
+  const p = Math.max(0, Math.min(1, u));
+  const x = 76 + (464 - 76) * p;
+  const y = 612 - 208 * Math.pow(p, 2.25);
+  return { x, y };
+}
+function sfBuildGrowthPath(progress = 1) {
+  const steps = 48;
+  const maxStep = Math.max(1, Math.round(steps * Math.max(0.02, Math.min(1, progress))));
+  let d = "";
+  for (let i = 0; i <= maxStep; i++) {
+    const pt = sfGrowthPoint(i / steps);
+    d += (i === 0 ? "M " : " L ") + pt.x.toFixed(2) + " " + pt.y.toFixed(2);
+  }
+  return d;
+}
+
+function sfGlucosePoint(u) {
+  const p = Math.max(0, Math.min(1, u));
+  const x0 = 76, x1 = 464;
+  const x = x0 + (x1 - x0) * p;
+  // Smooth baseline 555 -> sharp sugar spike up to 422 at p=0.30 -> hard crash down to 608 at p=0.78 -> slight settle 595
+  const base = 558;
+  const spike = -142 * Math.exp(-Math.pow((p - 0.30) / 0.16, 2));
+  const crash = 58 * Math.exp(-Math.pow((p - 0.78) / 0.20, 2));
+  const drift = 16 * p;
+  return { x, y: base + spike + crash + drift };
+}
+
+function sfBuildGlucosePathData(progress = 1) {
+  const steps = 60;
+  const maxStep = Math.max(1, Math.round(steps * Math.max(0.02, Math.min(1, progress))));
+  let d = "";
+  for (let i = 0; i <= maxStep; i++) {
+    const pt = sfGlucosePoint(i / steps);
+    d += (i === 0 ? "M " : " L ") + pt.x.toFixed(2) + " " + pt.y.toFixed(2);
+  }
+  return d;
+}
+
+function sfDrawArticulatedChar({ x = 270, y = 700, scale = 1, pose = "neutral", expr = "neutral", color = "#0f172a", accent = "#f97316", t = 0, flip = false }) {
+  const breath = Math.sin(t * 2.6);
+  const breatheY = breath * 2.8;
+  // Natural eye blink every ~3.4s for 140ms
+  const blinkPhase = t % 3.4;
+  const isBlinking = expr !== "sleep" && blinkPhase > 3.22 && blinkPhase < 3.36;
+
+  // Squash & stretch on jump/celebrate & shock
+  let bob = 0, sxMod = 1, syMod = 1;
+  if (pose === "celebrate") {
+    const cyc = (t * 1.45) % 1;
+    if (cyc < 0.22) {
+      // Anticipation crouch (volume-preserving: sx = 1/sy)
+      const k = Math.sin((cyc / 0.22) * Math.PI);
+      bob = 14 * k; syMod = 1 - 0.10 * k; sxMod = 1 / syMod;
+    } else if (cyc < 0.68) {
+      // Airborne jump stretch (volume-preserving)
+      const k = Math.sin(((cyc - 0.22) / 0.46) * Math.PI);
+      bob = -44 * k; syMod = 1 + 0.09 * k; sxMod = 1 / syMod;
+    } else {
+      // Landing squash settle (volume-preserving)
+      const k = Math.sin(((cyc - 0.68) / 0.32) * Math.PI);
+      bob = 8 * k; syMod = 1 - 0.06 * k; sxMod = 1 / syMod;
+    }
+  } else if (pose === "slump") {
+    bob = 9 + Math.sin(t * 1.6) * 2.5;
+    syMod = 0.96; sxMod = 1 / syMod;
+  } else if (pose === "shock_arms") {
+    bob = Math.sin(t * 5.6) * 4.0;
+    syMod = 1 + Math.sin(t * 5.6) * 0.035;
+    sxMod = 1 / syMod;
+  } else if (pose === "breathe") {
+    syMod = 1 + breath * 0.028;
+    sxMod = 1 / syMod;
+  } else {
+    bob = breath * 2.4;
+    syMod = 1 + breath * 0.012;
+    sxMod = 1 / syMod;
+  }
+
+  const headTurn = pose === "point_right" ? 5 + Math.sin(t * 1.8) * 2 : pose === "slump" ? -6 : pose === "compare_right" ? 7 : pose === "compare_left" ? -7 : Math.sin(t * 1.1) * 2.5;
+  const tilt = pose === "slump" ? 13 : pose === "point_right" ? 6 : pose === "shock_arms" ? -5 : pose === "celebrate" ? Math.sin(t * 5.8) * 4 : 0;
+
+  let shoulder = { x: tilt * 0.65, y: -62 + breatheY };
+  let head = { x: tilt * 1.15 + headTurn * 0.5, y: -92 + breatheY };
+  let lElbow = { x: -28, y: -42 }, lHand = { x: -34, y: -14 };
+  let rElbow = { x: 28, y: -42 }, rHand = { x: 34, y: -14 };
+  let lKnee = { x: -14, y: 32 }, lFoot = { x: -22, y: 68 };
+  let rKnee = { x: 14, y: 32 }, rFoot = { x: 22, y: 68 };
+
+  const armWave = Math.sin(t * 3.4) * 9;
+  if (pose === "slump") {
+    lElbow = { x: -18, y: -32 }; lHand = { x: -6, y: -10 };
+    rElbow = { x: 20, y: -30 }; rHand = { x: 12, y: -6 };
+    lKnee = { x: -18, y: 32 }; lFoot = { x: -28, y: 66 };
+    rKnee = { x: 12, y: 32 }; rFoot = { x: 18, y: 66 };
+  } else if (pose === "point_right") {
+    lElbow = { x: -24, y: -40 }; lHand = { x: -30, y: -14 };
+    rElbow = { x: 32, y: -64 }; rHand = { x: 68, y: -76 + Math.sin(t * 3.2) * 6 };
+  } else if (pose === "compare_right") {
+    lElbow = { x: -26, y: -38 }; lHand = { x: -36, y: -18 };
+    rElbow = { x: 36, y: -54 }; rHand = { x: 64, y: -72 + armWave * 0.45 };
+  } else if (pose === "compare_left") {
+    lElbow = { x: -36, y: -54 }; lHand = { x: -64, y: -72 - armWave * 0.45 };
+    rElbow = { x: 26, y: -38 }; rHand = { x: 36, y: -18 };
+  } else if (pose === "shock_arms") {
+    lElbow = { x: -34, y: -68 }; lHand = { x: -22, y: -98 + armWave * 0.35 };
+    rElbow = { x: 34, y: -68 }; rHand = { x: 22, y: -98 - armWave * 0.35 };
+    lKnee = { x: -22, y: 28 }; lFoot = { x: -28, y: 66 };
+    rKnee = { x: 22, y: 28 }; rFoot = { x: 28, y: 66 };
+  } else if (pose === "breathe") {
+    lElbow = { x: -32 - breath * 6, y: -40 + breath * 5 }; lHand = { x: -22, y: -10 };
+    rElbow = { x: 32 + breath * 6, y: -40 + breath * 5 }; rHand = { x: 22, y: -10 };
+    lKnee = { x: -34, y: 14 }; lFoot = { x: -6, y: 24 };
+    rKnee = { x: 34, y: 14 }; rFoot = { x: 6, y: 24 };
+  } else if (pose === "celebrate") {
+    lElbow = { x: -32, y: -82 }; lHand = { x: -46, y: -116 + armWave * 0.6 };
+    rElbow = { x: 32, y: -82 }; rHand = { x: 46, y: -116 - armWave * 0.6 };
+    lKnee = { x: -22, y: 26 }; lFoot = { x: -34, y: 58 };
+    rKnee = { x: 22, y: 26 }; rFoot = { x: 34, y: 58 };
+  }
+
+  let face = "";
+  if (isBlinking || expr === "calm" || expr === "sleep") {
+    face = `<path d="M -11 -2 Q -6 -7 -1 -2" fill="none" stroke="${color}" stroke-width="2.6" stroke-linecap="round"/><path d="M 1 -2 Q 6 -7 11 -2" fill="none" stroke="${color}" stroke-width="2.6" stroke-linecap="round"/>` +
+           (expr === "calm" || expr === "sleep" ? `<path d="M -7 8 Q 0 13 7 8" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round"/>` : `<line x1="-5" y1="8" x2="5" y2="8" stroke="${color}" stroke-width="2.2" stroke-linecap="round"/>`);
+  } else if (expr === "tired") {
+    face = `<line x1="-10" y1="-4" x2="-3" y2="-1" stroke="${color}" stroke-width="2.8" stroke-linecap="round"/><line x1="3" y1="-1" x2="10" y2="-4" stroke="${color}" stroke-width="2.8" stroke-linecap="round"/><path d="M -8 10 Q 0 4 8 10" fill="none" stroke="${color}" stroke-width="2.6" stroke-linecap="round"/>`;
+  } else if (expr === "shock") {
+    face = `<circle cx="-7" cy="-4" r="3" fill="${color}"/><circle cx="7" cy="-4" r="3" fill="${color}"/><ellipse cx="0" cy="8" rx="5.5" ry="6.8" fill="none" stroke="#ef4444" stroke-width="2.6"/>`;
+  } else if (expr === "happy") {
+    face = `<circle cx="-7" cy="-4" r="2.8" fill="${color}"/><circle cx="7" cy="-4" r="2.8" fill="${color}"/><path d="M -10 5 Q 0 16 10 5" fill="none" stroke="${accent}" stroke-width="3" stroke-linecap="round"/>`;
+  } else {
+    face = `<circle cx="-7" cy="-4" r="2.6" fill="${color}"/><circle cx="7" cy="-4" r="2.6" fill="${color}"/><path d="M -6 8 Q 0 12 6 8" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round"/>`;
+  }
+
+  const sx = (flip ? -scale : scale) * sxMod;
+  const sy = scale * syMod;
+  const shadowScale = Math.max(0.6, 1 + bob / 90).toFixed(2);
+  return `<g transform="translate(${x.toFixed(1)}, ${y.toFixed(1)})">
+    <ellipse cx="0" cy="68" rx="${(34 * scale * shadowScale).toFixed(1)}" ry="${(8 * scale).toFixed(1)}" fill="rgba(15,23,42,0.18)"/>
+    <g transform="translate(0, ${bob.toFixed(1)}) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})">
+      <polyline points="0,0 ${lKnee.x},${lKnee.y} ${lFoot.x},${lFoot.y}" fill="none" stroke="${color}" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <polyline points="0,0 ${rKnee.x},${rKnee.y} ${rFoot.x},${rFoot.y}" fill="none" stroke="${color}" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <line x1="0" y1="0" x2="${shoulder.x}" y2="${shoulder.y}" stroke="${color}" stroke-width="8.4" stroke-linecap="round"/>
+      <line x1="${shoulder.x * 0.4}" y1="${shoulder.y * 0.4}" x2="${shoulder.x}" y2="${shoulder.y}" stroke="${accent}" stroke-width="4.8" stroke-linecap="round" opacity="0.95"/>
+      <polyline points="${shoulder.x},${shoulder.y + 4} ${lElbow.x},${lElbow.y} ${lHand.x},${lHand.y}" fill="none" stroke="${color}" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <polyline points="${shoulder.x},${shoulder.y + 4} ${rElbow.x},${rElbow.y} ${rHand.x},${rHand.y}" fill="none" stroke="${color}" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <g transform="translate(${head.x.toFixed(1)}, ${head.y.toFixed(1)}) rotate(${(tilt * 0.6).toFixed(1)})">
+        <circle cx="0" cy="0" r="22.5" fill="#ffffff" stroke="${color}" stroke-width="5.2"/>
+        <g transform="translate(${(headTurn * 0.35).toFixed(1)}, 0)">${face}</g>
+      </g>
+    </g>
+  </g>`;
+}
+
+// TRUE NATIVE 540x960 SCENES (ZERO CROPPING! Safe upper subtitle zone: y = 0..240)
+function sfShortTitle(s, maxWords = 4) {
+  const raw = String(s?.headline || s?.on_screen || "").replace(/[\u064B-\u0652\u0670]/g, "").trim();
+  if (!raw) return "الفكرة";
+  return raw.split(/\s+/).slice(0, maxWords).join(" ");
+}
+function sfBuildNative540x960Scene(kind, col, localT, sDur, s = {}) {
+  const hTitle = sfShortTitle(s, 4);
+  const gTitle = String((typeof SCENE !== "undefined" && SCENE?.meta?.title) || "").toLowerCase();
+  const isFinTopic = /(فلوس|مرتب|راتب|ميزانية|ادخار|محفظة|مصاريف|صرف|money|salary|budget)/.test(gTitle);
+  const isKemTopic = /(كيمياء|سكر|جلوكوز|دوبامين|كورتيزول|عقل|طاقة|glucose|cortisol)/.test(gTitle);
+  const pRaw = Math.min(1, Math.max(0, localT / Math.max(0.5, sDur)));
+  const pEase = sfEaseInOutCubic(pRaw);
+  const pulse = 0.5 + 0.5 * Math.sin(localT * 3.8);
+  const drift = Math.sin(localT * 0.9) * 10;
+
+
+  if (kind === "money_leak") {
+    const balPct = Math.max(8, Math.round(92 - 80 * pEase));
+    const balW = Math.round(320 * (balPct / 100));
+    const coins = [0, 1, 2, 3, 4].map((i) => {
+      const cy = 490 + ((localT * 140 + i * 54) % 240);
+      const cx = 290 + Math.sin(localT * 2.2 + i * 1.4) * 34;
+      const op = Math.max(0.25, 1 - (cy - 490) / 260).toFixed(2);
+      return `<g transform="translate(${cx.toFixed(1)}, ${cy.toFixed(1)})" opacity="${op}"><circle r="15" fill="#facc15" stroke="#a16207" stroke-width="3"/><text y="5" text-anchor="middle" font-size="14" font-weight="900" fill="#78350f">$</text></g>`;
+    }).join("");
+    return `
+      <defs>
+        <linearGradient id="v90MoneyBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#022c22"/><stop offset="42%" stop-color="#065f46"/><stop offset="76%" stop-color="#d1fae5"/><stop offset="100%" stop-color="#a7f3d0"/></linearGradient>
+      </defs>
+      <rect width="540" height="960" fill="url(#v90MoneyBg)"/>
+      <rect x="0" y="758" width="540" height="202" fill="#064e3b" opacity="0.24"/>
+      <!-- Leaking Wallet -->
+      <g transform="translate(230, 345)">
+        <rect x="0" y="0" width="196" height="122" rx="20" fill="#92400e" stroke="#451a03" stroke-width="5"/>
+        <rect x="128" y="42" width="76" height="38" rx="12" fill="#b45309" stroke="#451a03" stroke-width="4"/>
+        <circle cx="152" cy="61" r="7" fill="#fde047"/>
+        <text x="64" y="72" text-anchor="middle" font-size="24" font-weight="900" fill="#fef3c7">الراتب</text>
+      </g>
+      ${coins}
+      <!-- Subtle atmospheric spotlight behind wallet & hero -->
+      <circle cx="328" cy="406" r="142" fill="rgba(250,204,21,0.12)"/>
+      <!-- Live Remaining Balance Meter (clear gap below hero feet) -->
+      <text x="292" y="810" text-anchor="middle" font-size="24" font-weight="900" fill="#064e3b">باقي في المحفظة: ${balPct}%</text>
+      <rect x="128" y="828" width="328" height="24" rx="12" fill="#ffffff" stroke="#065f46" stroke-width="3.5"/>
+      <rect x="132" y="832" width="${balW}" height="16" rx="8" fill="${balPct < 30 ? "#ef4444" : "#10b981"}"/>
+      ${sfDrawArticulatedChar({ x: 126, y: 668, scale: 1.38, pose: "shock_arms", expr: "shock", color: "#022c22", accent: "#f59e0b", t: localT })}
+      ${sfComicReaction("alert", 126, 488, localT)}
+    `;
+  }
+
+  if (kind === "habit_trap") {
+    const pull = Math.sin(localT * 3.2) * 8;
+    return `
+      <defs>
+        <linearGradient id="v90TrapBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1e1b4b"/><stop offset="48%" stop-color="#4338ca"/><stop offset="78%" stop-color="#e0e7ff"/><stop offset="100%" stop-color="#c7d2fe"/></linearGradient>
+      </defs>
+      <rect width="540" height="960" fill="url(#v90TrapBg)"/>
+      <rect x="0" y="758" width="540" height="202" fill="#312e81" opacity="0.22"/>
+      <!-- Tempting Discount / Impulse Card -->
+      <g transform="translate(${(344 + pull * 0.6).toFixed(1)}, 470)">
+        <rect x="-112" y="-128" width="224" height="256" rx="24" fill="#ffffff" stroke="#ec4899" stroke-width="6"/>
+        <rect x="-66" y="-76" width="132" height="68" rx="34" fill="#fce7f3" stroke="#db2777" stroke-width="4"/>
+        <text x="0" y="-32" text-anchor="middle" font-size="30" font-weight="900" fill="#be185d">خصم!</text>
+        ${sfComicReaction("spark", -94, -84, localT)}
+        ${sfComicReaction("spark", 96, -78, localT + 0.5)}
+        <text x="0" y="34" text-anchor="middle" font-size="24" font-weight="900" fill="#1e1b4b">شراء عشوائي</text>
+        <rect x="-78" y="62" width="156" height="42" rx="12" fill="#db2777"/>
+        <text x="0" y="90" text-anchor="middle" font-size="20" font-weight="900" fill="#ffffff">اطلب دلوقتي</text>
+      </g>
+      ${sfDrawArticulatedChar({ x: 132, y: 706, scale: 1.42, pose: "point_right", expr: "curious", color: "#0f172a", accent: "#ec4899", t: localT })}
+    `;
+  }
+
+  if (kind === "budget_split") {
+    const bars = [
+      { label: "الأساسيات", pct: 50, color: "#0284c7", y: 390 },
+      { label: "الرغبات",   pct: 30, color: "#f97316", y: 486 },
+      { label: "الادخار",   pct: 20, color: "#16a34a", y: 582 },
+    ];
+    const barSvg = bars.map((b, i) => {
+      const bp = sfEaseOutBack(Math.min(1, Math.max(0, (localT - i * 0.25) / 0.65)));
+      const w = Math.max(8, Math.round(330 * (b.pct / 55) * bp));
+      return `
+        <text x="270" y="${b.y - 12}" text-anchor="middle" direction="rtl" font-size="24" font-weight="900" fill="#0f172a">${b.label} — ${b.pct}%</text>
+        <rect x="82" y="${b.y}" width="376" height="36" rx="18" fill="#e2e8f0" stroke="#0f172a" stroke-width="3"/>
+        <rect x="86" y="${b.y + 4}" width="${w}" height="28" rx="14" fill="${b.color}"/>
+      `;
+    }).join("");
+    return `
+      <defs>
+        <linearGradient id="v90BudBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0f172a"/><stop offset="28%" stop-color="#334155"/><stop offset="46%" stop-color="#f8fafc"/><stop offset="100%" stop-color="#cbd5e1"/></linearGradient>
+      </defs>
+      <rect width="540" height="960" fill="url(#v90BudBg)"/>
+      <rect x="52" y="328" width="436" height="316" rx="26" fill="#ffffff" stroke="#0f172a" stroke-width="5"/>
+      ${barSvg}
+      ${sfComicReaction("bulb", 456, 326, localT)}
+      ${sfDrawArticulatedChar({ x: 142, y: 804, scale: 1.06, pose: "point_right", expr: "happy", color: "#0f172a", accent: "#16a34a", t: localT })}
+    `;
+  }
+
+  if (kind === "growth_curve") {
+    const uGrow = sfEaseInOutCubic(Math.min(1, localT / Math.max(0.5, sDur * 0.92)));
+    const pt = sfGrowthPoint(uGrow);
+    const drawn = sfBuildGrowthPath(uGrow);
+    const ghost = sfBuildGrowthPath(1);
+    return `
+      <defs>
+        <linearGradient id="v90GrowBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#052e16"/><stop offset="30%" stop-color="#15803d"/><stop offset="56%" stop-color="#ecfdf5"/><stop offset="100%" stop-color="#a7f3d0"/></linearGradient>
+      </defs>
+      <rect width="540" height="960" fill="url(#v90GrowBg)"/>
+      <rect x="44" y="316" width="452" height="328" rx="22" fill="#ffffff" stroke="#0f172a" stroke-width="5"/>
+      <text x="270" y="368" text-anchor="middle" font-size="26" font-weight="900" fill="#065f46">${isFinTopic ? "أثر الادخار التراكمي" : esc(hTitle)}</text>
+      <line x1="76" y1="420" x2="464" y2="420" stroke="#e2e8f0" stroke-width="2.5"/>
+      <line x1="76" y1="516" x2="464" y2="516" stroke="#e2e8f0" stroke-width="2.5"/>
+      <line x1="76" y1="612" x2="464" y2="612" stroke="#94a3b8" stroke-width="3"/>
+      <path d="${ghost}" fill="none" stroke="#bbf7d0" stroke-width="6" stroke-linecap="round"/>
+      <path d="${drawn}" fill="none" stroke="#16a34a" stroke-width="7.5" stroke-linecap="round"/>
+      <circle cx="${pt.x.toFixed(2)}" cy="${pt.y.toFixed(2)}" r="15" fill="rgba(22,163,74,0.28)"/>
+      <circle cx="${pt.x.toFixed(2)}" cy="${pt.y.toFixed(2)}" r="9.5" fill="#16a34a" stroke="#ffffff" stroke-width="3.5"/>
+      ${sfComicReaction("spark", 458, 320, localT)}
+      ${sfDrawArticulatedChar({ x: 136, y: 804, scale: 1.06, pose: "point_right", expr: "happy", color: "#052e16", accent: "#16a34a", t: localT })}
+    `;
+  }
+
+  if (kind === "checklist_steps") {
+    const items = isFinTopic
+      ? ["1. اعرف فلوسك بتروح فين", "2. احجز ادخارك أول الشهر", "3. فرّق بين الحاجة والرغبة"]
+      : ["1. حدد الفكرة الأساسية", "2. طبّق خطوة واحدة واضحة", "3. راجع النتيجة وتطوّر"];
+    const rows = items.map((txt, i) => {
+      const rp = sfEaseOutBack(Math.min(1, Math.max(0, (localT - i * 0.45) / 0.55)));
+      const y = 365 + i * 102;
+      return `
+        <g transform="translate(270, ${y}) scale(${rp.toFixed(3)})">
+          <rect x="-218" y="-36" width="436" height="72" rx="18" fill="#ffffff" stroke="#0f172a" stroke-width="4"/>
+          <circle cx="-178" cy="0" r="18" fill="#16a34a"/>
+          <path d="M -186 0 L -180 6 L -169 -7" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="24" y="8" text-anchor="middle" direction="rtl" font-size="22" font-weight="900" fill="#0f172a">${txt}</text>
+        </g>
+      `;
+    }).join("");
+    return `
+      <defs>
+        <linearGradient id="v90ChkBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0f172a"/><stop offset="30%" stop-color="#1e3a8a"/><stop offset="65%" stop-color="#dbeafe"/><stop offset="100%" stop-color="#bfdbfe"/></linearGradient>
+      </defs>
+      <rect width="540" height="960" fill="url(#v90ChkBg)"/>
+      ${rows}
+      ${sfComicReaction("spark", 190, 668, localT)}
+      ${sfComicReaction("spark", 352, 668, localT + 0.35)}
+      ${sfDrawArticulatedChar({ x: 270, y: 786, scale: 1.16, pose: "celebrate", expr: "happy", color: "#0f172a", accent: "#2563eb", t: localT })}
+    `;
+  }
+
+  if (kind === "drained") {
+    const batFillW = Math.max(18, Math.round(136 * (0.34 - 0.22 * pEase)));
+    const pctNum = Math.max(8, Math.round(32 - 21 * pEase));
+    return `
+      <defs>
+        <linearGradient id="v90DrainWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3b1d0c"/><stop offset="28%" stop-color="#b45309"/><stop offset="56%" stop-color="#fef3c7"/><stop offset="78%" stop-color="#fff7ed"/><stop offset="100%" stop-color="#d6c2ac"/></linearGradient>
+        <linearGradient id="v90LampCone" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="rgba(251,146,60,0.38)"/><stop offset="100%" stop-color="rgba(251,146,60,0)"/></linearGradient>
+      </defs>
+      <rect width="540" height="960" fill="url(#v90DrainWall)"/>
+      <!-- Dusk window (left wall) -->
+      <rect x="42" y="300" width="166" height="190" rx="14" fill="#1e293b" stroke="#78350f" stroke-width="8"/>
+      <rect x="52" y="310" width="146" height="170" rx="8" fill="#334155"/>
+      <circle cx="152" cy="356" r="22" fill="#fde68a" opacity="0.9"/>
+      <line x1="125" y1="300" x2="125" y2="490" stroke="#78350f" stroke-width="7"/>
+      <line x1="42" y1="395" x2="208" y2="395" stroke="#78350f" stroke-width="7"/>
+      <!-- Bookshelf (right wall) -->
+      <g opacity="0.62">
+        <rect x="334" y="330" width="164" height="12" rx="3" fill="#78350f"/>
+        <rect x="346" y="284" width="20" height="46" rx="2" fill="#c2410c"/>
+        <rect x="372" y="294" width="18" height="36" rx="2" fill="#0f766e"/>
+        <rect x="396" y="278" width="22" height="52" rx="2" fill="#1d4ed8"/>
+        <rect x="424" y="292" width="18" height="38" rx="2" fill="#b45309"/>
+      </g>
+      <!-- Floor & Desk -->
+      <rect x="0" y="756" width="540" height="204" fill="#b99c7c"/>
+      <line x1="0" y1="756" x2="540" y2="756" stroke="#78350f" stroke-width="5"/>
+      <polygon points="434,536 300,756 530,756" fill="url(#v90LampCone)"/>
+      <path d="M 454 700 L 454 556 L 420 536" fill="none" stroke="#451a03" stroke-width="8" stroke-linecap="round"/>
+      <polygon points="388,546 446,518 462,546" fill="#ea580c"/>
+      <rect x="242" y="694" width="268" height="22" rx="6" fill="#78350f"/>
+      <rect x="262" y="716" width="18" height="86" fill="#5c280a"/>
+      <rect x="472" y="716" width="18" height="86" fill="#5c280a"/>
+      <!-- Laptop & coffee mug -->
+      <rect x="292" y="646" width="84" height="44" rx="6" fill="#334155"/>
+      <rect x="278" y="688" width="112" height="8" rx="4" fill="#475569"/>
+      <rect x="394" y="664" width="28" height="28" rx="4" fill="#f8fafc" stroke="#64748b" stroke-width="3"/>
+      <!-- Low battery icon floating cleanly above desk -->
+      <g transform="translate(298, 408)">
+        <rect x="0" y="0" width="154" height="72" rx="12" fill="#ffffff" stroke="#0f172a" stroke-width="5"/>
+        <rect x="154" y="21" width="13" height="30" rx="4" fill="#0f172a"/>
+        <rect x="9" y="9" width="${batFillW}" height="54" rx="7" fill="#ef4444" opacity="${(0.68 + pulse * 0.32).toFixed(2)}"/>
+        <text x="77" y="108" text-anchor="middle" font-size="30" font-weight="900" fill="#dc2626">${pctNum}%</text>
+      </g>
+      ${sfDrawArticulatedChar({ x: 148, y: 710, scale: 1.52, pose: "slump", expr: "tired", accent: "#f97316", t: localT })}
+      ${sfComicReaction("sweat", 198, 534, localT)}
+    `;
+  }
+
+  if (kind === "comparison") {
+    const enterP = sfEaseOutBack(Math.min(1, localT / 0.65));
+    return `
+      <defs>
+        <linearGradient id="v90CmpL" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#450a0a"/><stop offset="28%" stop-color="#fca5a5"/><stop offset="68%" stop-color="#fee2e2"/><stop offset="100%" stop-color="#f87171"/></linearGradient>
+        <linearGradient id="v90CmpR" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#052e16"/><stop offset="28%" stop-color="#86efac"/><stop offset="68%" stop-color="#dcfce7"/><stop offset="100%" stop-color="#4ade80"/></linearGradient>
+      </defs>
+      <rect x="0" y="0" width="270" height="960" fill="url(#v90CmpL)"/>
+      <rect x="270" y="0" width="270" height="960" fill="url(#v90CmpR)"/>
+      <rect x="0" y="758" width="540" height="202" fill="rgba(15,23,42,0.12)"/>
+      <line x1="270" y1="250" x2="270" y2="830" stroke="#0f172a" stroke-width="5" stroke-dasharray="12 10"/>
+      <!-- Left Wrong Board -->
+      <g transform="translate(135, 395) scale(${enterP.toFixed(3)})">
+        <rect x="-105" y="-66" width="210" height="132" rx="18" fill="#ffffff" stroke="#dc2626" stroke-width="5"/>
+        <text x="0" y="-12" text-anchor="middle" font-size="38" font-weight="900" fill="#dc2626">غلط</text>
+        <text x="0" y="34" text-anchor="middle" font-size="21" font-weight="800" fill="#7f1d1d">${isKemTopic ? "موهبة ثابتة" : "الاعتقاد الشائع"}</text>
+      </g>
+      <!-- Right Correct Board -->
+      <g transform="translate(405, 395) scale(${enterP.toFixed(3)})">
+        <rect x="-105" y="-66" width="210" height="132" rx="18" fill="#ffffff" stroke="#16a34a" stroke-width="5"/>
+        <text x="0" y="-12" text-anchor="middle" font-size="38" font-weight="900" fill="#16a34a">صح</text>
+        <text x="0" y="34" text-anchor="middle" font-size="21" font-weight="800" fill="#14532d">${isKemTopic ? "كيمياء تتظبط" : "الحقيقة العلمية"}</text>
+      </g>
+      ${sfDrawArticulatedChar({ x: 130, y: 700, scale: 1.38, pose: "compare_right", expr: "tired", accent: "#dc2626", t: localT })}
+      ${sfDrawArticulatedChar({ x: 410, y: 700, scale: 1.38, pose: "compare_left", expr: "happy", accent: "#16a34a", t: localT + 0.5, flip: true })}
+    `;
+  }
+
+  if (kind === "food") {
+    // EXACT ANALYTICAL CURVE MATH: path AND marker dot share sfGlucosePoint(u) pixel-for-pixel!
+    const uDot = sfEaseInOutCubic(Math.min(1, localT / Math.max(0.5, sDur * 0.95)));
+    const dotPt = sfGlucosePoint(uDot);
+    const drawnPath = sfBuildGlucosePathData(uDot);
+    const fullGhostPath = sfBuildGlucosePathData(1);
+    return `
+      <defs>
+        <linearGradient id="v90FoodBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#082f49"/><stop offset="28%" stop-color="#0284c7"/><stop offset="52%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#cbd5e1"/></linearGradient>
+      </defs>
+      <rect width="540" height="960" fill="url(#v90FoodBg)"/>
+      <!-- Studio floor -->
+      <rect x="0" y="760" width="540" height="200" fill="#94a3b8"/>
+      <!-- Whiteboard Chart Card cleanly centered in safe middle band (y: 310..650) -->
+      <rect x="44" y="310" width="452" height="340" rx="22" fill="#ffffff" stroke="#0f172a" stroke-width="5"/>
+      <text x="270" y="362" text-anchor="middle" font-size="28" font-weight="900" fill="#0f172a">السكر vs الطاقة</text>
+      <!-- Grid lines -->
+      <line x1="76" y1="418" x2="464" y2="418" stroke="#e2e8f0" stroke-width="2.5"/>
+      <line x1="76" y1="490" x2="464" y2="490" stroke="#e2e8f0" stroke-width="2.5"/>
+      <line x1="76" y1="560" x2="464" y2="560" stroke="#cbd5e1" stroke-width="3"/>
+      <line x1="76" y1="620" x2="464" y2="620" stroke="#94a3b8" stroke-width="3"/>
+      <!-- Stable energy reference line -->
+      <line x1="76" y1="528" x2="464" y2="512" stroke="#16a34a" stroke-width="4" stroke-dasharray="10 8" stroke-linecap="round"/>
+      <!-- Ghost full curve (faint preview) -->
+      <path d="${fullGhostPath}" fill="none" stroke="#fecaca" stroke-width="6" stroke-linecap="round"/>
+      <!-- Progressively drawn live curve -->
+      <path d="${drawnPath}" fill="none" stroke="#ef4444" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Animated marker DOT mathematically locked to EXACT sfGlucosePoint(uDot)! -->
+      <circle cx="${dotPt.x.toFixed(2)}" cy="${dotPt.y.toFixed(2)}" r="15" fill="rgba(249,115,22,0.28)"/>
+      <circle cx="${dotPt.x.toFixed(2)}" cy="${dotPt.y.toFixed(2)}" r="9.5" fill="#f97316" stroke="#ffffff" stroke-width="3.5"/>
+      <!-- Lightning badge on bottom-right corner -->
+      <g transform="translate(466, 636)">
+        <circle cx="0" cy="0" r="28" fill="#fee2e2" stroke="#dc2626" stroke-width="4"/>
+        <polygon points="3,-16 -10,2 1,2 -3,16 11,-2 0,-2" fill="#dc2626"/>
+      </g>
+      ${sfComicReaction("bulb", 82, 324, localT)}
+      ${sfDrawArticulatedChar({ x: 120, y: 804, scale: 1.06, pose: "point_right", expr: "curious", accent: "#0284c7", t: localT })}
+    `;
+  }
+
+  if (kind === "stress") {
+    const shakeX = Math.sin(localT * 18) * (localT < 0.7 ? 5 : 1.2);
+    return `
+      <defs>
+        <linearGradient id="v90StressBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#020617"/><stop offset="50%" stop-color="#0f172a"/><stop offset="100%" stop-color="#1e293b"/></linearGradient>
+      </defs>
+      <rect width="540" height="960" fill="url(#v90StressBg)"/>
+      <!-- Glowing lab shelves -->
+      <rect x="42" y="346" width="160" height="10" rx="3" fill="#475569"/>
+      <rect x="66" y="302" width="26" height="44" rx="6" fill="#38bdf8" opacity="0.72"/>
+      <rect x="108" y="286" width="32" height="60" rx="7" fill="#f43f5e" opacity="${(0.55 + pulse * 0.4).toFixed(2)}"/>
+      <!-- Locked Focus Door -->
+      <g transform="translate(${shakeX.toFixed(1)}, 0)">
+        <rect x="272" y="348" width="218" height="332" rx="22" fill="#1e293b" stroke="#ef4444" stroke-width="6"/>
+        <rect x="294" y="370" width="174" height="288" rx="14" fill="#0f172a"/>
+        <g transform="translate(381, 502) scale(${(1 + pulse * 0.06).toFixed(3)})">
+          <path d="M -32 -16 V -50 A 32 32 0 0 1 32 -50 V -16" fill="none" stroke="#f8fafc" stroke-width="13" stroke-linecap="round"/>
+          <rect x="-48" y="-16" width="96" height="78" rx="14" fill="#ef4444" stroke="#fecaca" stroke-width="4"/>
+          <circle cx="0" cy="18" r="10" fill="#0f172a"/>
+          <rect x="-4" y="24" width="8" height="20" rx="3" fill="#0f172a"/>
+        </g>
+        <text x="381" y="636" text-anchor="middle" font-size="22" font-weight="900" fill="#fca5a5">التركيز مقفول!</text>
+      </g>
+      <rect x="0" y="756" width="540" height="204" fill="#020617"/>
+      ${sfDrawArticulatedChar({ x: 146, y: 710, scale: 1.48, pose: "shock_arms", expr: "shock", color: "#f8fafc", accent: "#ef4444", t: localT })}
+      ${sfComicReaction("alert", 146, 514, localT)}
+    `;
+  }
+
+  if (kind === "breath") {
+    const br = Math.sin(localT * 1.45);
+    const r1 = 86 + br * 28;
+    const r2 = 138 + br * 36;
+    const r3 = 192 + br * 44;
+    return `
+      <defs>
+        <linearGradient id="v90BreathBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0e7490"/><stop offset="28%" stop-color="#67e8f9"/><stop offset="65%" stop-color="#ecfeff"/><stop offset="100%" stop-color="#5eead4"/></linearGradient>
+      </defs>
+      <rect width="540" height="960" fill="url(#v90BreathBg)"/>
+      <circle cx="270" cy="610" r="118" fill="#fef08a" opacity="0.52"/>
+      <rect x="0" y="706" width="540" height="254" fill="#0f766e" opacity="0.22"/>
+      <line x1="0" y1="706" x2="540" y2="706" stroke="#0d9488" stroke-width="6"/>
+      <circle cx="270" cy="540" r="${r3.toFixed(1)}" fill="none" stroke="#06b6d4" stroke-width="3" opacity="0.28"/>
+      <circle cx="270" cy="540" r="${r2.toFixed(1)}" fill="none" stroke="#0284c7" stroke-width="4.5" opacity="0.46"/>
+      <circle cx="270" cy="540" r="${r1.toFixed(1)}" fill="rgba(56,189,248,0.18)" stroke="#0284c7" stroke-width="5"/>
+      <text x="270" y="346" text-anchor="middle" font-size="30" font-weight="900" fill="#0e7490">${br >= 0 ? "شهيق هادي..." : "زفير عميق..."}</text>
+      ${sfDrawArticulatedChar({ x: 270, y: 636, scale: 1.56, pose: "breathe", expr: "calm", color: "#0f172a", accent: "#06b6d4", t: localT })}
+    `;
+  }
+
+  if (kind === "sleep") {
+    const barW = Math.round(90 + pEase * 280);
+    return `
+      <defs>
+        <linearGradient id="v90SleepBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#020617"/><stop offset="58%" stop-color="#0f172a"/><stop offset="100%" stop-color="#1e293b"/></linearGradient>
+      </defs>
+      <rect width="540" height="960" fill="url(#v90SleepBg)"/>
+      <!-- Twinkling stars & crescent moon -->
+      <circle cx="88" cy="312" r="4" fill="#fde047" opacity="${(0.45 + pulse * 0.55).toFixed(2)}"/>
+      <circle cx="192" cy="348" r="3" fill="#f8fafc" opacity="0.8"/>
+      <circle cx="292" cy="296" r="4" fill="#fde047" opacity="0.88"/>
+      <circle cx="146" cy="408" r="3" fill="#f8fafc" opacity="0.65"/>
+      <circle cx="426" cy="344" r="52" fill="#fde047"/>
+      <circle cx="402" cy="326" r="46" fill="#020617"/>
+      <!-- Bed & sleeping character -->
+      <rect x="64" y="608" width="412" height="84" rx="20" fill="#334155" stroke="#475569" stroke-width="4"/>
+      <rect x="84" y="578" width="90" height="38" rx="14" fill="#f8fafc"/>
+      <circle cx="134" cy="574" r="30" fill="#f8fafc" stroke="#cbd5e1" stroke-width="4"/>
+      <path d="M 120 574 Q 128 566 136 574" fill="none" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round"/>
+      <rect x="176" y="588" width="280" height="82" rx="20" fill="#0284c7"/>
+      <text x="192" y="${(532 - pEase * 32).toFixed(1)}" font-size="34" font-weight="900" fill="#bae6fd" opacity="${(0.5 + pulse * 0.45).toFixed(2)}">Z z</text>
+      <!-- Maintenance Progress Bar -->
+      <text x="270" y="746" text-anchor="middle" font-size="25" font-weight="900" fill="#86efac">صيانة الدماغ ${Math.min(99, Math.round(45 + pEase * 54))}%</text>
+      <rect x="80" y="766" width="380" height="24" rx="12" fill="#1e293b" stroke="#22c55e" stroke-width="3"/>
+      <rect x="84" y="770" width="${barW}" height="16" rx="8" fill="#22c55e"/>
+    `;
+  }
+
+  if (kind === "brain") {
+    const rot = localT * 28;
+    const nodes = [0, 1, 2, 3, 4, 5].map((i) => {
+      const ang = (i * Math.PI * 2) / 6 + localT * 0.65;
+      const nx = 270 + Math.cos(ang) * 116;
+      const ny = 472 + Math.sin(ang) * 116;
+      const c = i % 2 === 0 ? "#38bdf8" : "#a78bfa";
+      return `<line x1="270" y1="472" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="${c}" stroke-width="3" opacity="0.55"/>
+              <circle cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="15" fill="${c}" stroke="#ffffff" stroke-width="3"/>`;
+    }).join("");
+    return `
+      <defs>
+        <linearGradient id="v92BrainBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0f172a"/><stop offset="48%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#312e81"/></linearGradient>
+      </defs>
+      <rect width="540" height="960" fill="url(#v92BrainBg)"/>
+      <circle cx="270" cy="472" r="142" fill="rgba(56,189,248,0.08)" stroke="#38bdf8" stroke-width="2" stroke-dasharray="8 8"/>
+      ${nodes}
+      <circle cx="270" cy="472" r="68" fill="#0f172a" stroke="#38bdf8" stroke-width="5"/>
+      <text x="270" y="478" text-anchor="middle" direction="rtl" font-size="14" font-weight="900" fill="#e0f2fe">${esc(sfShortTitle(s, 2))}</text>
+      <rect x="64" y="302" width="412" height="50" rx="25" fill="rgba(15,23,42,0.72)" stroke="#818cf8" stroke-width="3"/>
+      <text x="270" y="335" text-anchor="middle" direction="rtl" font-size="22" font-weight="900" fill="#e0e7ff">${esc(hTitle)}</text>
+      <rect x="0" y="758" width="540" height="202" fill="#0f172a" opacity="0.55"/>
+      ${sfComicReaction("bulb", 150, 560, localT)}
+      ${sfDrawArticulatedChar({ x: 168, y: 742, scale: 1.28, pose: "point_right", expr: "curious", color: "#f8fafc", accent: "#38bdf8", t: localT })}
+    `;
+  }
+
+  if (kind === "timeline") {
+    const activeIdx = Math.min(2, Math.floor((localT / Math.max(0.5, sDur)) * 3));
+    const labels = ["البداية", "الآلية", "النتيجة"];
+    const nodes = labels.map((lb, i) => {
+      const y = 376 + i * 114;
+      const done = i <= activeIdx;
+      const sc = done ? 1 + 0.06 * pulse : 0.92;
+      return `
+        <g transform="translate(270, ${y}) scale(${sc.toFixed(3)})">
+          <rect x="-176" y="-34" width="352" height="68" rx="18" fill="${done ? "#ffffff" : "#e2e8f0"}" stroke="${done ? "#0d9488" : "#64748b"}" stroke-width="${done ? 4.5 : 3}"/>
+          <circle cx="-134" cy="0" r="18" fill="${done ? "#0d9488" : "#94a3b8"}"/>
+          <text x="-134" y="6" text-anchor="middle" font-size="18" font-weight="900" fill="#ffffff">${i + 1}</text>
+          <text x="16" y="8" text-anchor="middle" direction="rtl" font-size="24" font-weight="900" fill="#0f172a">${lb}</text>
+        </g>
+      `;
+    }).join("");
+    return `
+      <defs>
+        <linearGradient id="v92TimeBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#042f2e"/><stop offset="38%" stop-color="#0f766e"/><stop offset="76%" stop-color="#ccfbf1"/><stop offset="100%" stop-color="#99f6e4"/></linearGradient>
+      </defs>
+      <rect width="540" height="960" fill="url(#v92TimeBg)"/>
+      <line x1="136" y1="376" x2="136" y2="604" stroke="#0d9488" stroke-width="6" stroke-dasharray="10 8"/>
+      <text x="270" y="316" text-anchor="middle" direction="rtl" font-size="26" font-weight="900" fill="#ffffff">${esc(hTitle)}</text>
+      ${nodes}
+      ${sfDrawArticulatedChar({ x: 270, y: 786, scale: 1.18, pose: "point_right", expr: "happy", color: "#042f2e", accent: "#0d9488", t: localT })}
+    `;
+  }
+
+  if (kind === "spotlight") {
+    const sway = Math.sin(localT * 1.4) * 18;
+    return `
+      <defs>
+        <linearGradient id="v92SpotBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#09090b"/><stop offset="65%" stop-color="#18181b"/><stop offset="100%" stop-color="#27272a"/></linearGradient>
+        <linearGradient id="v92Beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="rgba(251,191,36,0.42)"/><stop offset="100%" stop-color="rgba(251,191,36,0.04)"/></linearGradient>
+      </defs>
+      <rect width="540" height="960" fill="url(#v92SpotBg)"/>
+      <polygon points="${(270 + sway * 0.3).toFixed(1)},220 ${(80 + sway).toFixed(1)},820 ${(460 + sway).toFixed(1)},820" fill="url(#v92Beam)"/>
+      <ellipse cx="${(270 + sway * 0.7).toFixed(1)}" cy="780" rx="164" ry="26" fill="rgba(251,191,36,0.20)"/>
+      <g transform="translate(270, 404)">
+        <rect x="-204" y="-68" width="408" height="136" rx="22" fill="#18181b" stroke="#f59e0b" stroke-width="5"/>
+        <text x="0" y="-12" text-anchor="middle" font-size="18" font-weight="800" fill="#fbbf24">الفكرة الأساسية</text>
+        <text x="0" y="30" text-anchor="middle" direction="rtl" font-size="28" font-weight="900" fill="#ffffff">${esc(hTitle)}</text>
+      </g>
+      ${sfComicReaction("spark", 418, 336, localT)}
+      ${sfDrawArticulatedChar({ x: 270, y: 716, scale: 1.38, pose: "compare_right", expr: "happy", color: "#f8fafc", accent: "#f59e0b", t: localT })}
+    `;
+  }
+
+  // solution / victory win
+  const checkDraw = sfEaseOutBack(Math.min(1, localT / 0.7));
+  return `
+    <defs>
+      <linearGradient id="v90WinBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#854d0e"/><stop offset="26%" stop-color="#fef08a"/><stop offset="68%" stop-color="#dcfce7"/><stop offset="100%" stop-color="#4ade80"/></linearGradient>
+    </defs>
+    <rect width="540" height="960" fill="url(#v90WinBg)"/>
+    <!-- Rotating sunburst rays -->
+    <g opacity="0.28" transform="translate(270,540) rotate(${(localT * 10).toFixed(1)})">
+      <polygon points="0,0 -62,-420 62,-420" fill="#eab308"/>
+      <polygon points="0,0 380,-120 400,20" fill="#22c55e"/>
+      <polygon points="0,0 -400,-50 -380,90" fill="#22c55e"/>
+      <polygon points="0,0 -90,420 90,420" fill="#16a34a"/>
+    </g>
+    <!-- Floating confetti -->
+    <circle cx="96" cy="${(390 - drift * 1.4).toFixed(1)}" r="10" fill="#f97316"/>
+    <circle cx="446" cy="${(410 + drift * 1.3).toFixed(1)}" r="11" fill="#2563eb"/>
+    <circle cx="348" cy="${(320 - drift).toFixed(1)}" r="8" fill="#ec4899"/>
+    <circle cx="176" cy="${(340 + drift).toFixed(1)}" r="8" fill="#16a34a"/>
+    <!-- Giant Checkmark Emblem with spring pop-in -->
+    <g transform="translate(382, 514) scale(${checkDraw.toFixed(3)})">
+      <circle cx="0" cy="0" r="76" fill="#16a34a" stroke="#ffffff" stroke-width="8"/>
+      <path d="M -32 2 L -8 26 L 36 -24" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <rect x="0" y="758" width="540" height="202" fill="#4ade80"/>
+    ${sfComicReaction("spark", 96, 496, localT)}
+    ${sfComicReaction("spark", 232, 474, localT + 0.4)}
+    ${sfDrawArticulatedChar({ x: 162, y: 696, scale: 1.54, pose: "celebrate", expr: "happy", accent: "#16a34a", t: localT })}
+  `;
+}
+
+
+// ── v9.3 GENERATIVE BESPOKE SCENE ENGINE (STRICT SANITIZER + QUALITY GATE + 20FPS SEEKABLE ANIMATOR) ──
+const SF_ALLOWED_SVG_TAGS = new Set([
+  "svg", "g", "defs", "lineargradient", "radialgradient", "stop",
+  "filter", "fegaussianblur", "femerge", "femergenode", "fedropshadow",
+  "path", "circle", "ellipse", "rect", "line", "polyline", "polygon",
+  "text", "tspan", "clippath", "mask", "title", "desc",
+]);
+const SF_DRAWABLE_SVG_TAGS = ["path", "circle", "ellipse", "rect", "line", "polyline", "polygon", "text"];
+
+function sfSanitizeCustomSvg(rawSvg) {
+  let svg = String(rawSvg || "").trim();
+  if (!svg) return "";
+  const fenced = svg.match(/<svg\b[\s\S]*<\/svg>/i);
+  if (!fenced) return "";
+  svg = fenced[0];
+
+  svg = svg
+    .replace(/<script\b[\s\S]*?<\/script>/gi, "")
+    .replace(/<foreignObject\b[\s\S]*?<\/foreignObject>/gi, "")
+    .replace(/<iframe\b[\s\S]*?<\/iframe>/gi, "")
+    .replace(/<object\b[\s\S]*?<\/object>/gi, "")
+    .replace(/<embed\b[^>]*\/?>/gi, "")
+    .replace(/<style\b[\s\S]*?<\/style>/gi, "")
+    .replace(/<image\b[^>]*>/gi, "")
+    .replace(/<\/image>/gi, "")
+    .replace(/<!--([\s\S]*?)-->/g, "");
+
+  svg = svg
+    .replace(/\s+on[a-z0-9_-]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/\s+(?:xlink:)?href\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, (m, val) => {
+      const inner = String(val || "").replace(/^["']|["']$/g, "").trim();
+      return inner.startsWith("#") ? m : "";
+    })
+    .replace(/javascript\s*:/gi, "")
+    .replace(/data\s*:\s*text\/html/gi, "");
+
+  svg = svg.replace(/<\/?([a-zA-Z][a-zA-Z0-9:-]*)([^>]*)>/g, (full, tag, attrs) => {
+    const low = String(tag).toLowerCase();
+    if (!SF_ALLOWED_SVG_TAGS.has(low)) return "";
+    const cleanAttrs = String(attrs || "").replace(
+      /preserveAspectRatio\s*=\s*("[^"]*slice[^"]*"|'[^']*slice[^']*')/gi,
+      'preserveAspectRatio="xMidYMid meet"'
+    );
+    return full.startsWith("</") ? `</${tag}>` : `<${tag}${cleanAttrs}>`;
+  });
+
+  return svg.trim();
+}
+
+function sfValidateCustomSvg(cleanSvg) {
+  const s = String(cleanSvg || "").trim();
+  const reasons = [];
+  if (!s || !/^<svg\b/i.test(s) || !/<\/svg>$/i.test(s)) {
+    return { valid: false, shape_count: 0, has_gradient: false, has_anim: false, reasons: ["missing_svg_root"] };
+  }
+  let shapeCount = 0;
+  for (const tag of SF_DRAWABLE_SVG_TAGS) {
+    const m = s.match(new RegExp(`<${tag}\\b`, "gi"));
+    if (m) shapeCount += m.length;
+  }
+  const hasGradient = /<(?:linearGradient|radialGradient)\b/i.test(s);
+  const animMatches = s.match(/data-anim\s*=\s*["'](bob|float|pulse|shake|orbit|spin|sway|draw|pop|walk|drift|blink)["']/gi) || [];
+  const hasAnim = animMatches.length > 0;
+  if (shapeCount < 8) reasons.push(`too_few_shapes:${shapeCount}<8`);
+  if (!hasGradient) reasons.push("missing_defs_gradient");
+  if (!hasAnim) reasons.push("missing_data_anim");
+  return { valid: reasons.length === 0, shape_count: shapeCount, has_gradient: hasGradient, has_anim: hasAnim, anim_count: animMatches.length, reasons };
+}
+
+function sfAnimateCustomSvg(root, t, sceneDur) {
+  if (!root || typeof root.querySelectorAll !== "function") return;
+  const dur = Math.max(0.5, Number(sceneDur) || 5);
+  const p = Math.min(1, Math.max(0, t / dur));
+  const nodes = root.querySelectorAll("[data-anim]");
+  nodes.forEach((el, idx) => {
+    const mode = String(el.getAttribute("data-anim") || "").toLowerCase().trim();
+    const amp = Number(el.getAttribute("data-amp"));
+    const speed = Number(el.getAttribute("data-speed")) || 1;
+    const originAttr = String(el.getAttribute("data-origin") || "").trim();
+    const baseTx = el.getAttribute("data-base-transform") ?? (el.getAttribute("transform") || "");
+    if (!el.hasAttribute("data-base-transform")) el.setAttribute("data-base-transform", baseTx);
+
+    const ph = idx * 0.73;
+    const originStr = originAttr ? originAttr.replace(/,/g, " ") : "";
+    let extra = "";
+
+    switch (mode) {
+      case "bob": {
+        const a = Number.isFinite(amp) && amp > 0 ? amp : 8;
+        const dy = Math.sin(t * 2.8 * speed + ph) * a;
+        extra = `translate(0 ${dy.toFixed(2)})`;
+        break;
+      }
+      case "float": {
+        const a = Number.isFinite(amp) && amp > 0 ? amp : 12;
+        const dy = Math.sin(t * 1.45 * speed + ph) * a;
+        const dx = Math.cos(t * 0.9 * speed + ph) * (a * 0.4);
+        extra = `translate(${dx.toFixed(2)} ${dy.toFixed(2)})`;
+        break;
+      }
+      case "pulse": {
+        const a = Number.isFinite(amp) && amp > 0 ? amp : 0.08;
+        const sc = 1 + Math.sin(t * 3.4 * speed + ph) * a;
+        if (originStr) {
+          const [ox, oy] = originStr.split(/\s+/).map(Number);
+          extra = `translate(${ox} ${oy}) scale(${sc.toFixed(3)}) translate(${-ox} ${-oy})`;
+        } else {
+          extra = `scale(${sc.toFixed(3)})`;
+        }
+        el.setAttribute("opacity", (0.82 + 0.18 * (0.5 + 0.5 * Math.sin(t * 3.4 * speed + ph))).toFixed(3));
+        break;
+      }
+      case "shake": {
+        const a = Number.isFinite(amp) && amp > 0 ? amp : 6;
+        const dx = Math.sin(t * 34 * speed + ph) * a;
+        const dy = Math.cos(t * 28 * speed + ph) * (a * 0.45);
+        const rot = Math.sin(t * 30 * speed + ph) * (a * 0.5);
+        if (originStr) {
+          const [ox, oy] = originStr.split(/\s+/).map(Number);
+          extra = `translate(${dx.toFixed(2)} ${dy.toFixed(2)}) rotate(${rot.toFixed(2)} ${ox} ${oy})`;
+        } else {
+          extra = `translate(${dx.toFixed(2)} ${dy.toFixed(2)})`;
+        }
+        break;
+      }
+      case "orbit":
+      case "spin": {
+        const deg = (t * (mode === "spin" ? 48 : 32) * speed + idx * 19) % 360;
+        extra = originStr ? `rotate(${deg.toFixed(2)} ${originStr})` : `rotate(${deg.toFixed(2)})`;
+        break;
+      }
+      case "sway": {
+        const a = Number.isFinite(amp) && amp > 0 ? amp : 8;
+        const deg = Math.sin(t * 1.9 * speed + ph) * a;
+        extra = originStr ? `rotate(${deg.toFixed(2)} ${originStr})` : `rotate(${deg.toFixed(2)})`;
+        break;
+      }
+      case "walk": {
+        const a = Number.isFinite(amp) && amp > 0 ? amp : 28;
+        const ep = sfEaseInOutCubic(Math.min(1, p * 1.15));
+        const dx = ep * a * speed;
+        const dy = -Math.abs(Math.sin(t * 6.4 * speed)) * 6;
+        extra = `translate(${dx.toFixed(2)} ${dy.toFixed(2)})`;
+        break;
+      }
+      case "drift": {
+        const a = Number.isFinite(amp) && amp > 0 ? amp : 36;
+        const dx = ((t * 18 * speed + idx * 17) % (a * 2)) - a;
+        extra = `translate(${dx.toFixed(2)} 0)`;
+        break;
+      }
+      case "pop": {
+        const localP = Math.min(1, Math.max(0, (t - Math.min(0.45, idx * 0.08)) / 0.55));
+        const sc = sfEaseOutBack(localP);
+        if (originStr) {
+          const [ox, oy] = originStr.split(/\s+/).map(Number);
+          extra = `translate(${ox} ${oy}) scale(${Math.max(0.01, sc).toFixed(3)}) translate(${-ox} ${-oy})`;
+        } else {
+          extra = `scale(${Math.max(0.01, sc).toFixed(3)})`;
+        }
+        break;
+      }
+      case "draw": {
+        try {
+          if (typeof el.getTotalLength === "function") {
+            const len = el.getTotalLength();
+            if (len > 0) {
+              const dp = sfEaseInOutCubic(Math.min(1, Math.max(0, t / Math.min(dur * 0.72, 2.2 / speed))));
+              el.style.strokeDasharray = `${len.toFixed(1)}`;
+              el.style.strokeDashoffset = `${(len * (1 - dp)).toFixed(1)}`;
+            }
+          }
+        } catch (_) {}
+        break;
+      }
+      case "blink": {
+        const wave = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(t * 3.8 * speed + ph), 2);
+        el.setAttribute("opacity", wave.toFixed(3));
+        break;
+      }
+    }
+    if (extra) {
+      el.setAttribute("transform", baseTx ? `${baseTx} ${extra}` : extra);
+    }
+  });
+  const UM = typeof window !== "undefined" ? window.StudioFlowUnifiedMotion : null;
+  if (UM) {
+    const bpm = Number((typeof SCENE !== "undefined" && SCENE?.audio?.bpm) || 100);
+    // givemotion lineBoil hook
+    root.querySelectorAll("[data-boil='true']").forEach((el, i) => {
+      const b = UM.lineBoil(t, i + 1, 8, 1.3);
+      const base = el.getAttribute("data-base-transform") ?? (el.getAttribute("transform") || "");
+      if (!el.hasAttribute("data-base-transform")) el.setAttribute("data-base-transform", base);
+      el.setAttribute("transform", `${base} translate(${b.x} ${b.y})`.trim());
+    });
+    // CharAI secondary spring sway hook
+    root.querySelectorAll("[data-spring='true']").forEach((el, i) => {
+      const sp = UM.springChain(t, 7, 3.1, i + 1);
+      const base = el.getAttribute("data-base-transform") ?? (el.getAttribute("transform") || "");
+      if (!el.hasAttribute("data-base-transform")) el.setAttribute("data-base-transform", base);
+      el.setAttribute("transform", `${base} translate(${sp} 0)`.trim());
+    });
+    // vanta_fx BPM-locked audio-reactive pulse hook
+    root.querySelectorAll("[data-beat-pulse='true']").forEach((el) => {
+      const sc = UM.audioReactivePulse(t, bpm, 0.08);
+      el.style.transformBox = "fill-box";
+      el.style.transformOrigin = "center";
+      el.style.transform = `scale(${sc})`;
+    });
+  }
+}
+
+
+function renderStickmanStoryboardBeat(styleId, s, sIdx, localT, sDur) {
+  if (styleId !== "stickman" && styleId !== "stickman-2d") return "";
+  const imgSrc = String(s?.image_data_url || s?.image_local_path || s?.image_url || "").trim();
+  if (!imgSrc) return "";
+  if (!/^(data:image\/|file:\/\/|https?:\/\/)/i.test(imgSrc)) return "";
+
+  const curW = typeof W !== "undefined" ? W : 540;
+  const curH = typeof H !== "undefined" ? H : 960;
+  const isLand = curW > curH;
+  const dur = Math.max(0.25, Number(sDur || 4));
+  const u = Math.max(0, Math.min(1, Number(localT || 0) / dur));
+  const easeOut = 1 - Math.pow(1 - u, 3);
+  const easeInOut = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+
+  const badgeEl = document.getElementById("sceneTag");
+  if (badgeEl) badgeEl.textContent = s.scene_label || s.headline_badge || "ستوري بورد";
+
+  const cam = String(s.camera_motion || ["push_in", "pan_right", "punch_zoom", "pan_left", "pull_out", "handheld_shake"][sIdx % 6]).toLowerCase();
+  const trans = String(s.transition_in || (sIdx === 0 ? "crossfade" : ["whip", "zoom_cut", "flash", "crossfade", "cut"][sIdx % 5])).toLowerCase();
+  const beatFx = String(s.beat_fx || "none").toLowerCase();
+
+  let scale = 1.06;
+  let tx = 0;
+  let ty = 0;
+  let rot = 0;
+
+  if (cam === "push_in") {
+    scale = 1.04 + easeInOut * 0.12;
+    ty = -easeInOut * 1.4;
+  } else if (cam === "pull_out") {
+    scale = 1.18 - easeInOut * 0.13;
+    ty = easeInOut * 1.1;
+  } else if (cam === "pan_left") {
+    scale = 1.16;
+    tx = 3.2 - easeInOut * 6.4;
+  } else if (cam === "pan_right") {
+    scale = 1.16;
+    tx = -3.2 + easeInOut * 6.4;
+  } else if (cam === "punch_zoom") {
+    const punch = localT < 0.35 ? (1 - Math.pow(1 - localT / 0.35, 3)) : 1;
+    scale = 1.03 + punch * 0.15 + u * 0.03;
+  } else if (cam === "handheld_shake") {
+    scale = 1.10 + easeInOut * 0.05;
+    tx = Math.sin(localT * 17.3 + sIdx) * 0.85 + Math.cos(localT * 9.1) * 0.4;
+    ty = Math.cos(localT * 13.7 + sIdx) * 0.7;
+    rot = Math.sin(localT * 6.5) * 0.45;
+  }
+
+  // Entry transition math over opening 0.32s
+  const tOpen = Math.max(0, Math.min(1, localT / 0.32));
+  const tEase = 1 - Math.pow(1 - tOpen, 3);
+  let wrapOpacity = 1;
+  let flashOpacity = 0;
+  let blurPx = 0;
+  if (trans === "whip" && tOpen < 1) {
+    tx += (1 - tEase) * (sIdx % 2 === 0 ? 16 : -16);
+    blurPx = (1 - tEase) * 6;
+  } else if (trans === "zoom_cut" && tOpen < 1) {
+    scale += (1 - tEase) * 0.14;
+  } else if (trans === "flash" && localT < 0.24) {
+    flashOpacity = (1 - localT / 0.24) * 0.65;
+  } else if ((trans === "crossfade" || trans === "fade") && tOpen < 1) {
+    wrapOpacity = tEase;
+  }
+
+  // Optional beat FX overlays (SVG, zero external deps)
+  let fxSvg = "";
+  const vbW = isLand ? 960 : 540;
+  const vbH = isLand ? 540 : 960;
+  const cx = vbW / 2;
+  const cy = vbH * 0.56;
+  if (beatFx === "speed_lines") {
+    const lines = [];
+    for (let k = 0; k < 20; k++) {
+      const ang = (k / 20) * Math.PI * 2 + (localT * 0.22);
+      const r1 = (isLand ? 250 : 210) + ((Math.sin(k * 3.1 + localT * 14) + 1) * 18);
+      const r2 = isLand ? 560 : 580;
+      const x1 = (cx + Math.cos(ang) * r1).toFixed(1);
+      const y1 = (cy + Math.sin(ang) * r1).toFixed(1);
+      const x2 = (cx + Math.cos(ang) * r2).toFixed(1);
+      const y2 = (cy + Math.sin(ang) * r2).toFixed(1);
+      const op = (0.18 + 0.25 * Math.abs(Math.sin(k * 1.9 + localT * 11))).toFixed(2);
+      lines.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffffff" stroke-width="${k % 3 === 0 ? 4 : 2}" stroke-linecap="round" opacity="${op}"/>`);
+    }
+    fxSvg = `<svg viewBox="0 0 ${vbW} ${vbH}" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;">${lines.join("")}</svg>`;
+  } else if (beatFx === "sparks") {
+    const pts = [];
+    for (let k = 0; k < 14; k++) {
+      const p = ((localT * 0.9 + k * 0.17) % 1);
+      const ang = k * 2.39996 + sIdx;
+      const rad = 50 + p * (isLand ? 260 : 220);
+      const px = (cx + Math.cos(ang) * rad).toFixed(1);
+      const py = (cy + Math.sin(ang) * rad * 0.8 - p * 40).toFixed(1);
+      const op = (Math.sin(p * Math.PI) * 0.85).toFixed(2);
+      pts.push(`<circle cx="${px}" cy="${py}" r="${(3 + (k % 3) * 1.8).toFixed(1)}" fill="${k % 2 === 0 ? "#fde047" : "#fb923c"}" opacity="${op}"/>`);
+    }
+    fxSvg = `<svg viewBox="0 0 ${vbW} ${vbH}" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;">${pts.join("")}</svg>`;
+  } else if (beatFx === "alert") {
+    const pulse = (0.22 + 0.22 * Math.abs(Math.sin(localT * 12))).toFixed(2);
+    fxSvg = `<div style="position:absolute;inset:0;box-shadow:inset 0 0 110px rgba(239,68,68,${pulse});pointer-events:none;z-index:2;"></div>`;
+  } else if (beatFx === "sweat") {
+    const dropY = ((localT * 52) % 48).toFixed(1);
+    fxSvg = `<svg viewBox="0 0 ${vbW} ${vbH}" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;"><path d="M ${cx + 90} ${cy - 100 + Number(dropY)} c -6 10 -6 18 0 22 c 6 -4 6 -12 0 -22 z" fill="#38bdf8" stroke="#0f172a" stroke-width="2" opacity="0.9"/></svg>`;
+  } else if (beatFx === "vignette_pulse") {
+    const vp = (0.28 + 0.24 * Math.abs(Math.sin(localT * 5.2))).toFixed(2);
+    fxSvg = `<div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 54%, rgba(0,0,0,0) 42%, rgba(2,6,23,${vp}) 100%);pointer-events:none;z-index:2;"></div>`;
+  }
+
+  const filterCss = blurPx > 0.2 ? `filter:blur(${blurPx.toFixed(1)}px);` : "";
+  const safeSrc = imgSrc.replace(/"/g, "&quot;");
+  const shotBadge = esc(String(s.camera_shot || "MS"));
+  const grainOpacity = "0.06";
+
+  return `
+    <div data-fullbleed="true" data-storyboard-flux="true" style="position:absolute;inset:0;width:100%;height:100%;overflow:hidden;background:#0f172a;opacity:${wrapOpacity.toFixed(3)};">
+      <img src="${safeSrc}" alt="" draggable="false" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 45%;transform:translate3d(${tx.toFixed(2)}%, ${ty.toFixed(2)}%, 0) scale(${scale.toFixed(4)}) rotate(${rot.toFixed(2)}deg);transform-origin:50% 52%;${filterCss}display:block;will-change:transform;" />
+      <div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 54%, rgba(0,0,0,0) 48%, rgba(2,6,23,0.44) 100%);pointer-events:none;z-index:1;"></div>
+      <div style="position:absolute;inset:0;background-image:radial-gradient(rgba(255,248,231,0.5) 0.7px, transparent 0.7px);background-size:6px 6px;opacity:${grainOpacity};pointer-events:none;z-index:1;"></div>
+      ${fxSvg}
+      <div style="position:absolute;top:0;left:0;right:0;height:${isLand ? "32%" : "28%"};background:linear-gradient(180deg, rgba(2,6,23,0.72) 0%, rgba(2,6,23,0.34) 55%, rgba(2,6,23,0) 100%);pointer-events:none;z-index:3;"></div>
+      ${flashOpacity > 0.01 ? `<div style="position:absolute;inset:0;background:#ffffff;opacity:${flashOpacity.toFixed(3)};pointer-events:none;z-index:5;"></div>` : ""}
+      <div style="position:absolute;bottom:6.5%;left:5%;padding:4px 12px;border-radius:99px;background:rgba(2,6,23,0.58);color:#fb923c;font-size:13px;font-weight:800;letter-spacing:0.8px;z-index:4;">${shotBadge}</div>
+    </div>
+  `;
+}
+
+function renderWhiteboardEngine(styleId, s, sIdx, localT, sDur, colors) {
+  // v9.5: Prioritize full-bleed AI storyboard image STRICTLY for stickman / stickman-2d
+  const sbHtml = renderStickmanStoryboardBeat(styleId, s, sIdx, localT, sDur);
+  if (sbHtml) return sbHtml;
+  // v9.3: Prioritize bespoke LLM-authored custom_svg (sanitized + validated) FIRST!
+  if (s && typeof s.custom_svg === "string" && s.custom_svg.trim()) {
+    const cleanSvg = sfSanitizeCustomSvg(s.custom_svg);
+    const check = sfValidateCustomSvg(cleanSvg);
+    if (check.valid) {
+      const curW = typeof W !== "undefined" ? W : 540;
+      const curH = typeof H !== "undefined" ? H : 960;
+      const isLand = curW > curH;
+      const shot = String(s.camera_shot || "MS");
+      const badgeEl = document.getElementById("sceneTag");
+      if (badgeEl) badgeEl.textContent = s.scene_label || "مشهد مخصّص";
+      const customBg = String(s.bg_color || "#090d16");
+      const __stEl = document.getElementById("stage");
+      if (__stEl) __stEl.style.background = customBg;
+      document.body.style.background = customBg;
+      const UM = typeof window !== "undefined" ? window.StudioFlowUnifiedMotion : null;
+      const vbMatch = cleanSvg.match(/viewBox=["']\s*0\s+0\s+(\d+)\s+(\d+)\s*["']/i);
+      const vbW = vbMatch ? Number(vbMatch[1]) : (isLand ? 960 : 540);
+      const vbH = vbMatch ? Number(vbMatch[2]) : (isLand ? 540 : 960);
+      const camTx = UM ? UM.cameraTransform(localT, sDur, { shot, width: vbW, height: vbH, subtle: true }) : null;
+      const ambParticles = (UM && s.ambient_fx !== false)
+        ? UM.renderAmbientParticlesSvg({ count: isLand ? 16 : 12, w: vbW, h: vbH, t: localT, speed: 0.9, color: String(s.fx_color || "#fef08a"), seed: 31 + sIdx * 17 })
+        : "";
+      const burstFx = (UM && s.burst_fx)
+        ? UM.renderParticleBurstSvg({ count: 14, cx: Number(s.burst_fx.cx ?? vbW / 2), cy: Number(s.burst_fx.cy ?? vbH / 2), t: localT, startT: Number(s.burst_fx.start || 0.25), dur: Number(s.burst_fx.dur || 1.8), radius: Number(s.burst_fx.radius || 110), seed: 9 + sIdx })
+        : "";
+      let roleCharsSvg = "";
+      if (UM && typeof UM.renderRoleCharacter === "function" && Array.isArray(s.characters) && s.characters.length > 0) {
+        roleCharsSvg = s.characters.map((ch, cIdx) => {
+          if (!ch || typeof ch !== "object") return "";
+          return UM.renderRoleCharacter({
+            ...ch,
+            role: ch.role || UM.inferCharacterRole(`${s.headline || ""} ${s.narration || ""}`, "casual"),
+            seed: cIdx + sIdx * 3,
+            words: (typeof WORDS !== "undefined" ? WORDS : []),
+          }, localT);
+        }).join("");
+      }
+      const overlaySvg = (roleCharsSvg || ambParticles || burstFx)
+        ? `<g id="sf-um-chars">${roleCharsSvg}</g><g id="sf-um-fx" pointer-events="none">${ambParticles}${burstFx}</g>`
+        : "";
+      const camCss = camTx ? `transform:${camTx.css};transform-origin:50% 50%;` : "";
+      const injected = cleanSvg
+        .replace(
+          /^<svg\b/i,
+          `<svg data-custom-svg="true" data-engine="unified-v9.3" preserveAspectRatio="xMidYMid meet" style="position:absolute;inset:0;width:100%;height:100%;display:block;${camCss}"`
+        )
+        .replace(/<\/svg>$/i, `${overlaySvg}</svg>`);
+      return `
+        <div data-fullbleed="true" data-bespoke="true" style="position:absolute;inset:0;width:100%;height:100%;overflow:hidden;background:${customBg};">
+          ${injected}
+          <div style="position:absolute;top:0;left:0;right:0;height:${isLand ? "22%" : "25%"};background:linear-gradient(180deg, rgba(2,6,23,0.68) 0%, rgba(2,6,23,0.22) 65%, rgba(2,6,23,0) 100%);pointer-events:none;z-index:2;"></div>
+          <div style="position:absolute;bottom:6.5%;left:5%;padding:4px 12px;border-radius:99px;background:rgba(2,6,23,0.58);color:#fb923c;font-size:14px;font-weight:800;letter-spacing:0.8px;z-index:3;">${esc(shot)}</div>
+        </div>
+      `;
+    } else if (typeof console !== "undefined" && console.warn) {
+      console.warn("[StudioFlow v9.3] custom_svg rejected -> falling back to built-in scene:", check.reasons);
+    }
+  }
+  const kind = pickWbSceneKind(s, sIdx);
+  const col = WB_PALETTES[sIdx % WB_PALETTES.length];
+  const shot = String(s.camera_shot || "MS");
+  const kicker = shortLabel(s, 6);
+
+  const badgeEl = document.getElementById("sceneTag");
+  if (badgeEl && (styleId === "stickman" || styleId === "stickman-2d" || styleId === "whiteboard")) {
+    badgeEl.textContent = WB_SCENE_BADGES[kind] || "شرح مبسّط";
+  }
+
+  const bgMap = {
+    drained:    "#3b1d0c",
+    comparison: "#0f172a",
+    food:       "#082f49",
+    stress:     "#020617",
+    breath:     "#0e7490",
+    sleep:      "#020617",
+    solution:   "#854d0e",
+    money_leak: "#022c22",
+    habit_trap: "#1e1b4b",
+    budget_split: "#0f172a",
+    growth_curve: "#052e16",
+    checklist_steps: "#0f172a",
+    brain: "#0f172a",
+    timeline: "#042f2e",
+    spotlight: "#09090b",
+  };
+  const worldBg = bgMap[kind] || "#0f172a";
+  const __stEl = document.getElementById("stage");
+  if (__stEl) __stEl.style.background = worldBg;
+  document.body.style.background = worldBg;
+
+  const curW = typeof W !== "undefined" ? W : 540;
+  const curH = typeof H !== "undefined" ? H : 960;
+  const isLand = curW > curH;
+  const isFeed = !isLand && (curH / curW) < 1.38;
+  const vb = isLand ? "0 0 960 540" : (isFeed ? "0 0 576 720" : "0 0 540 960");
+  const svgContent = sfBuildNative540x960Scene(kind, col, localT, sDur, s);
+
+  // Full-bleed responsive wrapper: ZERO pillarbox bars on 9:16, 4:5, OR 16:9!
+  const bgSvg = `<svg viewBox="0 0 540 960" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;display:block;">${svgContent.replace(/<g\b[\s\S]*$/i, "")}<rect width="540" height="960" fill="${worldBg}" opacity="0.22"/></svg>`;
+  const stageBody = isLand
+    ? `<svg viewBox="${vb}" preserveAspectRatio="xMidYMid meet" style="position:absolute;inset:0;width:100%;height:100%;display:block;">
+         <rect width="960" height="540" fill="${worldBg}"/>
+         <!-- Widescreen ambient horizon & spotlight across full 960x540 -->
+         <rect x="0" y="424" width="960" height="116" fill="rgba(255,255,255,0.06)"/>
+         <circle cx="480" cy="280" r="320" fill="rgba(255,255,255,0.045)"/>
+         <!-- Native scaled scene centered nicely in widescreen frame + side context panel -->
+         <g transform="translate(356, -42) scale(0.59)">
+           ${svgContent}
+         </g>
+         <!-- Left widescreen topic title card (fills 16:9 canvas with purpose!) -->
+         <g transform="translate(178, 286)">
+           <rect x="-136" y="-82" width="272" height="164" rx="22" fill="rgba(2,6,23,0.48)" stroke="rgba(251,146,60,0.65)" stroke-width="3"/>
+           <text x="0" y="-26" text-anchor="middle" direction="rtl" font-size="16" font-weight="800" fill="#fb923c">${esc(WB_SCENE_BADGES[kind] || "شرح مبسّط")}</text>
+           <text x="0" y="18" text-anchor="middle" direction="rtl" font-size="24" font-weight="900" fill="#f8fafc">${esc(sfShortTitle(s, 3))}</text>
+           <rect x="-62" y="44" width="124" height="6" rx="3" fill="#fb923c"/>
+         </g>
+       </svg>`
+    : isFeed
+    ? `<svg viewBox="${vb}" preserveAspectRatio="xMidYMid meet" style="position:absolute;inset:0;width:100%;height:100%;display:block;">
+         <rect width="576" height="720" fill="${worldBg}"/>
+         <g transform="translate(52, -74) scale(0.87)">
+           ${svgContent}
+         </g>
+       </svg>`
+    : `<svg viewBox="${vb}" preserveAspectRatio="xMidYMid meet" style="position:absolute;inset:0;width:100%;height:100%;display:block;">
+         ${svgContent}
+       </svg>`;
+
+  return `
+    <div data-fullbleed="true" style="position:absolute;inset:0;width:100%;height:100%;overflow:hidden;background:${worldBg};">
+      ${stageBody}
+      <!-- Subtle top gradient so floating subtitles remain razor-sharp -->
+      <div style="position:absolute;top:0;left:0;right:0;height:${isLand ? "24%" : "28%"};background:linear-gradient(180deg, rgba(2,6,23,0.72) 0%, rgba(2,6,23,0.30) 65%, rgba(2,6,23,0) 100%);pointer-events:none;z-index:2;"></div>
+      <!-- Minimal camera shot indicator inside bottom-left safe corner -->
+      <div style="position:absolute;bottom:6.5%;left:5%;padding:4px 12px;border-radius:99px;background:rgba(2,6,23,0.58);color:#fb923c;font-size:14px;font-weight:800;letter-spacing:0.8px;z-index:3;">${esc(shot)}</div>
+    </div>
+  `;
+}
+
 function renderRetroEngine(styleId, s, sIdx, localT, colors) {
   const kicker = shortLabel(s, 4);
   const pct = Math.min(100, Math.round(18 + localT * 26));
@@ -922,6 +2468,9 @@ window.__setTime = function (tSec) {
 
   const activeStyle = String(SCENE.meta?.style || s.style_override || "documentary").toLowerCase();
   document.body.dataset.style = activeStyle;
+  const __isFb = ["stickman","stickman-2d","whiteboard"].includes(activeStyle);
+  document.body.classList.toggle("fullbleed-wb", __isFb);
+  if (!__isFb) { const __s = document.getElementById("stage"); if (__s) __s.style.background = ""; document.body.style.background = ""; }
   const colors = getThemeColors();
 
   // Top HUD: strictly use real style/narrator badge on solo styles (never leak "أحمد" into documentary!)
@@ -1050,22 +2599,77 @@ window.__setTime = function (tSec) {
     tl.style.display = "none";
   }
 
+
+// v8.8 UNIVERSAL 24-STYLE SCENE DIVERSITY & MEANING-BINDING ENHANCER
+function sfPickSceneSemantic(s, sIdx) {
+  const txt = `${s.headline || ""} ${s.narration || ""} ${s.on_screen || ""}`.toLowerCase();
+  if (/(كسل|طاقة|بيتسرب|بطارية|drain|battery|energy)/.test(txt)) return { key: "energy", badge: "الطاقة", icon: `<rect x="4" y="6" width="14" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="7" y="9" width="6" height="6" fill="currentColor"/><line x1="20" y1="10" x2="20" y2="14" stroke="currentColor" stroke-width="2.5"/>` };
+  if (/(كيمياء|مخ|دماغ|عقل|دوبامين|brain|chem|mind)/.test(txt)) return { key: "brain", badge: "الكيمياء", icon: `<circle cx="9" cy="10" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="15" cy="10" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="15" r="3" fill="currentColor"/>` };
+  if (/(جلوكوز|سكر|جوعان|وقود|food|sugar|fuel)/.test(txt)) return { key: "fuel", badge: "الوقود", icon: `<path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z" fill="currentColor"/>` };
+  if (/(كورتيزول|قفل|أبواب|ضغط|stress|lock)/.test(txt)) return { key: "lock", badge: "التأثير", icon: `<rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8 11V7a4 4 0 0 1 8 0v4" fill="none" stroke="currentColor" stroke-width="2.2"/>` };
+  if (/(نفس|عميق|هدوء|breath|calm)/.test(txt)) return { key: "breath", badge: "الحل السريع", icon: `<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2"/>` };
+  if (/(نوم|صيانة|sleep|night|repair)/.test(txt)) return { key: "sleep", badge: "الصيانة", icon: `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="currentColor"/>` };
+  const pool = [
+    { key: "spark", badge: "المحور", icon: `<polygon points="12,2 15,9 22,9 16,14 18,21 12,17 6,21 8,14 2,9 9,9" fill="currentColor"/>` },
+    { key: "pulse", badge: "التحليل", icon: `<polyline points="2,12 7,12 10,4 14,20 17,12 22,12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>` },
+    { key: "target", badge: "النتيجة", icon: `<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="currentColor"/>` },
+  ];
+  return pool[sIdx % pool.length];
+}
+
+function sfEnhanceGenericStyle(styleId, s, sIdx, scenes, innerHtml, colors) {
+  const sem = sfPickSceneSemantic(s, sIdx);
+  const modes = ["header-bar", "side-accent", "metric-ribbon", "corner-tag", "split-frame", "focus-halo"];
+  const mode = modes[sIdx % modes.length];
+  const pct = Math.round(((sIdx + 1) / Math.max(1, scenes.length)) * 100);
+  const accent = (sIdx % 2 === 0 ? colors.accent : colors.accent2) || "#38bdf8";
+
+  const isDialogue = SF_DIALOGUE_STYLES.has(styleId);
+  const badgeEl = document.getElementById("sceneTag");
+  if (badgeEl && !isDialogue) badgeEl.textContent = sem.badge;
+
+  let chrome = "";
+  if (mode === "header-bar") {
+    chrome = `<div data-layout="header-bar" style="display:flex;align-items:center;justify-content:space-between;width:100%;padding:8px 14px;border-bottom:3px solid ${accent};background:rgba(15,23,42,0.58);border-radius:14px 14px 0 0;color:${accent};font-size:15px;font-weight:800;"><span style="display:flex;align-items:center;gap:8px;"><svg width="20" height="20" viewBox="0 0 24 24">${sem.icon}</svg>${esc(sem.badge)}</span><span>${pct}%</span></div>`;
+  } else if (mode === "side-accent") {
+    chrome = `<aside data-layout="side-accent" style="display:flex;align-items:center;gap:10px;width:100%;padding:8px 14px;border-right:6px solid ${accent};background:rgba(15,23,42,0.52);border-radius:10px;color:#f8fafc;font-size:15px;font-weight:800;"><svg width="22" height="22" viewBox="0 0 24 24" style="color:${accent};flex-shrink:0;">${sem.icon}</svg><span>${esc(sem.badge)} • مشهد ${sIdx + 1}</span></aside>`;
+  } else if (mode === "metric-ribbon") {
+    chrome = `<section data-layout="metric-ribbon" style="width:100%;height:12px;background:rgba(255,255,255,0.16);border-radius:99px;overflow:hidden;"><div style="width:${pct}%;height:100%;background:${accent};"></div></section>`;
+  } else if (mode === "corner-tag") {
+    chrome = `<header data-layout="corner-tag" style="display:inline-flex;align-items:center;gap:8px;align-self:flex-start;padding:6px 14px;border-radius:99px;background:${accent};color:#090e1a;font-size:14px;font-weight:900;"><svg width="18" height="18" viewBox="0 0 24 24">${sem.icon}</svg>${esc(sem.badge)}</header>`;
+  } else if (mode === "split-frame") {
+    chrome = `<nav data-layout="split-frame" style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;width:100%;color:${accent};font-size:14px;font-weight:800;"><span style="height:2px;background:${accent};opacity:0.55;"></span><span>0${sIdx + 1} · ${esc(sem.badge)}</span><span style="height:2px;background:${accent};opacity:0.55;"></span></nav>`;
+  } else {
+    chrome = `<footer data-layout="focus-halo" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:6px 12px;border:1.5px solid ${accent};border-radius:12px;color:${accent};font-size:14px;font-weight:800;"><svg width="18" height="18" viewBox="0 0 24 24">${sem.icon}</svg><span>${esc(sem.badge)} — ${pct}%</span></footer>`;
+  }
+
+  return `<div style="width:100%;min-height:760px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:14px;padding:10px 6px;box-sizing:border-box;background:transparent;">${chrome}<div style="width:100%;flex:1;min-height:600px;display:flex;align-items:center;justify-content:center;transform:scale(1.08);transform-origin:center center;">${innerHtml}</div></div>`;
+}
+
   // Dispatch to the genuine per-style visual engine
   const vType = sfResolveVisualType(activeStyle, String(s.visual_type || "").toLowerCase());
   const host = document.getElementById("visualHost");
+  let __renderedHtml = "";
   if (["documentary", "vox-map", "parallax-depth-3d"].includes(activeStyle)) {
-    host.innerHTML = renderDocumentaryEngine(s, sIdx, scenes, localT, sDur, hasPhoto, colors);
+    __renderedHtml = renderDocumentaryEngine(s, sIdx, scenes, localT, sDur, hasPhoto, colors);
   } else if (activeStyle === "data-race" || activeStyle === "swiss-editorial") {
-    host.innerHTML = renderDataOrSwissEngine(activeStyle, s, sIdx, scenes, localT, sDur, colors);
+    __renderedHtml = renderDataOrSwissEngine(activeStyle, s, sIdx, scenes, localT, sDur, colors);
   } else if (["whiteboard", "stickman", "stickman-2d"].includes(activeStyle)) {
-    host.innerHTML = renderWhiteboardEngine(activeStyle, s, sIdx, localT, sDur, colors);
+    __renderedHtml = renderWhiteboardEngine(activeStyle, s, sIdx, localT, sDur, colors);
   } else if (activeStyle === "8bit" || activeStyle === "ascii-terminal") {
-    host.innerHTML = renderRetroEngine(activeStyle, s, sIdx, localT, colors);
+    __renderedHtml = renderRetroEngine(activeStyle, s, sIdx, localT, colors);
   } else if (isDialogue) {
     const resolvedDlg = activeStyle === "chat-story" ? "chat_thread" : (activeStyle === "debate-clash" || activeStyle === "debate-split") ? "debate_split" : (vType || activeStyle);
-    host.innerHTML = renderMultiSpeakerEngine(resolvedDlg, s, sIdx, scenes, localT, colors);
+    __renderedHtml = renderMultiSpeakerEngine(resolvedDlg, s, sIdx, scenes, localT, colors);
   } else {
-    host.innerHTML = renderModernHeroEngine(activeStyle, s, sIdx, localT, sDur, colors);
+    __renderedHtml = renderModernHeroEngine(activeStyle, s, sIdx, localT, sDur, colors);
+  }
+  host.innerHTML = ["whiteboard", "stickman", "stickman-2d"].includes(activeStyle)
+    ? __renderedHtml
+    : sfEnhanceGenericStyle(activeStyle, s, sIdx, scenes, __renderedHtml, colors);
+  const __customSvgRoot = host.querySelector("svg[data-custom-svg='true']");
+  if (__customSvgRoot && typeof sfAnimateCustomSvg === "function") {
+    sfAnimateCustomSvg(__customSvgRoot, localT, sDur);
   }
 
   // Single clean bottom karaoke caption bar
@@ -1081,11 +2685,31 @@ window.__setTime = function (tSec) {
     }
     let curIdx = activeWords.findIndex((w) => tSec >= w.start && tSec <= w.end);
     if (curIdx === -1) curIdx = tSec < (activeWords[0]?.start || 0) ? 0 : activeWords.length - 1;
-    const winSize = 6;
-    const startWin = Math.floor(Math.max(0, curIdx) / winSize) * winSize;
-    const slice = activeWords.slice(startWin, startWin + winSize);
+    // v8.8 Balanced caption windowing — ZERO orphan 1-word trailing pills!
+    const totalW = activeWords.length;
+    const chunks = [];
+    let pos = 0;
+    while (pos < totalW) {
+      const rem = totalW - pos;
+      if (rem <= 6) {
+        chunks.push([pos, totalW]);
+        break;
+      }
+      if (rem === 7 || rem === 8) {
+        const half = Math.ceil(rem / 2);
+        chunks.push([pos, pos + half]);
+        chunks.push([pos + half, totalW]);
+        break;
+      }
+      chunks.push([pos, pos + 5]);
+      pos += 5;
+    }
+    const safeCur = Math.max(0, Math.min(totalW - 1, curIdx));
+    const activeChunk = chunks.find(([a, b]) => safeCur >= a && safeCur < b) || chunks[0] || [0, totalW];
+    const [startWin, endWin] = activeChunk;
+    const slice = activeWords.slice(startWin, endWin);
     document.getElementById("captionsInner").innerHTML = slice
-      .map((w, i) => `<span class="word${startWin + i === curIdx ? " active" : ""}">${esc(w.word)}</span>`)
+      .map((w, i) => `<span class="word${startWin + i === safeCur ? " active" : ""}">${esc(w.word)}</span>`)
       .join(" ");
   }
 };

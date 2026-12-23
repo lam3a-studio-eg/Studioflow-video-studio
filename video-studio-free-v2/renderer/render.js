@@ -65,7 +65,7 @@ async function main() {
   let voiceWav = args.voice && fs.existsSync(args.voice) ? args.voice : null;
   let voiceSource = voiceWav ? "provided_wav" : "none";
   if (!voiceWav) {
-    if (!scene.director_plan || scene.director_plan.version !== "8.7.0") {
+    if (!scene.director_plan || scene.director_plan.version !== "9.5.0-stickman-flux") {
     scene = applyMasterDirector(scene);
     console.log(`[director] Active stack (${scene.director_plan.platform_skill.id} + ${scene.director_plan.style_skill.id}): ${scene.director_plan.active_skills.map((k) => k.id).join(", ")}`);
   }
@@ -99,6 +99,56 @@ async function main() {
     } catch (err) {
       console.warn("[render] Media fetch skipped:", err?.message || err);
     }
+  }
+
+  // 1c. Hybrid AI Storyboard fetch (STRICTLY stickman / stickman-2d ONLY, graceful fallback to custom_svg)
+  const sbStyle = String(scene.meta?.style || "").toLowerCase();
+  const workerBase = String(process.env.STUDIO_WORKER_URL || scene.meta?.worker_api_url || "").replace(/\/+$/, "");
+  if ((sbStyle === "stickman" || sbStyle === "stickman-2d") && workerBase && !args.dryRun && Array.isArray(scene.scenes)) {
+    const sbDir = path.join(tmpDir, "storyboard");
+    fs.mkdirSync(sbDir, { recursive: true });
+    const sbCache = new Map();
+    let sbFetched = 0;
+    let sbFallback = 0;
+    for (let i = 0; i < scene.scenes.length; i++) {
+      const sc = scene.scenes[i];
+      if (!sc || sc.image_data_url || sc.image_url || sc.image_local_path || !sc.image_prompt) continue;
+      const aspect = scene.meta?.aspect_ratio || "9:16";
+      const cacheKey = `${aspect}|${sc.image_prompt}`;
+      try {
+        let dataUrl = sbCache.get(cacheKey);
+        if (!dataUrl) {
+          const resp = await fetch(`${workerBase}/api/generate-image`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ prompt: sc.image_prompt, aspect }),
+          });
+          if (resp.ok) {
+            const j = await resp.json();
+            if (j && j.ok && typeof j.data_url === "string" && j.data_url.startsWith("data:image/")) {
+              dataUrl = j.data_url;
+              sbCache.set(cacheKey, dataUrl);
+            }
+          }
+        }
+        if (dataUrl) {
+          const m = dataUrl.match(/^data:image\/([a-zA-Z0-9+.-]+);base64,(.+)$/s);
+          if (m) {
+            const ext = m[1].toLowerCase().includes("png") ? "png" : (m[1].toLowerCase().includes("webp") ? "webp" : "jpg");
+            const outFile = path.join(sbDir, `s${i}.${ext}`);
+            fs.writeFileSync(outFile, Buffer.from(m[2], "base64"));
+            sc.image_local_path = `file://${path.resolve(outFile)}`;
+            sc.image_mime = `image/${m[1]}`;
+            sbFetched++;
+            continue;
+          }
+        }
+        sbFallback++;
+      } catch {
+        sbFallback++;
+      }
+    }
+    console.log(`[storyboard] style=${sbStyle} | fetched=${sbFetched} | fallback_svg=${sbFallback}`);
   }
 
   // 2. Synthesize soft ambient bed + subtle transition whoosh

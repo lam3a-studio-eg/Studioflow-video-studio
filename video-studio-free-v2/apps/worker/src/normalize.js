@@ -191,6 +191,7 @@ export function normalizeSceneJson(input, fallbackMeta = {}) {
       on_screen: String(s?.on_screen || s?.visual || ""),
       headline: s.headline,
       visual_type: String(s?.visual_type || ""),
+      ...(typeof s?.custom_svg === "string" && s.custom_svg.trim() ? { custom_svg: s.custom_svg.trim() } : {}),
       sfx: String(s?.sfx || "none"),
       interrupt: String(s?.interrupt || "none"),
       expression: emotion,

@@ -466,7 +466,7 @@ export const STYLE_AUTO_PRESETS = {
   },
   "stickman": {
     "dialect": "eg",
-    "archetype": "teach",
+    "archetype": "story",
     "mood": "lofi_warm",
     "bpm": 104,
     "sfx_intensity": "medium",
@@ -538,7 +538,7 @@ export const STYLE_AUTO_PRESETS = {
   },
   "stickman-2d": {
     "dialect": "eg",
-    "archetype": "teach",
+    "archetype": "story",
     "mood": "lofi_warm",
     "bpm": 102,
     "sfx_intensity": "medium",

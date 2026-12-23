@@ -21,6 +21,7 @@ import {
   normalizeDialectCode,
   resolveCuratedVoicePersona,
   getFallbackCharacters,
+  normalizeSpokenEgyptianTts,
 } from "./director.js";
 
 const DEFAULT_BASE = "https://arabic-voice-studio.pages.dev";

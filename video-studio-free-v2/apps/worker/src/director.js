@@ -39,7 +39,7 @@ export const ARABIC_VOICE_PERSONAS = Object.freeze({
   ms_trend:  { id: "ms_trend",  dialect: "ms", archetype: "trend",  label_ar: "صوت تريند فصحى سريع",      fallbacks: ["ms_ads", "ms_story"] },
   eg_story:  { id: "eg_story",  dialect: "eg", archetype: "story",  label_ar: "حكواتي مصري دافئ",         fallbacks: ["eg_teach", "eg_doc"] },
   eg_comedy: { id: "eg_comedy", dialect: "eg", archetype: "comedy", label_ar: "كوميدي مصري حيوي",         fallbacks: ["eg_story", "eg_trend"] },
-  eg_teach:  { id: "eg_teach",  dialect: "eg", archetype: "teach",  label_ar: "شارح مصري واضح",           fallbacks: ["eg_story", "eg_news"] },
+  eg_teach:  { id: "eg_teach",  dialect: "eg", archetype: "teach",  label_ar: "شارح مصري واضح",           fallbacks: ["eg_story", "eg_doc"] },
   eg_doc:    { id: "eg_doc",    dialect: "eg", archetype: "doc",    label_ar: "راوي وثائقي مصري",         fallbacks: ["ms_doc", "eg_story"] },
   eg_news:   { id: "eg_news",   dialect: "eg", archetype: "news",   label_ar: "مذيع مصري رسمي",           fallbacks: ["ms_news", "eg_teach"] },
   eg_ads:    { id: "eg_ads",    dialect: "eg", archetype: "ads",    label_ar: "صوت إعلاني مصري",          fallbacks: ["eg_trend", "eg_story"] },
@@ -397,6 +397,218 @@ function buildSceneSkillStack({ visualMode, sfxCues, styleSkill, platformSkill }
  * Apply the Master Director to any normalized `scene.json`.
  * Returns a new scene object with `director_plan` and per-scene `director` attached.
  */
+
+/**
+ * v8.9 Spoken Egyptian Arabic TTS Normalizer.
+ * Converts stiff textbook MSA leaks into natural spoken Egyptian Arabic
+ * and cleans punctuation pauses so Arabic Voice Studio pronounces naturally.
+ */
+/**
+ * v8.9 Strict Dialect-Aware TTS Text Normalizer:
+ * - "eg": converts stiff textbook MSA leaks into natural spoken Egyptian Arabic.
+ * - "ms": preserves full Tashkeel (تشكيل) and cleans spacing for crisp authentic Fusha TTS.
+ * - other dialects: preserves native dialect text untouched with clean pause spacing.
+ */
+/**
+ * v9.1 Unified Arabic Proofreading Pass (runs on BOTH on_screen/headline/caption AND voice_text).
+ * Fixes Egyptian verb-transitivity errors, common hamza/spelling slips, doubled punctuation,
+ * and literal phrasing while preserving Tashkeel strictly inside voice_text when dialect='ms'.
+ */
+export function proofreadArabicText(text, dialect = "eg", opts = {}) {
+  let out = String(text || "").trim();
+  if (!out) return "";
+  const d = String(dialect || "eg").toLowerCase();
+  const isMsa = d === "ms" || d === "msa";
+
+  // 1. Verb-transitivity & idiomatic Egyptian Arabic fixes (Unicode-safe boundaries)
+  const commonFixes = [
+    [/(?<![\u0600-\u06FF])بيتسرب\s+طاقة(?![\u0600-\u06FF])/g, "بيسرب طاقة"],
+    [/(?<![\u0600-\u06FF])بتتسرب\s+طاقة(?![\u0600-\u06FF])/g, "بتسرب طاقة"],
+    [/(?<![\u0600-\u06FF])بيتسرب\s+فلوس(?![\u0600-\u06FF])/g, "بيسرب فلوس"],
+    [/(?<![\u0600-\u06FF])بتتسرب\s+فلوس(?![\u0600-\u06FF])/g, "بتسرب فلوس"],
+    [/(?<![\u0600-\u06FF])بيتسرب\s+وقت(?![\u0600-\u06FF])/g, "بيسرب وقت"],
+    [/(?<![\u0600-\u06FF])بتتسرب\s+وقت(?![\u0600-\u06FF])/g, "بتسرب وقت"],
+    [/(?<![\u0600-\u06FF])من المهم أن نلاحظ(?![\u0600-\u06FF])/g, ""],
+    [/(?<![\u0600-\u06FF])اللي\s+اللي(?![\u0600-\u06FF])/g, "اللي"],
+    [/(?<![\u0600-\u06FF])في\s+في(?![\u0600-\u06FF])/g, "في"],
+    [/(?<![\u0600-\u06FF])من\s+من(?![\u0600-\u06FF])/g, "من"],
+  ];
+  for (const [re, rep] of commonFixes) out = out.replace(re, rep);
+
+  if (d === "eg") {
+    out = out.replace(/(?<![\u0600-\u06FF])يقوم\s+بعمل(?![\u0600-\u06FF])/g, "بيعمل");
+  }
+
+  // 2. Hamza consistency on MSA (non-destructive: keeps Tashkeel intact!)
+  if (isMsa) {
+    const msaFixes = [
+      [/(?<![\u0600-\u06FF])اكثر(?![\u0600-\u06FF])/g, "أكثر"],
+      [/(?<![\u0600-\u06FF])اصبح(?![\u0600-\u06FF])/g, "أصبح"],
+      [/(?<![\u0600-\u06FF])انسان(?![\u0600-\u06FF])/g, "إنسان"],
+      [/(?<![\u0600-\u06FF])اذا(?![\u0600-\u06FF])/g, "إذا"],
+      [/(?<![\u0600-\u06FF])الى(?![\u0600-\u06FF])/g, "إلى"],
+      [/(?<![\u0600-\u06FF])ايضا(?![\u0600-\u06FF])/g, "أيضاً"],
+      [/(?<![\u0600-\u06FF])(دون|بدون|قبل|بعد|يجب|يمكن|لا بد|حتى)\s+ان(?![\u0600-\u06FF])/g, "$1 أن"],
+    ];
+    for (const [re, rep] of msaFixes) out = out.replace(re, rep);
+  }
+
+  // 3. Optionally strip heavy Tashkeel for clean on_screen / headline / caption display
+  if (opts.stripHeavyTashkeel) {
+    out = out.replace(/[\u064B-\u0652\u0670]/g, "");
+  }
+
+  // 4. Clean doubled punctuation & spacing
+  out = out
+    .replace(/!{2,}/g, "!")
+    .replace(/؟{2,}/g, "؟")
+    .replace(/،{2,}/g, "،")
+    .replace(/\s+([،.!؟؛:])/g, "$1")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  return out;
+}
+
+export function normalizeVoiceTextForTts(text, dialect = "eg") {
+  let out = proofreadArabicText(text, dialect, { stripHeavyTashkeel: false });
+  if (!out) return "";
+  const d = String(dialect || "").toLowerCase();
+  if (d === "ms" || d === "msa") {
+    // Preserve Tashkeel (U+064B–U+0652, U+0670) completely; only tidy spacing around punctuation
+    return out.replace(/\s+([،.!؟؛:])/g, "$1").replace(/\s{2,}/g, " ").trim();
+  }
+  if (d !== "eg") {
+    return out.replace(/\s+([،.!؟؛:])/g, "$1").replace(/\s{2,}/g, " ").trim();
+  }
+  const replacements = [
+    [/(?<![\u0600-\u06FF])بيتسرب\s+طاقة(?![\u0600-\u06FF])/g, "بيسرب طاقة"],
+    [/(?<![\u0600-\u06FF])بتتسرب\s+طاقة(?![\u0600-\u06FF])/g, "بتسرب طاقة"],
+    [/(?<![\u0600-\u06FF])لذلك(?![\u0600-\u06FF])/g, "عشان كده"],
+    [/(?<![\u0600-\u06FF])من أجل(?![\u0600-\u06FF])/g, "عشان"],
+    [/(?<![\u0600-\u06FF])لأجل(?![\u0600-\u06FF])/g, "عشان"],
+    [/(?<![\u0600-\u06FF])الآن(?![\u0600-\u06FF])/g, "دلوقتي"],
+    [/(?<![\u0600-\u06FF])لا يوجد(?![\u0600-\u06FF])/g, "مفيش"],
+    [/(?<![\u0600-\u06FF])ليس هناك(?![\u0600-\u06FF])/g, "مفيش"],
+    [/(?<![\u0600-\u06FF])كيف(?![\u0600-\u06FF])/g, "إزاي"],
+    [/(?<![\u0600-\u06FF])الذي(?![\u0600-\u06FF])/g, "اللي"],
+    [/(?<![\u0600-\u06FF])التي(?![\u0600-\u06FF])/g, "اللي"],
+    [/(?<![\u0600-\u06FF])الذين(?![\u0600-\u06FF])/g, "اللي"],
+    [/(?<![\u0600-\u06FF])سوف تجد(?![\u0600-\u06FF])/g, "هتلاقي"],
+    [/(?<![\u0600-\u06FF])سوف(?![\u0600-\u06FF])/g, "هـ"],
+    [/(?<![\u0600-\u06FF])ليس(?![\u0600-\u06FF])/g, "مش"],
+    [/(?<![\u0600-\u06FF])ليست(?![\u0600-\u06FF])/g, "مش"],
+    [/(?<![\u0600-\u06FF])هذا(?![\u0600-\u06FF])/g, "ده"],
+    [/(?<![\u0600-\u06FF])هذه(?![\u0600-\u06FF])/g, "دي"],
+    [/(?<![\u0600-\u06FF])لماذا(?![\u0600-\u06FF])/g, "ليه"],
+    [/(?<![\u0600-\u06FF])ماذا(?![\u0600-\u06FF])/g, "إيه"],
+    [/(?<![\u0600-\u06FF])نحن(?![\u0600-\u06FF])/g, "إحنا"],
+    [/(?<![\u0600-\u06FF])كذلك(?![\u0600-\u06FF])/g, "وكمان"],
+    [/(?<![\u0600-\u06FF])لا\b(?=\s*[،.!؟]|$)/g, "لأ"],
+    [/\s*\.\s*/g, ". "],
+    [/\s+([،.!؟])/g, "$1"],
+  ];
+  for (const [re, rep] of replacements) out = out.replace(re, rep);
+  out = out.replace(/\s{2,}/g, " ").trim();
+  return out;
+}
+export const normalizeSpokenEgyptianTts = normalizeVoiceTextForTts;
+
+const CAMERA_SHOT_CYCLE = ["WS", "MS", "CU", "ECU", "low_angle", "high_angle"];
+
+/**
+ * v8.9 Post-Generation Director Gate:
+ * Audits every LLM scene and fills/enriches missing or lazy visual-direction fields
+ * (environment, characters, character_action, props, camera_shot, lighting_mood,
+ * visual_metaphor, beat_duration, voice_text) so the renderer never receives a blank void.
+ */
+export function auditAndEnrichSceneDirection(s, idx, total, text, styleId, dialect, beat) {
+  const t = String(text || "").toLowerCase();
+  const isDrain = /كسول|طاقتك|تعبان|بتتسرب|بطارية|مرهق|مفرهد|tired|lazy|drain|battery/.test(t);
+  const isBrain = /دماغ|عقل|تركيز|كيمياء|موهبة|مخ|brain|focus|chem/.test(t);
+  const isFood = /جوع|أكل|سكر|جلوكوز|قهوة|وجبة|food|sugar|glucose|hungry|energy/.test(t);
+  const isStress = /كورتيزول|توتر|ضغط|قلق|قفل|stress|cortisol|lock|anxiety/.test(t);
+  const isBreath = /نفس|زفير|شهيق|تنفس|هدوء|breath|inhale|exhale|calm/.test(t);
+  const isSleep = /نوم|نام|صيانة|ليل|سرير|sleep|night|repair/.test(t);
+  const isWin = /صح|خلاصة|نجاح|مبروك|مكسب|ركب|win|done|solution|success/.test(t);
+  const isCompare = /غلط|مقارنة|بدل|مش.*ده|vs|compare|mistake|myth/.test(t);
+
+  let autoEnv = "studio_editorial_desk";
+  let autoAction = "points_and_explains_with_leaning_posture";
+  let autoProps = ["floating_insight_card", "glowing_accent_board"];
+  let autoLight = "warm_amber_dusk";
+  let autoMetaphor = "spotlight_revelation";
+  let autoChars = ["hero"];
+
+  if (isSleep) {
+    autoEnv = "cozy_bedroom_night_sky"; autoAction = "sleeps_peacefully_while_brain_repairs";
+    autoProps = ["crescent_moon", "window_stars", "bed", "repair_progress_bar"]; autoLight = "moonlit_calm"; autoMetaphor = "brain_overnight_maintenance";
+  } else if (isBreath) {
+    autoEnv = "calm_sunlit_balcony"; autoAction = "inhales_and_exhales_with_shoulders_dropping";
+    autoProps = ["expanding_breath_rings", "floating_leaves", "horizon_sun"]; autoLight = "soft_morning_teal"; autoMetaphor = "rippling_calm_wave";
+  } else if (isStress) {
+    autoEnv = "cool_blue_chemistry_lab"; autoAction = "reacts_to_red_padlock_on_door";
+    autoProps = ["locked_focus_door", "cortisol_beaker", "warning_pulse"]; autoLight = "cool_blue_tension"; autoMetaphor = "stress_locks_brain_gates";
+  } else if (isFood) {
+    autoEnv = "study_desk_with_glucose_board"; autoAction = "points_at_spiking_sugar_energy_graph";
+    autoProps = ["glucose_vs_energy_chart", "sugar_cube", "lightning_drop"]; autoLight = "warm_amber_contrast"; autoMetaphor = "rollercoaster_energy_crash";
+  } else if (isCompare) {
+    autoEnv = "split_chalkboard_studio"; autoAction = "compares_wrong_vs_right_gesturing_both_sides";
+    autoProps = ["wrong_card_red", "right_card_green", "balance_arrow"]; autoLight = "crisp_studio_dual"; autoMetaphor = "two_paths_comparison"; autoChars = ["hero", "mentor"];
+  } else if (isDrain) {
+    autoEnv = "cluttered_study_desk_dusk"; autoAction = "slumps_with_dropped_shoulders_near_low_battery";
+    autoProps = ["desk_lamp", "laptop", "low_battery_18pct", "coffee_mug"]; autoLight = "warm_amber_dusk"; autoMetaphor = "leaking_energy_battery";
+  } else if (isBrain) {
+    autoEnv = "glowing_brain_lab_stage"; autoAction = "examines_glowing_synapse_connections";
+    autoProps = ["synapse_network", "lab_monitors", "formula_notes"]; autoLight = "neon_lab_indigo"; autoMetaphor = "chemical_wiring_circuit";
+  } else if (isWin) {
+    autoEnv = "bright_horizon_victory_stage"; autoAction = "jumps_and_celebrates_with_raised_arms";
+    autoProps = ["green_check_emblem", "golden_rays", "confetti_sparks"]; autoLight = "bright_triumph_gold"; autoMetaphor = "aligned_chemistry_win";
+  }
+
+  const rawEnv = String(s.environment || "").trim();
+  const environment = (rawEnv && rawEnv.length >= 4 && !/^(none|blank|void|default)$/i.test(rawEnv)) ? rawEnv : autoEnv;
+  const characters = Array.isArray(s.characters) && s.characters.length > 0 ? s.characters : autoChars;
+  const rawAction = String(s.character_action || "").trim();
+  const character_action = (rawAction && rawAction.length >= 6 && !/wave|stand/i.test(rawAction)) ? rawAction : autoAction;
+  const props = Array.isArray(s.props) && s.props.length > 0 ? s.props : autoProps;
+  const validShots = new Set(["WS", "MS", "CU", "ECU", "low_angle", "high_angle"]);
+  const rawShot = String(s.camera_shot || "").trim();
+  const camera_shot = validShots.has(rawShot) ? rawShot : (
+    idx === 0 ? "MS" :
+    beat === "climax" || isWin ? "low_angle" :
+    isStress || isFood ? "CU" :
+    isSleep ? "WS" :
+    CAMERA_SHOT_CYCLE[idx % CAMERA_SHOT_CYCLE.length]
+  );
+  const lighting_mood = String(s.lighting_mood || "").trim() || autoLight;
+  const visual_metaphor = String(s.visual_metaphor || "").trim() || autoMetaphor;
+  const computedDur = Number((s.end_sec - s.start_sec) || s.beat_duration || 4.0);
+  const beat_duration = Number(Math.max(2.2, Math.min(7.5, computedDur)).toFixed(2));
+  const rawVoiceText = String(s.voice_text || s.narration || s.text || "").trim();
+  const voice_text = normalizeSpokenEgyptianTts(rawVoiceText, dialect);
+  const on_screen = proofreadArabicText(String(s.on_screen || s.headline || "").trim(), dialect, { stripHeavyTashkeel: true });
+  const headline = proofreadArabicText(String(s.headline || "").trim(), dialect, { stripHeavyTashkeel: true });
+  const narration = proofreadArabicText(String(s.narration || s.text || "").trim(), dialect, { stripHeavyTashkeel: true });
+  const caption = proofreadArabicText(String(s.caption || s.narration || s.text || "").trim(), dialect, { stripHeavyTashkeel: true });
+
+  return {
+    environment,
+    characters,
+    character_action,
+    props,
+    camera_shot,
+    lighting_mood,
+    visual_metaphor,
+    beat_duration,
+    voice_text,
+    on_screen,
+    headline,
+    narration,
+    caption,
+    murch_priority: beat === "hook" || beat === "shock_reveal" || beat === "climax" ? "emotion" : beat === "context" ? "story" : "rhythm",
+  };
+}
+
 export function applyMasterDirector(scene = {}, overrides = {}) {
   const meta = { ...(scene.meta || {}) };
   const idDna = overrides.identity_dna || meta.identity_dna || scene.identity_dna || null;
@@ -481,6 +693,9 @@ export function applyMasterDirector(scene = {}, overrides = {}) {
   const scenes = Array.isArray(scene.scenes) ? scene.scenes : [];
   const total = scenes.length;
   const emotionalArc = [];
+  if (meta.title) {
+    meta.title = proofreadArabicText(meta.title, meta.dialect || styleSkill.voice_defaults?.dialect || "eg", { stripHeavyTashkeel: true });
+  }
   const directedScenes = [];
 
   const globalTitleText = `${meta.title || ""} ${scenes.map((x) => `${x.headline || ""} ${x.narration || ""}`).join(" ")}`;
@@ -512,15 +727,38 @@ export function applyMasterDirector(scene = {}, overrides = {}) {
     const skill_stack = buildSceneSkillStack({ visualMode: visual_mode, sfxCues: sfx_cues, styleSkill, platformSkill });
 
     const eraMeta = classifySceneEra(text, meta.title || "", globalIsHistorical, globalAnchor);
-    const reason = `${beat} (${Math.round(intensity * 100)}%) → ${visual_mode}, cam=${camera_move}, voice=${voice_direction.emotion}@${voice_direction.speed}x, music=${music_cue.curve}`;
+    const activeDialect = meta.dialect || styleSkill.voice_defaults?.dialect || "eg";
+    const filmMeta = auditAndEnrichSceneDirection(s, i, total, text, styleSkill.id, activeDialect, beat);
+    const reason = `${beat} (${Math.round(intensity * 100)}%) → ${visual_mode}, env=${filmMeta.environment}, shot=${filmMeta.camera_shot}, cam=${camera_move}, voice=${voice_direction.emotion}@${voice_direction.speed}x, music=${music_cue.curve}`;
 
     emotionalArc.push({ scene_index: i + 1, narrative_beat: beat, intensity, emotion: voice_direction.emotion, music_curve: music_cue.curve });
 
     directedScenes.push({
       ...s,
+      voice_text: filmMeta.voice_text,
+      on_screen: filmMeta.on_screen || s.on_screen,
+      headline: filmMeta.headline || s.headline,
+      narration: filmMeta.narration || s.narration,
+      caption: filmMeta.caption || s.caption,
+      environment: filmMeta.environment,
+      characters: filmMeta.characters,
+      character_action: filmMeta.character_action,
+      props: filmMeta.props,
+      camera_shot: filmMeta.camera_shot,
+      lighting_mood: filmMeta.lighting_mood,
+      visual_metaphor: filmMeta.visual_metaphor,
+      beat_duration: filmMeta.beat_duration,
       emotion: voice_direction.emotion,
+      ...(isStoryboardStyle(meta.style) ? {
+        image_prompt: s.image_prompt || "",
+        character_anchor: s.character_anchor || "",
+        camera_motion: s.camera_motion || ["push_in", "pan_right", "punch_zoom", "pan_left", "pull_out", "handheld_shake"][i % 6],
+        transition_in: s.transition_in || (i === 0 ? "fade" : ["whip", "zoom_cut", "flash", "crossfade", "cut"][i % 5]),
+        beat_fx: s.beat_fx || (beat === "climax" || beat === "shock_reveal" ? "speed_lines" : i % 3 === 1 ? "sparks" : "none"),
+      } : {}),
       sfx: sfx_cues[0]?.type || s.sfx || "whoosh",
       director: {
+        film_meta: filmMeta,
         skill_stack,
         visual_mode,
         voice_direction,
@@ -567,7 +805,9 @@ export function applyMasterDirector(scene = {}, overrides = {}) {
       music_cue_profile: idDirDna?.music_cue_profile || null,
       voice_baseline: idDna.voice_baseline || idDirDna?.voice_direction_baseline || null,
     } : null,
-    version: "8.7.0",
+    version: "9.5.0-stickman-flux",
+    storyboard_image_mode: isStoryboardStyle(meta.style),
+    engine_layers: ["givemotion", ...(["stickman","stickman-2d","whiteboard","dark-comedy","comedy-duo","podcast-studio","debate-clash"].includes(String(meta.style||"").toLowerCase()) ? ["charai"] : []), "vanta_fx"],
     director_skill: "master-director",
     generated_at: new Date().toISOString(),
     platform_skill: {
@@ -600,7 +840,11 @@ export function applyMasterDirector(scene = {}, overrides = {}) {
 
   return {
     ...scene,
-    meta,
+    meta: {
+      ...meta,
+      storyboard_image_mode: isStoryboardStyle(meta.style),
+      storyboard_image_model: isStoryboardStyle(meta.style) ? "@cf/black-forest-labs/flux-1-schnell" : null,
+    },
     audio: {
       ...(scene.audio || {}),
       music_mood: scene.audio?.music_mood || meta.music_mood,
@@ -611,4 +855,36 @@ export function applyMasterDirector(scene = {}, overrides = {}) {
     director_plan,
     scenes: directedScenes,
   };
+}
+
+
+// v9.4 Role-based costume inference (mirrors renderer/unified-motion.js)
+export function inferCharacterRole(text = "", fallback = "casual") {
+  const src = String(text || "");
+  const rules = [
+    ["doctor", /(دكتور|طبيب|عيادة|مستشفى|مريض|علاج|صحة|دواء|سماعة|doctor|clinic|patient|hospital|medical)/i],
+    ["lawyer", /(محامي|قاضي|محكمة|قانون|حقوق|دعوى|حكم|عدالة|lawyer|judge|court|law|legal)/i],
+    ["scientist", /(عالم|مختبر|كيمياء|تجربة|معمل|جلوكوز|دوبامين|كورتيزول|ذرة|scientist|lab|chemistry|experiment)/i],
+    ["engineer", /(مهندس|بناء|كوبري|جسر|خوذة|تصميم هندسي|معمار|إنشاء|engineer|bridge|construct|architect)/i],
+    ["astronaut", /(رائد فضاء|ثقب أسود|فضاء|مجرة|كوكب|قمر|صاروخ|مدار|astronaut|space|black hole|orbit|rocket)/i],
+    ["ancient_egyptian", /(فرعوني|فرعون|أهرامات|هرم|مصر القديمة|الجيزة|مصري قديم|تاريخ|بردي|pharaoh|pyramid|giza|ancient egypt)/i],
+    ["chef", /(شيف|طباخ|مطبخ|وصفة|أكلة|طبخ|طعام|مطعم|مقلاة|chef|cook|kitchen|recipe|food)/i],
+    ["teacher", /(أستاذ|مدرس|معلم|فصل|سبورة|رياضيات|درس|تعليم|شرح|teacher|professor|classroom|math|chalkboard)/i],
+    ["business", /(بيزنس|شركة|مشروع|مبيعات|أرباح|استثمار|ميزانية|ريادة|عرض|business|startup|pitch|finance|ceo|profit)/i],
+    ["student", /(طالب|امتحان|مذاكرة|جامعة|مدرسة|واجب|كتب|كراسة|student|exam|study|homework|school|college)/i],
+    ["detective", /(محقق|بوليس|جريمة|دليل|لغز|تحقيق|عدسة|غموض|detective|mystery|clue|investigat|police)/i],
+  ];
+  for (const [role, re] of rules) {
+    if (re.test(src)) return role;
+  }
+  return fallback;
+}
+
+// v9.5-stickman-flux: Strictly scope AI storyboard mode to stickman & stickman-2d ONLY
+export const STICKMAN_VISUAL_ANCHOR =
+  "Clean 2D editorial cartoon stickman illustration, crisp bold black ink outlines, expressive round white head, dynamic hand-drawn eyebrows and mouth and pose, flat harmonious editorial color palette, warm textured off-white cinematic background, rich detailed story environment and props, rule-of-thirds composition with clean calm upper negative space for subtitles";
+
+export function isStoryboardStyle(style = "") {
+  const s = String(style || "").trim().toLowerCase();
+  return s === "stickman" || s === "stickman-2d";
 }

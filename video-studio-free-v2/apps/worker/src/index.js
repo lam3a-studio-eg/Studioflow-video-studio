@@ -5,7 +5,7 @@ import { resolveExecutableStack, REGISTRY_RECIPE_COUNTS, normalizePlatformId } f
  *   GET  /api/health
  *   GET  /api/styles
  *   GET  /api/skills?platform=...&style=...&mode=...
- *   POST /api/script   -> Smart LLM Router (Groq qwen3.8-27b -> gpt-oss-120b -> OpenRouter -> Workers AI)
+ *   POST /api/script   -> Smart LLM Router (Groq llama-3.3-70b-versatile -> qwen3.8-27b -> OpenRouter -> Workers AI llama-3.3-70b-fp8-fast)
  *   POST /api/voice    -> Proxy to Arabic Voice Studio (uses env.STUDIO_API_TOKEN)
  *   POST /api/render   -> Dispatch GitHub Actions workflow_dispatch
  *   GET  /api/status   -> Live run/jobs/steps progress + Arabic labels + artifact download_url
@@ -13,9 +13,9 @@ import { resolveExecutableStack, REGISTRY_RECIPE_COUNTS, normalizePlatformId } f
  *   GET  /api/download-mp4 -> Stream extracted .mp4 directly for Android Chrome/WebView
  */
 
-import { buildSystemPrompt } from "./prompts.js";
+import { buildSystemPrompt, proofreadScriptWithLLM, generateSceneSvgWithLLM } from "./prompts.js";
 import { PLATFORM_ROUTING, STYLE_CATALOG, selectActiveSkills } from "./skills-loader.js";
-import { generateWithRouter } from "./llm-router.js";
+import { generateWithRouter, getGeminiKeysStatus, getGeminiRoleCounts } from "./llm-router.js";
 import { mapRunProgress } from "./status-mapper.js";
 import { normalizeLinesTiming, normalizeSceneJson } from "./normalize.js";
 import { planChapters, applySelectiveRevision, parseDeterministicRevision, isPayloadOverDispatchLimit, estimateB64Length, DISPATCH_SAFE_B64_LIMIT } from "./longform.js";
@@ -137,7 +137,7 @@ async function handleScript(request, env, cors) {
       ? userPrompt
       : `${userPrompt}\n\nCRITICAL RETRY #${attempt}: Previous output had too few scenes (${bestResult?.scene_json?.scenes?.length || 0}/${minScenes}). Return a SINGLE valid JSON object containing AT LEAST ${minScenes} complete scenes in "scenes" covering the full ${opts.durationSec}s (each with start_sec, end_sec, headline, narration). No markdown, no commentary.`;
 
-    const gen = await generateWithRouter(env, systemPrompt, attemptPrompt, { maxTokens: retryTokenBudgets[attempt] });
+    const gen = await generateWithRouter(env, systemPrompt, attemptPrompt, { maxTokens: retryTokenBudgets[attempt], role: "script" });
     const raw = gen.result && typeof gen.result === "object" ? { ...gen.result } : {};
     // ALWAYS pass the ENTIRE raw object (never only raw.scene_json!) so outer script_lines/beats are never dropped
     const normalized = normalizeSceneJson(raw, fallbackMeta);
@@ -173,12 +173,27 @@ async function handleScript(request, env, cors) {
   }
 
   const generated = bestGenerated;
-  const rawResult = bestResult;
+  const proofread = await proofreadScriptWithLLM(env, bestResult, {
+    dialect: opts.dialect,
+    style: opts.style,
+    routerFn: generateWithRouter,
+    deterministicFn: proofreadArabicText,
+  });
+  const bespokeSvg = await generateSceneSvgWithLLM(env, proofread.result, {
+    aspectRatio: opts.aspectRatio,
+    style: opts.style,
+    activeSkills: skills.active_skill_ids,
+    routerFn: generateWithRouter,
+    force: body.generate_custom_svg === true,
+  });
+  const rawResult = bespokeSvg.result;
   return jsonResponse(
     {
       ok: true,
       provider: generated.provider,
       model: generated.model,
+      proofread: proofread.proofread_meta,
+      custom_svg: bespokeSvg.custom_svg_meta,
       skills_used: skills.active_skill_ids,
       data: rawResult,
     },
@@ -698,7 +713,7 @@ async function handleScriptOutline(request, env, cors) {
     style,
   });
 
-  const gen = await generateWithRouter(env, systemPrompt, userPrompt, { maxTokens: 4096 });
+  const gen = await generateWithRouter(env, systemPrompt, userPrompt, { maxTokens: 4096, role: "script" });
   const raw = gen.result && typeof gen.result === "object" ? gen.result : {};
   const llmChapters = Array.isArray(raw.chapters) ? raw.chapters : [];
 
@@ -755,7 +770,7 @@ async function handleScriptChapter(request, env, cors) {
       openLoops,
       retryNote,
     });
-    const gen = await generateWithRouter(env, systemPrompt, userPrompt, { maxTokens });
+    const gen = await generateWithRouter(env, systemPrompt, userPrompt, { maxTokens, role: "script" });
     const raw = gen.result && typeof gen.result === "object" ? gen.result : {};
     const norm = normalizeSceneJson(raw, { duration_sec: chDur, style, dialect });
     // Guarantee visual variety across consecutive scenes automatically
@@ -830,7 +845,7 @@ CURRENT SCENES: ${JSON.stringify(compactScenes)}`;
   let gen = { provider: "deterministic-fallback", model: "local-parser", result: {} };
   let raw = {};
   try {
-    gen = await generateWithRouter(env, sysPrompt, usrPrompt, { maxTokens: 4096 });
+    gen = await generateWithRouter(env, sysPrompt, usrPrompt, { maxTokens: 4096, role: "code" });
     raw = gen.result && typeof gen.result === "object" ? gen.result : {};
   } catch (err) {
     raw = {};
@@ -905,9 +920,37 @@ export default {
         let finalSkills = localRanked;
         let selector = "local_catalog_ranker";
 
-        if (env.AI && query.length >= 2) {
+        if (query.length >= 2) {
           try {
-            const aiRes = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+            const sKeys = getGeminiKeysStatus(env);
+            if (sKeys.total_distinct > 0 || env.GROQ_API_KEY) {
+              const sResp = await generateWithRouter(
+                env,
+                "Pick the 4-6 best matching skill IDs from the provided real catalog ONLY. Return strictly JSON: {\"ids\":[\"...\"]}. Never invent IDs.",
+                `Prompt: ${query}\nStyle: ${ctx.style}\nPlatform: ${ctx.platform}\nCatalog:\n${getCompactRegistryCatalog()}`,
+                { maxTokens: 512, temperature: 0.1, role: "skills" }
+              );
+              const sIds = Array.isArray(sResp?.result?.ids) ? sResp.result.ids.filter((id) => REGISTRY_SKILL_IDS.has(id)) : [];
+              if (sIds.length >= 2) {
+                finalSkills = sIds.map((id) => ({
+                  id,
+                  score: 10,
+                  source: "idea",
+                  hook_target: "visual",
+                  category: REGISTRY_SKILL_MAP[id]?.category || "skill",
+                  rule_summary: REGISTRY_SKILL_MAP[id]?.summary || "",
+                }));
+                selector = `${sResp.provider || "llm"}_skills_validated`;
+              }
+            }
+          } catch (_) {
+            // Silent fallback to Workers AI / local ranker
+          }
+        }
+        if (selector === "local_catalog_ranker" && env.AI && query.length >= 2) {
+          try {
+            const sugModel = env.CF_AI_MODEL || "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+            const aiRes = await env.AI.run(sugModel, {
               messages: [
                 { role: "system", content: "Pick the 4-6 best matching skill IDs from the provided real catalog ONLY. Return strictly JSON: {\"ids\":[\"...\"]}. Never invent IDs." },
                 { role: "user", content: `Prompt: ${query}\nStyle: ${ctx.style}\nPlatform: ${ctx.platform}\nCatalog:\n${getCompactRegistryCatalog()}` },
@@ -934,24 +977,36 @@ export default {
             // Silent fallback to local full-catalog scoring engine
           }
         }
-        return jsonResponse({ ok: true, version: "8.7.0", selector, total_catalog: REGISTRY_SKILL_IDS.size, skills: finalSkills }, 200, corsHeaders);
+        return jsonResponse({ ok: true, version: "9.5.2-gemini-role-pools", selector, total_catalog: REGISTRY_SKILL_IDS.size, skills: finalSkills }, 200, corsHeaders);
       }
       if (path === "/api/skills/plan" && request.method === "GET") {
         const platform = url.searchParams.get("platform") || "instagram_reels";
         const style = url.searchParams.get("style") || "documentary";
         const aspect_ratio = url.searchParams.get("aspect_ratio") || "";
         const plan = resolveExecutableStack({ platform, style, aspect_ratio });
-        return jsonResponse({ ok: true, version: "8.7.0", director_skill: "master-director", ...plan }, 200, corsHeaders);
+        return jsonResponse({ ok: true, version: "9.5.2-gemini-role-pools", director_skill: "master-director", ...plan }, 200, corsHeaders);
       }
       if (path === "/api/health" && request.method === "GET") {
         return jsonResponse(
           {
             ok: true,
             service: "studioflow-video-worker",
-            version: "8.7.0",
-            groq_model: env.GROQ_MODEL || "qwen/qwen3.8-27b",
-            groq_fallback_model: env.GROQ_FALLBACK_MODEL || "openai/gpt-oss-120b",
+            version: "9.5.2-gemini-role-pools",
+            primary_llm: getGeminiKeysStatus(env).total_distinct > 0 ? "gemini" : "groq",
+            gemini_configured: getGeminiKeysStatus(env).total_distinct > 0,
+            gemini_keys: getGeminiKeysStatus(env),
+            gemini_role_counts: getGeminiRoleCounts(env),
+            gemini_model: env.GEMINI_MODEL || "gemini-2.5-flash",
+            gemini_fallback_model: env.GEMINI_FALLBACK_MODEL || "gemini-2.0-flash",
+            groq_model: env.GROQ_MODEL || "llama-3.3-70b-versatile",
+            groq_fallback_model: env.GROQ_FALLBACK_MODEL || "qwen/qwen3.8-27b",
+            cf_ai_model: env.CF_AI_MODEL || "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+            proofreader_enabled: true,
+            image_gen_enabled: Boolean(env.AI),
+            image_gen_model: env.CF_IMAGE_MODEL || "@cf/black-forest-labs/flux-1-schnell",
+            image_gen_fallback_model: env.CF_IMAGE_FALLBACK_MODEL || "@cf/stabilityai/stable-diffusion-xl-base-1.0",
             configured: {
+              gemini: getGeminiKeysStatus(env).total_distinct > 0,
               groq: Boolean(env.GROQ_API_KEY),
               openrouter: Boolean(env.OPENROUTER_API_KEY),
               workers_ai: Boolean(env.AI),
@@ -990,6 +1045,10 @@ export default {
 
       if (path === "/api/voice" && request.method === "POST") {
         return await handleVoice(request, env, cors);
+      }
+
+      if (path === "/api/generate-image" && request.method === "POST") {
+        return await handleGenerateImage(request, env, cors);
       }
 
       if (path === "/api/render" && request.method === "POST") {
@@ -1034,3 +1093,258 @@ export default {
     }
   },
 };
+
+
+// === v9.5-stickman-flux: Cloudflare Workers AI Hybrid Storyboard Image Generation ===
+const DEFAULT_FLUX_MODEL = "@cf/black-forest-labs/flux-1-schnell";
+const DEFAULT_SDXL_MODEL = "@cf/stabilityai/stable-diffusion-xl-base-1.0";
+const MAX_IMAGE_PROMPT_CHARS = 1800;
+const IMAGE_CACHE_TTL_SEC = 604800; // 7 days
+
+function detectImageMimeFromBase64(b64 = "") {
+  const s = String(b64 || "").trim();
+  if (s.startsWith("/9j/")) return "image/jpeg";
+  if (s.startsWith("iVBOR")) return "image/png";
+  if (s.startsWith("UklGR")) return "image/webp";
+  if (s.startsWith("R0lGOD")) return "image/gif";
+  return "image/jpeg";
+}
+
+function detectImageMimeFromBytes(bytes) {
+  if (!bytes || bytes.length < 4) return "image/png";
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
+  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return "image/png";
+  if (
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+    bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50
+  ) return "image/webp";
+  return "image/png";
+}
+
+function bytesToBase64(bytes) {
+  const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  if (typeof Buffer !== "undefined" && typeof Buffer.from === "function") {
+    return Buffer.from(u8).toString("base64");
+  }
+  let bin = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < u8.length; i += chunk) {
+    bin += String.fromCharCode(...u8.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+
+async function streamToUint8Array(raw) {
+  if (!raw) return null;
+  if (raw instanceof Uint8Array) return raw;
+  if (raw instanceof ArrayBuffer) return new Uint8Array(raw);
+  if (ArrayBuffer.isView(raw)) return new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength);
+  if (typeof Response !== "undefined" && raw instanceof Response) {
+    return new Uint8Array(await raw.arrayBuffer());
+  }
+  if (typeof raw.getReader === "function") {
+    const reader = raw.getReader();
+    const parts = [];
+    let total = 0;
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      if (value) {
+        const u8 = value instanceof Uint8Array ? value : new Uint8Array(value);
+        parts.push(u8);
+        total += u8.length;
+      }
+    }
+    const merged = new Uint8Array(total);
+    let off = 0;
+    for (const p of parts) { merged.set(p, off); off += p.length; }
+    return merged;
+  }
+  return null;
+}
+
+async function shortPromptHash(str) {
+  try {
+    if (globalThis.crypto?.subtle?.digest) {
+      const data = new TextEncoder().encode(String(str));
+      const digest = await globalThis.crypto.subtle.digest("SHA-256", data);
+      return Array.from(new Uint8Array(digest).slice(0, 8)).map((b) => b.toString(16).padStart(2, "0")).join("");
+    }
+  } catch {}
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(16).padStart(8, "0");
+}
+
+function resolveAspectDims(aspect = "9:16") {
+  const a = String(aspect || "9:16").trim();
+  if (a === "16:9") return { aspect: "16:9", width: 1024, height: 576 };
+  if (a === "4:5") return { aspect: "4:5", width: 768, height: 960 };
+  if (a === "1:1") return { aspect: "1:1", width: 768, height: 768 };
+  return { aspect: "9:16", width: 576, height: 1024 };
+}
+
+function extractImageFromAiResult(aiRes) {
+  if (!aiRes) return null;
+  if (typeof aiRes === "object" && typeof aiRes.image === "string" && aiRes.image.trim().length > 16) {
+    const cleanB64 = aiRes.image.replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/i, "").trim();
+    const mime = detectImageMimeFromBase64(cleanB64);
+    return { mime, base64: cleanB64, data_url: `data:${mime};base64,${cleanB64}` };
+  }
+  return null;
+}
+
+export async function generateStoryboardImage(env, prompt, opts = {}) {
+  const rawPrompt = String(prompt || "").trim();
+  if (!rawPrompt) {
+    return { ok: false, reason: "missing_prompt", fallback: "custom_svg" };
+  }
+  const cleanPrompt = rawPrompt.slice(0, MAX_IMAGE_PROMPT_CHARS);
+  const dims = resolveAspectDims(opts.aspect || opts.aspect_ratio || "9:16");
+  const negativePrompt = String(
+    opts.negative_prompt ||
+      "text, letters, Arabic words, English words, watermark, logo, UI frame, speech bubble text, photo-realistic, blurry, cropped head"
+  ).slice(0, 600);
+
+  const hash = await shortPromptHash(`${dims.aspect}|${cleanPrompt}`);
+  const cacheKey = `imgcache:v95:${hash}`;
+
+  // 1. Optional KV cache read (saves free-tier Neurons on re-renders)
+  if (!opts.bypassCache && env?.JOB_PAYLOADS && typeof env.JOB_PAYLOADS.get === "function") {
+    try {
+      const cachedRaw = await env.JOB_PAYLOADS.get(cacheKey);
+      if (cachedRaw) {
+        const cached = JSON.parse(cachedRaw);
+        if (cached && cached.ok && cached.data_url) {
+          return { ...cached, cached: true, cache_key: cacheKey };
+        }
+      }
+    } catch {}
+  }
+
+  if (!env?.AI || typeof env.AI.run !== "function") {
+    return {
+      ok: false,
+      reason: "ai_binding_missing",
+      fallback: "custom_svg",
+      aspect: dims.aspect,
+    };
+  }
+
+  const primaryModel = env.CF_IMAGE_MODEL || DEFAULT_FLUX_MODEL;
+  const fallbackModel = env.CF_IMAGE_FALLBACK_MODEL || DEFAULT_SDXL_MODEL;
+  const errors = [];
+
+  // 2. Primary: Flux-1-schnell (Cloudflare returns JSON { image: "<base64>" })
+  try {
+    const fluxRes = await env.AI.run(primaryModel, {
+      prompt: cleanPrompt,
+      num_steps: Math.max(1, Math.min(8, Number(opts.num_steps || 4))),
+    });
+    let extracted = extractImageFromAiResult(fluxRes);
+    if (!extracted) {
+      const bytes = await streamToUint8Array(fluxRes);
+      if (bytes && bytes.length > 32) {
+        const mime = detectImageMimeFromBytes(bytes);
+        const b64 = bytesToBase64(bytes);
+        extracted = { mime, base64: b64, data_url: `data:${mime};base64,${b64}` };
+      }
+    }
+    if (extracted) {
+      const payload = {
+        ok: true,
+        model: primaryModel,
+        mime: extracted.mime,
+        data_url: extracted.data_url,
+        aspect: dims.aspect,
+        width: dims.width,
+        height: dims.height,
+        cached: false,
+        cache_key: cacheKey,
+      };
+      if (env?.JOB_PAYLOADS && typeof env.JOB_PAYLOADS.put === "function") {
+        try {
+          await env.JOB_PAYLOADS.put(cacheKey, JSON.stringify(payload), { expirationTtl: IMAGE_CACHE_TTL_SEC });
+        } catch {}
+      }
+      return payload;
+    }
+    errors.push("flux_empty_output");
+  } catch (err) {
+    errors.push(`flux_error:${String(err?.message || err).slice(0, 140)}`);
+  }
+
+  // 3. Fallback: SDXL Base 1.0 (returns raw binary bytes or stream)
+  try {
+    const sdxlRes = await env.AI.run(fallbackModel, {
+      prompt: cleanPrompt,
+      negative_prompt: negativePrompt,
+      width: dims.width,
+      height: dims.height,
+    });
+    let extracted = extractImageFromAiResult(sdxlRes);
+    if (!extracted) {
+      const bytes = await streamToUint8Array(sdxlRes);
+      if (bytes && bytes.length > 32) {
+        const mime = detectImageMimeFromBytes(bytes);
+        const b64 = bytesToBase64(bytes);
+        extracted = { mime, base64: b64, data_url: `data:${mime};base64,${b64}` };
+      }
+    }
+    if (extracted) {
+      const payload = {
+        ok: true,
+        model: fallbackModel,
+        mime: extracted.mime,
+        data_url: extracted.data_url,
+        aspect: dims.aspect,
+        width: dims.width,
+        height: dims.height,
+        cached: false,
+        cache_key: cacheKey,
+      };
+      if (env?.JOB_PAYLOADS && typeof env.JOB_PAYLOADS.put === "function") {
+        try {
+          await env.JOB_PAYLOADS.put(cacheKey, JSON.stringify(payload), { expirationTtl: IMAGE_CACHE_TTL_SEC });
+        } catch {}
+      }
+      return payload;
+    }
+    errors.push("sdxl_empty_output");
+  } catch (err) {
+    errors.push(`sdxl_error:${String(err?.message || err).slice(0, 140)}`);
+  }
+
+  // 4. Graceful quota/error fallback — NEVER crash the pipeline
+  return {
+    ok: false,
+    reason: "quota_or_error",
+    fallback: "custom_svg",
+    aspect: dims.aspect,
+    errors,
+  };
+}
+
+async function handleGenerateImage(request, env, cors) {
+  let body = {};
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ ok: false, reason: "invalid_json", fallback: "custom_svg" }, 400, cors);
+  }
+  const prompt = String(body?.prompt || "").trim();
+  if (!prompt) {
+    return jsonResponse({ ok: false, reason: "missing_prompt", fallback: "custom_svg" }, 400, cors);
+  }
+  const res = await generateStoryboardImage(env, prompt, {
+    aspect: body?.aspect || body?.aspect_ratio || "9:16",
+    negative_prompt: body?.negative_prompt,
+    num_steps: body?.num_steps,
+    bypassCache: Boolean(body?.bypass_cache),
+  });
+  return jsonResponse(res, 200, cors);
+}

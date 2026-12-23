@@ -1017,7 +1017,15 @@ async function checkHealth() {
     label.textContent = "متصل بالـ Worker";
     const c = data.configured || {};
     $("healthCard").innerHTML = [
-      ["الذكاء الاصطناعي (Groq)", c.groq, false],
+      [(() => {
+        const rc = data.gemini_role_counts;
+        if (rc && typeof rc === "object") {
+          return `Gemini — سكريبت: ${rc.script || 0} · تصحيح: ${rc.proofread || 0} · كود: ${rc.code || 0} · مهارات: ${rc.skills || 0}`;
+        }
+        return "Google AI Studio (Gemini — الأساسي)";
+      })(), Boolean(data.gemini_configured ?? c.gemini), true],
+      ["الذكاء الاصطناعي (Groq — احتياطي)", c.groq, false],
+      ["توليد الصور (Flux Workers AI)", Boolean(data.image_gen_enabled ?? c.workers_ai), true],
       ["Arabic Voice Studio", c.voice_studio, false],
       ["GitHub Actions", c.github_actions, false],
       ["تخزين R2", c.r2, true],

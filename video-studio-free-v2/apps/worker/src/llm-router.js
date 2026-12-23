@@ -1,9 +1,11 @@
 /**
- * Smart Free-Tier LLM Router (v4.2):
- *   1. Groq primary (default: qwen/qwen3.8-27b)
- *   2. Groq fallback (default: openai/gpt-oss-120b)
- *   3. OpenRouter (:free models fallback)
- *   4. Cloudflare Workers AI (edge free-tier fallback)
+ * Smart Free-Tier LLM Router (v9.5.2-gemini-role-pools):
+ *   0. Google AI Studio Gemini primary (default: gemini-2.5-flash -> gemini-2.0-flash, header x-goog-api-key)
+ *   1. Groq primary (default: llama-3.3-70b-versatile)
+ *   2. Groq fallback (default: qwen/qwen3.8-27b)
+ *   3. OpenRouter (:free models fallback: meta-llama/llama-3.3-70b-instruct:free)
+ *   4. Cloudflare Workers AI primary (default: @cf/meta/llama-3.3-70b-instruct-fp8-fast)
+ *   5. Cloudflare Workers AI fallback (default: @cf/meta/llama-3.1-8b-instruct)
  *
  * Hardened JSON extraction:
  *   - Strips <think>...</think> blocks & markdown code fences
@@ -99,6 +101,148 @@ export function parseModelJson(raw) {
   throw new Error("Could not parse valid JSON from model response");
 }
 
+const GEMINI_VALID_ROLES = Object.freeze(["script", "proofread", "code", "skills"]);
+const GEMINI_KEY_COOLDOWNS = new Map(); // in-memory per-isolate cooldown (keyHash -> expiresAtMs)
+const GEMINI_COOLDOWN_MS = 60_000;
+
+function parseKeyList(raw) {
+  if (typeof raw !== "string") return [];
+  return raw
+    .split(/[,;\n\r\s]+/)
+    .map((k) => k.trim())
+    .filter((k) => k.length > 0);
+}
+
+function quickKeyTag(role, key) {
+  // Never store raw key in Map; lightweight non-reversible tag for isolate cooldown
+  let h = 2166136261;
+  const s = `${role}|${key}`;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return `${role}:${(h >>> 0).toString(16)}`;
+}
+
+function readRoleKeys(env = {}, role = "default") {
+  const seen = new Set();
+  const keys = [];
+  const push = (k) => {
+    const clean = typeof k === "string" ? k.trim() : "";
+    if (!clean || seen.has(clean)) return;
+    seen.add(clean);
+    keys.push(clean);
+  };
+
+  if (role === "default") {
+    for (const k of parseKeyList(env?.GEMINI_KEYS_DEFAULT)) push(k);
+    push(env?.GEMINI_API_KEY);
+    for (let n = 1; n <= 10; n++) push(env?.[`GEMINI_API_KEY_${n}`]);
+    return keys;
+  }
+
+  const upper = String(role || "").toUpperCase();
+  for (const k of parseKeyList(env?.[`GEMINI_KEYS_${upper}`])) push(k);
+  push(env?.[`GEMINI_KEY_${upper}`]);
+  for (let n = 1; n <= 10; n++) push(env?.[`GEMINI_KEY_${upper}_${n}`]);
+  return keys;
+}
+
+export function getGeminiRoleCounts(env = {}) {
+  const scriptKeys = readRoleKeys(env, "script");
+  const proofreadKeys = readRoleKeys(env, "proofread");
+  const codeKeys = readRoleKeys(env, "code");
+  const skillsKeys = readRoleKeys(env, "skills");
+  const defaultKeys = readRoleKeys(env, "default");
+  const allDistinct = new Set([...scriptKeys, ...proofreadKeys, ...codeKeys, ...skillsKeys, ...defaultKeys]).size;
+  return {
+    script: scriptKeys.length,
+    proofread: proofreadKeys.length,
+    code: codeKeys.length,
+    skills: skillsKeys.length,
+    default: defaultKeys.length,
+    total_distinct: allDistinct,
+  };
+}
+
+export function getGeminiKeysStatus(env = {}) {
+  const c = getGeminiRoleCounts(env);
+  return {
+    default: c.default > 0,
+    script: c.script > 0,
+    proofread: c.proofread > 0,
+    code: c.code > 0,
+    skills: c.skills > 0,
+    total_distinct: c.total_distinct,
+  };
+}
+
+/**
+ * STRICT ROLE ISOLATION:
+ * - Reads ONLY the requested role's own keys (`GEMINI_KEYS_<ROLE>`, `GEMINI_KEY_<ROLE>`, `GEMINI_KEY_<ROLE>_1..10`).
+ * - Falls back to `GEMINI_API_KEY` ONLY when that role has 0 dedicated keys configured.
+ * - NEVER borrows keys from any other role!
+ */
+export function resolveGeminiKeyPool(env = {}, role = "default") {
+  const cleanRole = GEMINI_VALID_ROLES.includes(role) ? role : "default";
+  let keys = readRoleKeys(env, cleanRole);
+  let effectiveRole = cleanRole;
+
+  if (keys.length === 0 && cleanRole !== "default") {
+    keys = readRoleKeys(env, "default");
+    effectiveRole = "default";
+  }
+
+  const now = Date.now();
+  const active = [];
+  const cooling = [];
+  for (let idx = 0; idx < keys.length; idx++) {
+    const key = keys[idx];
+    const tag = quickKeyTag(effectiveRole, key);
+    const exp = GEMINI_KEY_COOLDOWNS.get(tag) || 0;
+    const entry = { role: effectiveRole, key, slot: idx + 1, tag };
+    if (exp > now) cooling.push(entry);
+    else active.push(entry);
+  }
+  // Prefer non-cooled keys first; keep cooled keys at the back only if needed as last resort within same role
+  return [...active, ...cooling];
+}
+
+export function markGeminiKeyCooldown(role, key, ms = GEMINI_COOLDOWN_MS) {
+  if (!key) return;
+  GEMINI_KEY_COOLDOWNS.set(quickKeyTag(role, key), Date.now() + ms);
+}
+
+export function clearGeminiKeyCooldowns() {
+  GEMINI_KEY_COOLDOWNS.clear();
+}
+
+async function callGeminiModel(env, model, systemPrompt, userPrompt, maxTokens = 4096, temperature = 0.42, apiKey = "", keyRole = "default") {
+  const key = (apiKey || env.GEMINI_API_KEY || "").trim();
+  if (!key) throw new Error("GEMINI_API_KEY not configured");
+  const safeModel = encodeURIComponent(String(model || "gemini-2.5-flash").trim());
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${safeModel}:generateContent`;
+  const data = await fetchJsonWithTimeout(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": key,
+    },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: String(systemPrompt || "") }] },
+      contents: [{ role: "user", parts: [{ text: String(userPrompt || "") }] }],
+      generationConfig: {
+        temperature,
+        maxOutputTokens: maxTokens,
+        responseMimeType: "application/json",
+      },
+    }),
+  });
+  const parts = data?.candidates?.[0]?.content?.parts || [];
+  const content = parts.map((p) => (typeof p?.text === "string" ? p.text : "")).join("").trim();
+  return { provider: "gemini", model, key_role: keyRole, result: parseModelJson(content) };
+}
+
 async function callGroqModel(env, model, systemPrompt, userPrompt, maxTokens = 4096, temperature = 0.42) {
   if (!env.GROQ_API_KEY) throw new Error("GROQ_API_KEY not configured");
   const data = await fetchJsonWithTimeout("https://api.groq.com/openai/v1/chat/completions", {
@@ -149,23 +293,58 @@ async function callOpenRouter(env, systemPrompt, userPrompt, maxTokens = 4096, t
 
 async function callWorkersAI(env, systemPrompt, userPrompt) {
   if (!env.AI) throw new Error("Cloudflare Workers AI binding (env.AI) not available");
-  const model = "@cf/meta/llama-3.1-8b-instruct";
-  const data = await env.AI.run(model, {
-    messages: [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: userPrompt },
-    ],
-  });
-  const content = data?.response;
-  return { provider: "cloudflare-workers-ai", model, result: parseModelJson(content) };
+  const primaryModel = env.CF_AI_MODEL || "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+  const fallbackModel = env.CF_AI_FALLBACK_MODEL || "@cf/meta/llama-3.1-8b-instruct";
+  const candidates = primaryModel !== fallbackModel ? [primaryModel, fallbackModel] : [primaryModel];
+  let lastErr;
+  for (const model of candidates) {
+    try {
+      const data = await env.AI.run(model, {
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt },
+        ],
+      });
+      const content = data?.response;
+      return { provider: "cloudflare-workers-ai", model, result: parseModelJson(content) };
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error("Workers AI failed");
 }
 
 export async function generateWithRouter(env, systemPrompt, userPrompt, options = {}) {
   const maxTokens = Number(options.maxTokens) || 4096;
   const temperature = Number.isFinite(Number(options.temperature)) ? Number(options.temperature) : 0.42;
-  const groqPrimary = env.GROQ_MODEL || "qwen/qwen3.8-27b";
-  const groqFallback = env.GROQ_FALLBACK_MODEL || "openai/gpt-oss-120b";
+  const role = String(options.role || "default").trim().toLowerCase();
+  const geminiPrimary = env.GEMINI_MODEL || "gemini-2.5-flash";
+  const geminiFallback = env.GEMINI_FALLBACK_MODEL || "gemini-2.0-flash";
+  const geminiPool = resolveGeminiKeyPool(env, role);
+  const geminiAttempts = [];
+  const wrapGeminiAttempt = (entry, modelName) => async () => {
+    try {
+      return await callGeminiModel(env, modelName, systemPrompt, userPrompt, maxTokens, temperature, entry.key, entry.role);
+    } catch (err) {
+      const msg = String(err?.message || "");
+      if (/HTTP\s*(429|500|503)|quota|rate\s*limit|resource_exhausted/i.test(msg)) {
+        markGeminiKeyCooldown(entry.role, entry.key);
+      }
+      throw err;
+    }
+  };
+  for (const entry of geminiPool) {
+    geminiAttempts.push([`gemini:${entry.role}#${entry.slot}:primary`, wrapGeminiAttempt(entry, geminiPrimary)]);
+  }
+  if (geminiFallback !== geminiPrimary && geminiPool.length > 0) {
+    for (const entry of geminiPool) {
+      geminiAttempts.push([`gemini:${entry.role}#${entry.slot}:fallback`, wrapGeminiAttempt(entry, geminiFallback)]);
+    }
+  }
+  const groqPrimary = env.GROQ_MODEL || "llama-3.3-70b-versatile";
+  const groqFallback = env.GROQ_FALLBACK_MODEL || "qwen/qwen3.8-27b";
   const attempts = [
+    ...geminiAttempts,
     ["groq-primary", () => callGroqModel(env, groqPrimary, systemPrompt, userPrompt, maxTokens, temperature)],
     ...(groqFallback !== groqPrimary
       ? [["groq-fallback", () => callGroqModel(env, groqFallback, systemPrompt, userPrompt, maxTokens, temperature)]]

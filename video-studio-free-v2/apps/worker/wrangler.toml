@@ -4,9 +4,15 @@ compatibility_date = "2026-01-01"
 compatibility_flags = ["nodejs_compat"]
 
 [vars]
-GROQ_MODEL = "qwen/qwen3.8-27b"
-GROQ_FALLBACK_MODEL = "openai/gpt-oss-120b"
+GEMINI_MODEL = "gemini-2.5-flash"
+GEMINI_FALLBACK_MODEL = "gemini-2.0-flash"
+GROQ_MODEL = "llama-3.3-70b-versatile"
+GROQ_FALLBACK_MODEL = "qwen/qwen3.8-27b"
 OPENROUTER_MODEL = "meta-llama/llama-3.3-70b-instruct:free"
+CF_AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+CF_AI_FALLBACK_MODEL = "@cf/meta/llama-3.1-8b-instruct"
+CF_IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell"
+CF_IMAGE_FALLBACK_MODEL = "@cf/stabilityai/stable-diffusion-xl-base-1.0"
 STUDIO_API_BASE = "https://arabic-voice-studio.pages.dev"
 GITHUB_WORKFLOW_FILE = "render-video.yml"
 GITHUB_REF = "main"
@@ -17,6 +23,7 @@ ALLOWED_ORIGINS = "*"
 binding = "AI"
 
 # Set secrets via CLI or Cloudflare Dashboard (NEVER put real secrets in wrangler.toml):
+#   GEMINI_API_KEY
 #   GROQ_API_KEY
 #   OPENROUTER_API_KEY
 #   STUDIO_API_TOKEN
