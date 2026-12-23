@@ -1,4 +1,4 @@
-import { resolveExecutableStack, REGISTRY_RECIPE_COUNTS } from "./skill-runtime.js";
+import { resolveExecutableStack, REGISTRY_RECIPE_COUNTS, normalizePlatformId } from "./skill-runtime.js";
 /**
  * StudioFlow AI Video Studio Free v4 — Cloudflare Worker Orchestrator
  * Routes:
@@ -18,7 +18,7 @@ import { PLATFORM_ROUTING, STYLE_CATALOG, selectActiveSkills } from "./skills-lo
 import { generateWithRouter } from "./llm-router.js";
 import { mapRunProgress } from "./status-mapper.js";
 import { normalizeLinesTiming, normalizeSceneJson } from "./normalize.js";
-import { planChapters, applySelectiveRevision, isPayloadOverDispatchLimit, estimateB64Length, DISPATCH_SAFE_B64_LIMIT } from "./longform.js";
+import { planChapters, applySelectiveRevision, parseDeterministicRevision, isPayloadOverDispatchLimit, estimateB64Length, DISPATCH_SAFE_B64_LIMIT } from "./longform.js";
 import { recommendedTemperatureFor, buildArabicQaPrompt } from "./script-qa.js";
 import { buildDocumentaryOutlinePrompt, buildDocumentaryChapterPrompt, enforceVisualVariety, validateChapterDepth } from "./documentary-rules.js";
 
@@ -72,18 +72,19 @@ async function handleScript(request, env, cors) {
 
   const opts = {
     mode: body.mode === "script" ? "script" : "idea",
-    platform: String(body.platform || "instagram").toLowerCase(),
+    platform: normalizePlatformId(body.platform || "instagram_reels", body.aspect_ratio || ""),
     style: String(body.style || "dark-comedy"),
     customStyle: String(body.custom_style || "").slice(0, 600),
     dialect: String(body.dialect || "eg"),
     archetype: String(body.archetype || "comedy"),
     durationSec: Math.min(1800, Math.max(15, Number(body.duration_sec) || 45)),
-    aspectRatio: ["9:16", "16:9", "1:1"].includes(body.aspect_ratio) ? body.aspect_ratio : "9:16",
+    aspectRatio: ["9:16", "16:9", "1:1", "4:5"].includes(body.aspect_ratio) ? body.aspect_ratio : "9:16",
     fps: [24, 30, 60].includes(Number(body.fps)) ? Number(body.fps) : 30,
     brandPreset: String(body.brand_preset || "none"),
     customBrand: String(body.custom_brand || "").slice(0, 400),
     // Optional preset only — strictly false unless explicitly enabled
     madarNoPrices: body.brand_preset === "madar" || body.madar_no_prices === true,
+    identityDna: (body.identity_dna || body.identity || null),
   };
 
   const skills = selectActiveSkills(opts);
@@ -115,6 +116,16 @@ async function handleScript(request, env, cors) {
     music_mood: String(body.music_mood || "documentary_drone"),
     bpm: Number(body.bpm) || 100,
     sfx_intensity: String(body.sfx_intensity || "subtle"),
+    identity_dna: body.identity_dna || body.identity || null,
+    media_mode: String(body.media_mode || "auto"),
+    allow_archival_footage: body.allow_archival_footage !== undefined ? Boolean(body.allow_archival_footage) : true,
+    archive_resources: body.archive_resources && typeof body.archive_resources === "object"
+      ? {
+          enabled: body.archive_resources.enabled !== false,
+          include_photos: body.archive_resources.include_photos !== false,
+          include_videos: body.archive_resources.include_videos !== false,
+        }
+      : undefined,
   };
 
   let bestGenerated = null;
@@ -249,7 +260,7 @@ async function handleRender(request, env, cors) {
   const url = `https://api.github.com/repos/${env.GITHUB_REPO}/actions/workflows/${workflowFile}/dispatches`;
 
   const rawRenderDialect = String(body.dialect || body.scene_json?.meta?.dialect || "eg").toLowerCase();
-  const normalizedScene = normalizeSceneJson(body.scene_json, { style: body.style || body.scene_json?.meta?.style || "kinetic-promo", dialect: rawRenderDialect === "msa" ? "ms" : rawRenderDialect, archetype: body.archetype || body.voice_archetype || body.scene_json?.meta?.archetype || "teach", guest_archetype: body.guest_archetype || body.scene_json?.meta?.guest_archetype || "story", rhythm: body.rhythm || body.scene_json?.meta?.rhythm || "balanced", music_mood: body.music_mood || body.scene_json?.meta?.music_mood || "tech_pulse", bpm: Number(body.bpm || body.scene_json?.meta?.bpm || 0) || undefined, sfx_intensity: body.sfx_intensity || body.scene_json?.meta?.sfx_intensity || "medium", media_mode: body.media_mode || body.scene_json?.meta?.media_mode || "auto", allow_archival_footage: body.allow_archival_footage !== undefined ? Boolean(body.allow_archival_footage) : undefined, cast: Array.isArray(body.cast) ? body.cast : body.scene_json?.meta?.cast, cast_preset: body.cast_preset || body.scene_json?.meta?.cast_preset, platform: body.platform || body.scene_json?.meta?.platform, aspect_ratio: body.aspect_ratio || body.scene_json?.meta?.aspect_ratio });
+  const normalizedScene = normalizeSceneJson(body.scene_json, { style: body.style || body.scene_json?.meta?.style || "kinetic-promo", dialect: rawRenderDialect === "msa" ? "ms" : rawRenderDialect, archetype: body.archetype || body.voice_archetype || body.scene_json?.meta?.archetype || "teach", guest_archetype: body.guest_archetype || body.scene_json?.meta?.guest_archetype || "story", rhythm: body.rhythm || body.scene_json?.meta?.rhythm || "balanced", music_mood: body.music_mood || body.scene_json?.meta?.music_mood || "tech_pulse", bpm: Number(body.bpm || body.scene_json?.meta?.bpm || 0) || undefined, sfx_intensity: body.sfx_intensity || body.scene_json?.meta?.sfx_intensity || "medium", media_mode: body.media_mode || body.scene_json?.meta?.media_mode || "auto", allow_archival_footage: body.allow_archival_footage !== undefined ? Boolean(body.allow_archival_footage) : undefined, archive_resources: body.archive_resources || body.scene_json?.meta?.archive_resources, identity_dna: body.identity_dna || body.identity || body.scene_json?.meta?.identity_dna || null, cast: Array.isArray(body.cast) ? body.cast : body.scene_json?.meta?.cast, cast_preset: body.cast_preset || body.scene_json?.meta?.cast_preset, platform: body.platform || body.scene_json?.meta?.platform, aspect_ratio: body.aspect_ratio || body.scene_json?.meta?.aspect_ratio });
   const sceneJsonStr = JSON.stringify(normalizedScene);
   let sceneB64 = "";
   let sceneUrl = "";
@@ -796,20 +807,44 @@ async function handleRevise(request, env, cors) {
 
   const compactScenes = baseScene.scenes.map((s) => ({
     id: s.id, start_sec: s.start_sec, end_sec: s.end_sec,
-    headline: s.headline, narration: s.narration, visual_type: s.visual_type,
+    headline: s.headline, on_screen: s.on_screen, narration: s.narration,
+    visual_type: s.visual_type, visual_mode: s.visual_mode || s.director?.visual_mode,
+    camera_move: s.camera_move || s.director?.camera_move,
+    transition_in: s.transition_in || s.director?.transition_in,
+    sfx_cues: s.sfx_cues || s.director?.sfx_cues || [],
+    music_cue: s.music_cue || s.director?.music_cue,
+    emotion: s.emotion || s.director?.voice_direction?.emotion,
+    expression: s.expression, speaker: s.speaker,
   }));
 
-  const sysPrompt = `You are a surgical video editor assistant for StudioFlow AI.
-Given a scene_json and user feedback in Arabic, modify ONLY the scenes that need fixing. Leave all other scenes untouched (do NOT include untouched scenes in updated_scenes).
+  const sysPrompt = `You are a surgical video editor assistant for StudioFlow AI v8.6.
+Given a scene_json and user feedback in Arabic or English, modify ONLY the scenes that need fixing. Leave all other scenes untouched (do NOT include untouched scenes in updated_scenes).
+You may update: headline, narration, on_screen, visual_type, visual_mode, camera_move, transition_in, sfx_cues (array), music_cue, emotion, expression, speaker, broll_query, duration_sec, plus optional meta_updates ({music_mood, bpm, rhythm, sfx_intensity}).
 Return ONLY valid JSON:
-{"reply_ar":"رد مختصر بالعربية يوضح ماذا عدّلت","updated_scenes":[{"id":"exact_id","headline":"...","narration":"...","on_screen":"...","visual_type":"clocks|light|formula|bars|comic","duration_sec":5}],"remove_scene_ids":[]}`;
+{"reply_ar":"رد مختصر بالعربية يوضح ماذا عدّلت","updated_scenes":[{"id":"exact_id","headline":"...","narration":"...","on_screen":"...","visual_type":"clocks|light|formula|bars|comic","visual_mode":"...","camera_move":"...","transition_in":"...","sfx_cues":["boom"],"emotion":"...","duration_sec":5}],"meta_updates":{},"remove_scene_ids":[]}`;
 
   const usrPrompt = `USER FEEDBACK: ${feedback}
 CHAT HISTORY: ${JSON.stringify(history)}
 CURRENT SCENES: ${JSON.stringify(compactScenes)}`;
 
-  const gen = await generateWithRouter(env, sysPrompt, usrPrompt, { maxTokens: 4096 });
-  const raw = gen.result && typeof gen.result === "object" ? gen.result : {};
+  let gen = { provider: "deterministic-fallback", model: "local-parser", result: {} };
+  let raw = {};
+  try {
+    gen = await generateWithRouter(env, sysPrompt, usrPrompt, { maxTokens: 4096 });
+    raw = gen.result && typeof gen.result === "object" ? gen.result : {};
+  } catch (err) {
+    raw = {};
+  }
+  const hasUpdates = (Array.isArray(raw.updated_scenes) && raw.updated_scenes.length > 0)
+    || (Array.isArray(raw.remove_scene_ids) && raw.remove_scene_ids.length > 0)
+    || (raw.meta_updates && Object.keys(raw.meta_updates).length > 0);
+  if (!hasUpdates) {
+    const det = parseDeterministicRevision(baseScene, feedback);
+    if (det.updated_scenes.length > 0 || Object.keys(det.meta_updates).length > 0) {
+      raw = { ...raw, updated_scenes: det.updated_scenes, meta_updates: det.meta_updates, reply_ar: raw.reply_ar || det.reply_ar };
+      gen = { ...gen, provider: `${gen.provider}+deterministic-guard` };
+    }
+  }
   const revised = applySelectiveRevision(baseScene, raw);
 
   return jsonResponse(
@@ -862,19 +897,58 @@ export default {
     const path = urlObj.pathname;
 
     try {
+      if (path === "/api/skills/suggest" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const query = `${body.prompt || body.topic || ""} ${body.custom_style || ""}`.trim();
+        const ctx = { style: body.style || "", custom_style: body.custom_style || "", platform: body.platform || "" };
+        const localRanked = rankRegistrySkills(query, ctx, 8);
+        let finalSkills = localRanked;
+        let selector = "local_catalog_ranker";
+
+        if (env.AI && query.length >= 2) {
+          try {
+            const aiRes = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+              messages: [
+                { role: "system", content: "Pick the 4-6 best matching skill IDs from the provided real catalog ONLY. Return strictly JSON: {\"ids\":[\"...\"]}. Never invent IDs." },
+                { role: "user", content: `Prompt: ${query}\nStyle: ${ctx.style}\nPlatform: ${ctx.platform}\nCatalog:\n${getCompactRegistryCatalog()}` },
+              ],
+            });
+            const txt = String(aiRes?.response || "");
+            const m = txt.match(/\{[\s\S]*\}/);
+            if (m) {
+              const parsed = JSON.parse(m[0]);
+              const valid = Array.isArray(parsed.ids) ? parsed.ids.filter((id) => REGISTRY_SKILL_IDS.has(id)) : [];
+              if (valid.length >= 2) {
+                finalSkills = valid.map((id) => ({
+                  id,
+                  score: 10,
+                  source: "idea",
+                  hook_target: "visual",
+                  category: REGISTRY_SKILL_MAP[id]?.category || "skill",
+                  rule_summary: REGISTRY_SKILL_MAP[id]?.summary || "",
+                }));
+                selector = "workers_ai_validated";
+              }
+            }
+          } catch (_) {
+            // Silent fallback to local full-catalog scoring engine
+          }
+        }
+        return jsonResponse({ ok: true, version: "8.7.0", selector, total_catalog: REGISTRY_SKILL_IDS.size, skills: finalSkills }, 200, corsHeaders);
+      }
       if (path === "/api/skills/plan" && request.method === "GET") {
         const platform = url.searchParams.get("platform") || "instagram_reels";
         const style = url.searchParams.get("style") || "documentary";
         const aspect_ratio = url.searchParams.get("aspect_ratio") || "";
         const plan = resolveExecutableStack({ platform, style, aspect_ratio });
-        return jsonResponse({ ok: true, version: "8.1.0", director_skill: "master-director", ...plan }, 200, corsHeaders);
+        return jsonResponse({ ok: true, version: "8.7.0", director_skill: "master-director", ...plan }, 200, corsHeaders);
       }
       if (path === "/api/health" && request.method === "GET") {
         return jsonResponse(
           {
             ok: true,
             service: "studioflow-video-worker",
-            version: "8.1.0",
+            version: "8.7.0",
             groq_model: env.GROQ_MODEL || "qwen/qwen3.8-27b",
             groq_fallback_model: env.GROQ_FALLBACK_MODEL || "openai/gpt-oss-120b",
             configured: {

@@ -177,17 +177,24 @@ function applyDirectorDynamics(inWav, outWav, { volumeDb = 0, beat = "context" }
 }
 
 export function resolveVoiceProfileForScene(sceneMeta = {}, sceneItem = {}) {
-  const defaultDialect = normalizeDialectCode(sceneMeta?.dialect || "eg");
-  const defaultArchetype = sceneMeta?.archetype || "teach";
+  const idDna = sceneMeta?.identity_dna || null;
+  const idVoiceBase = idDna?.voice_baseline || idDna?.director_dna?.voice_direction_baseline || null;
+  const idPersonaParts = (idDna?.voice_persona && String(idDna.voice_persona).includes("_"))
+    ? String(idDna.voice_persona).toLowerCase().trim().split("_")
+    : null;
+  const defaultDialect = normalizeDialectCode((idPersonaParts && idPersonaParts[0]) || idDna?.dialect || sceneMeta?.dialect || "eg");
+  const defaultArchetype = (idPersonaParts && idPersonaParts.slice(1).join("_")) || idDna?.archetype || sceneMeta?.archetype || "teach";
   const guestArchetype = sceneMeta?.guest_archetype || "story";
   const cast = Array.isArray(sceneMeta?.cast) ? sceneMeta.cast : [];
   const sp = String(sceneItem?.speaker || "host").toLowerCase().trim();
   const vd = sceneItem?.director?.voice_direction || {};
 
-  const emotion = String(vd.emotion || sceneItem?.emotion || sceneItem?.expression || "neutral").trim();
-  const vdSpeed = Number.isFinite(Number(vd.speed)) ? Math.max(0.85, Math.min(1.18, Number(vd.speed))) : null;
+  const emotion = String(vd.emotion || idVoiceBase?.emotion || sceneItem?.emotion || sceneItem?.expression || "neutral").trim();
+  const rawSpd = Number.isFinite(Number(vd.speed)) ? Number(vd.speed) : (Number.isFinite(Number(idVoiceBase?.speed || idVoiceBase?.avg_speed)) ? Number(idVoiceBase.speed || idVoiceBase.avg_speed) : NaN);
+  const vdSpeed = Number.isFinite(rawSpd) ? Math.max(0.85, Math.min(1.18, rawSpd)) : null;
   const vdEnergy = Number.isFinite(Number(vd.energy ?? vd.expr)) ? Math.max(0.15, Math.min(1.0, Number(vd.energy ?? vd.expr))) : null;
-  const vdVolumeDb = Number.isFinite(Number(vd.volume_db)) ? Math.max(-4.0, Math.min(3.5, Number(vd.volume_db))) : 0;
+  const rawDb = Number.isFinite(Number(vd.volume_db)) ? Number(vd.volume_db) : (Number.isFinite(Number(idVoiceBase?.target_gain_db)) ? Number(idVoiceBase.target_gain_db) : 0);
+  const vdVolumeDb = Math.max(-4.0, Math.min(3.5, rawDb));
   const pauseBeforeMs = Number.isFinite(Number(vd.pause_before_ms)) ? Math.max(0, Math.min(1500, Math.round(Number(vd.pause_before_ms)))) : null;
   const pauseAfterMs = Number.isFinite(Number(vd.pause_after_ms)) ? Math.max(0, Math.min(1500, Math.round(Number(vd.pause_after_ms)))) : null;
   const beat = String(sceneItem?.director?.narrative_beat || "context");

@@ -1,3 +1,4 @@
+import { REGISTRY_SKILLS_INDEX, REGISTRY_SKILL_IDS, REGISTRY_SKILL_MAP } from "./skills-catalog-index.js";
 /**
  * StudioFlow AI v8.1 — Unified Executable Skill Runtime Engine.
  * Runs identically in Cloudflare Workers (apps/worker/src/) and Node Renderer (renderer/).
@@ -804,15 +805,28 @@ export function resolveStyleSkill(styleId = "documentary") {
   return EXECUTABLE_STYLE_SKILLS.custom;
 }
 
-export function resolveExecutableStack({ platform = "instagram_reels", style = "documentary", aspect_ratio = "" } = {}) {
+export function resolveExecutableStack({ platform = "instagram_reels", style = "documentary", aspect_ratio = "", prompt = "", custom_style = "", music_mood = "", bpm = 0, sfx_intensity = "", rhythm = "balanced" } = {}) {
   const platformId = normalizePlatformId(platform, aspect_ratio);
   const platformSkill = EXECUTABLE_PLATFORM_SKILLS[platformId] || EXECUTABLE_PLATFORM_SKILLS.instagram_reels;
   const styleSkill = resolveStyleSkill(style);
 
+  const dynamicEntries = resolveActiveSkills({
+    style: style || styleSkill.id,
+    prompt,
+    custom_style,
+    platform: platformId,
+    aspect_ratio,
+    music_mood: music_mood || styleSkill.default_music_mood,
+    bpm: bpm || styleSkill.default_bpm,
+    sfx_intensity,
+    rhythm,
+  });
+  const dynamicById = Object.fromEntries(dynamicEntries.map((d) => [d.id, d]));
   const skillIds = Array.from(new Set([
     "master-director",
     platformSkill.id,
     styleSkill.id,
+    ...dynamicEntries.map((d) => d.id),
     ...(styleSkill.skill_stack || []),
     ...(platformSkill.companion_skills || []),
   ]));
@@ -838,22 +852,27 @@ export function resolveExecutableStack({ platform = "instagram_reels", style = "
         reason: `Primary visual engine (${styleSkill.visual_engine}), ${styleSkill.grade} grade, and ${styleSkill.default_music_mood} score at ${styleSkill.default_bpm} BPM.`,
       };
     }
-    const craft = EXECUTABLE_CRAFT_SKILLS[id] || { id, name_ar: id, name_en: id, category: "craft", execution_layer: "runtime_engine" };
+    const craft = EXECUTABLE_CRAFT_SKILLS[id] || { id, name_ar: id, name_en: id, category: dynamicById[id]?.source || "craft", execution_layer: "runtime_engine" };
+    const dyn = dynamicById[id];
     return {
       id: craft.id,
       name_ar: craft.name_ar,
       name_en: craft.name_en,
-      category: craft.category,
+      category: dyn?.source || craft.category,
+      source: dyn?.source || craft.category || "craft",
+      hook_target: dyn?.hook_target || "runtime",
       execution_layer: craft.execution_layer,
-      reason: craft.id === "master-director"
-        ? "Orchestrates visual modes, emotional arc, voice direction, music curves, and SFX cues across every scene."
-        : craft.id === "soundtrack"
-        ? "Synthesizes dynamic stereo music bed with per-scene swell/drop/tension envelopes."
-        : craft.id === "dramatic-sfx"
-        ? "Synthesizes and mixes 12 cinematic PCM SFX cues timed to Director offsets."
-        : craft.id === "voice-director"
-        ? "Applies per-scene emotion, speed, energy, volume_db, and pause padding to TTS."
-        : `Active ${craft.category} hook wired into prompt & renderer runtime.`,
+      reason: dyn?.rule_summary || (
+        craft.id === "master-director"
+          ? "Orchestrates visual modes, emotional arc, voice direction, music curves, and SFX cues across every scene."
+          : craft.id === "soundtrack"
+          ? "Synthesizes dynamic stereo music bed with per-scene swell/drop/tension envelopes."
+          : craft.id === "dramatic-sfx"
+          ? "Synthesizes and mixes 12 cinematic PCM SFX cues timed to Director offsets."
+          : craft.id === "voice-director"
+          ? "Applies per-scene emotion, speed, energy, volume_db, and pause padding to TTS."
+          : `Active ${craft.category} hook wired into prompt & renderer runtime.`
+      ),
     };
   });
 
@@ -861,12 +880,16 @@ export function resolveExecutableStack({ platform = "instagram_reels", style = "
     ...EXECUTABLE_CRAFT_SKILLS["master-director"].prompt_rules,
     ...(platformSkill.prompt_rules || []),
     ...(styleSkill.prompt_rules || []),
+    ...dynamicEntries.filter((d) => d.source === "idea" || d.source === "platform" || d.source === "audio").map((d) => `[${d.id} (${d.source})]: ${d.rule_summary}`),
   ];
 
   return {
     platformSkill,
     styleSkill,
     activeSkills,
+    dynamicSkills: dynamicEntries,
+    skillSources: Object.fromEntries(activeSkills.map((s) => [s.id, s.source || s.category || "runtime"])),
+    skillReasons: Object.fromEntries(activeSkills.map((s) => [s.id, s.reason || ""])),
     promptRules,
     registryCounts: REGISTRY_RECIPE_COUNTS,
     executableCount: {
@@ -875,4 +898,412 @@ export function resolveExecutableStack({ platform = "instagram_reels", style = "
       craft: Object.keys(EXECUTABLE_CRAFT_SKILLS).length,
     },
   };
+}
+
+
+// =========================================================================
+// v8.4 — 4-LAYER DYNAMIC EXECUTABLE SKILL STACK
+// =========================================================================
+export const TOPIC_SKILL_MATCHERS = Object.freeze([
+  {
+    id: "stickman-video-director",
+    re: /(ستيكمان|ستيك\s*مان|ستك\s*مان|رجل\s*عصا|شخصية\s*خطية|stickman|stick\s*man|stick\s*figure)/i,
+    hook_target: "visual",
+    rule_summary: "Draw expressive 2D stickman characters with clean line-art staging, clear pose transitions, and visual metaphors.",
+    extra: ["whiteboard-animation"],
+  },
+  {
+    id: "explainer-video",
+    re: /(كيمياء|مخ|دماغ|عقل|أحياء|علم|فيزياء|طب|شرح|بيشرح|تشرح|توضيح|كيف|لماذا|brain|chemistry|mind|neuro|biology|science|physics|medical|explain|how\s+it\s+works|why\s+does)/i,
+    hook_target: "prompt",
+    rule_summary: "Structure narration into a clear concept → visual metaphor → mechanism → payoff explainer arc.",
+    extra: ["diagram-animation", "animated-infographic"],
+  },
+  {
+    id: "diagram-animation",
+    re: /(كيمياء|مخ|دماغ|عقل|دورة|تفاعل|مخطط|آلية|هيكل|شبكة|flow|diagram|architecture|process|cycle|neuron|brain|chemistry|mind|neuro)/i,
+    hook_target: "visual",
+    rule_summary: "Reveal cause-and-effect steps progressively using animated SVG connectors, nodes, and directional arrows.",
+  },
+  {
+    id: "manim",
+    re: /(معادلة|معادلات|رياضيات|جبر|تفاضل|تكامل|قانون|فيزياء|equation|formula|math|calculus|algebra|theorem)/i,
+    hook_target: "visual",
+    rule_summary: "Render crisp mathematical formulas, plotted axes, and step-by-step derivations.",
+  },
+  {
+    id: "map-animation",
+    re: /(خريطة|خرائط|دولة|دول|حرب|غزو|اجتياح|مسار|حدود|جبهة|أوروبا|بولندا|باريس|برلين|مصر|map|country|war|invasion|route|border|front|europe|poland|berlin|paris)/i,
+    hook_target: "visual",
+    rule_summary: "Animate geographic map routes, borders, arrows, and pin callouts synced to narration beats.",
+    extra: ["vox-explainer"],
+  },
+  {
+    id: "chart-animation",
+    re: /(إحصائيات|احصائيات|نسبة|ترتيب|بيانات|مبيعات|أرقام|مقارنة|نمو|chart|stats|ranking|percent|growth|data|metric|numbers)/i,
+    hook_target: "visual",
+    rule_summary: "Animate data bars, counters, and comparative rankings with readable numeric callouts.",
+    extra: ["data-report"],
+  },
+  {
+    id: "vox-explainer",
+    re: /(تاريخ|وثائقي|أرشيف|حرب\s*عالمية|1939|1941|1944|1945|history|documentary|archive|wwii|ww2)/i,
+    hook_target: "visual",
+    rule_summary: "Combine archival clippings, bold editorial typography, subtle grain, and documentary pacing.",
+    extra: ["color-motion"],
+  },
+  {
+    id: "text-message-animation",
+    re: /(محادثة|رسائل|رسالة|واتساب|شات|تيكست|chat|message|whatsapp|dm|sms|texting)/i,
+    hook_target: "visual",
+    rule_summary: "Stage realistic message bubbles with typing indicators, timestamps, and crisp turn-taking.",
+  },
+  {
+    id: "audiogram",
+    re: /(بودكاست|مقابلة|حوار|مايك|راديو|صوت\s*فقط|podcast|interview|mic|radio|waveform)/i,
+    hook_target: "audio",
+    rule_summary: "Render reactive frequency bars / waveform rings centered around speaker metadata and captions.",
+  },
+  {
+    id: "8-bit-orbit-video-template",
+    re: /(بيكسل|ريترو|ألعاب|العاب|8\s*بت|أركيد|8bit|8-bit|pixel|retro|game|arcade)/i,
+    hook_target: "visual",
+    rule_summary: "Apply pixel-grid aesthetics, crisp stepped motion, retro palettes, and chiptune accents.",
+  },
+  {
+    id: "ascii-animation",
+    re: /(تيرمينال|كود|برمجة|هاكر|سطر\s*أوامر|ascii|terminal|cli|hacker|code|programming)/i,
+    hook_target: "visual",
+    rule_summary: "Use monospace terminal framing, green/amber CRT scanlines, and typewriter text reveals.",
+  },
+  {
+    id: "countdown-video",
+    re: /(عد\s*تنازلي|مؤقت|إطلاق|باقي|countdown|timer|launch)/i,
+    hook_target: "director",
+    rule_summary: "Drive urgency with frame-accurate numeric countdown beats and escalating audio hits.",
+  },
+  {
+    id: "whiteboard-animation",
+    re: /(سبورة|بورد|رسم|قلم|اسكتش|whiteboard|board|draw|sketch|doodle)/i,
+    hook_target: "visual",
+    rule_summary: "Animate hand-drawn stroke reveals on warm paper/board backgrounds with high-contrast markers.",
+  },
+  {
+    id: "logo-animation",
+    re: /(براند|لوجو|شعار|هوية\s*بصرية|logo|brand|identity)/i,
+    hook_target: "visual",
+    rule_summary: "Feature crisp brand mark reveals, cohesive color tokens, and clean outro lockups.",
+    extra: ["brand-motion-guidelines"],
+  },
+  {
+    id: "isometric-animation",
+    re: /(ثلاثي\s*الأبعاد|أيزومتريك|ايزومتريك|عمق|مجسم|3d|isometric|depth|layers)/i,
+    hook_target: "visual",
+    rule_summary: "Stage exploded isometric layers and gentle camera parallax drift for spatial clarity.",
+    extra: ["threejs-animation"],
+  },
+  {
+    id: "short-form-video",
+    re: /(كوميدي|كوميديا|ضحك|نكتة|موقف|ميم|comedy|funny|joke|meme|viral|reels|tiktok|shorts)/i,
+    hook_target: "director",
+    rule_summary: "Hook inside 2 seconds with pattern interrupts every 2.5–3.5s and snappy loop endings.",
+    extra: ["beat-sync-editing"],
+  },
+]);
+
+export const PLATFORM_COMPANION_RULES = Object.freeze({
+  youtube: [
+    { id: "youtube-agent-skill", hook_target: "platform_qa", rule_summary: "Enforce 16:9 horizontal framing, chapter-friendly pacing, retention hooks, and clear narrative structure." },
+    { id: "youtube-intro-outro", hook_target: "platform_qa", rule_summary: "Reserve clean outro framing for end-screen cards inside YouTube safe margins." },
+  ],
+  youtube_shorts: [
+    { id: "youtube-agent-skill", hook_target: "platform_qa", rule_summary: "Enforce Shorts 9:16 vertical hook inside 2 seconds and concise loopable structure." },
+    { id: "short-form-video", hook_target: "director", rule_summary: "High retention pattern interrupts every 2–3s with crisp vertical focal framing." },
+  ],
+  instagram_reels: [
+    { id: "instagram-agent-skill", hook_target: "platform_qa", rule_summary: "Optimize 9:16 Reels cover framing, caption-clear bottom margin, and shareable hook." },
+    { id: "short-form-video", hook_target: "director", rule_summary: "Immediate visual hook and tight beat pacing tuned for mobile Reels scroll." },
+    { id: "reel-export", hook_target: "platform_qa", rule_summary: "Keep all critical text & captions inside Reels safe zone margins." },
+  ],
+  instagram_feed: [
+    { id: "instagram-agent-skill", hook_target: "platform_qa", rule_summary: "Frame key focal elements and bold readable Arabic text for 4:5 Instagram Feed." },
+  ],
+  tiktok: [
+    { id: "short-form-video", hook_target: "director", rule_summary: "Aggressive 0–2s hook, rapid visual switches, and loopable closing line." },
+    { id: "reel-export", hook_target: "platform_qa", rule_summary: "Clear bottom 26% and right 16% TikTok UI overlay zones." },
+    { id: "caption-animation", hook_target: "caption", rule_summary: "Word-by-word active-highlight Arabic RTL captions inside TikTok safe zone." },
+  ],
+  facebook_reels: [
+    { id: "short-form-video", hook_target: "director", rule_summary: "Fast mobile hook with clear visual story readable even without sound." },
+    { id: "reel-export", hook_target: "platform_qa", rule_summary: "Respect Facebook Reels bottom 24% and right 15% safe zones." },
+  ],
+  facebook_feed: [
+    { id: "shot-composition", hook_target: "visual", rule_summary: "Balanced 4:5 feed framing with instant high-contrast headline legibility." },
+    { id: "caption-animation", hook_target: "caption", rule_summary: "Clear Arabic subtitles for muted feed autoplay." },
+  ],
+  linkedin: [
+    { id: "shot-composition", hook_target: "visual", rule_summary: "Executive clean layout with high-trust typography and generous whitespace." },
+    { id: "caption-animation", hook_target: "caption", rule_summary: "Crisp scannable captions anchored inside 4:5 safe margins." },
+  ],
+  x_twitter: [
+    { id: "shot-composition", hook_target: "visual", rule_summary: "Punchy 16:9 headline framing built for fast timeline skimming." },
+    { id: "caption-animation", hook_target: "caption", rule_summary: "Short bold RTL captions synced cleanly to narration." },
+  ],
+});
+
+const EXTRA_STYLE_SKILLS = Object.freeze({
+  stickman: ["stickman-video-director", "whiteboard-animation", "explainer-video", "animation-principles"],
+  "stickman-2d": ["stickman-video-director", "whiteboard-animation", "explainer-video", "animation-principles"],
+  documentary: ["vox-explainer", "map-animation", "shot-composition", "color-motion", "soundtrack", "caption-animation"],
+  "vox-map": ["vox-explainer", "map-animation", "diagram-animation", "motion-art-direction"],
+  "data-race": ["chart-animation", "animated-infographic", "data-report"],
+  whiteboard: ["whiteboard-animation", "diagram-animation", "explainer-video"],
+  "8bit": ["8-bit-orbit-video-template", "particle-system", "soundtrack"],
+  "ascii-terminal": ["ascii-animation", "kinetic-typography"],
+  "podcast-studio": ["audiogram", "caption-animation", "soundtrack"],
+  "chat-story": ["text-message-animation", "short-form-video"],
+  "debate-clash": ["shot-composition", "caption-animation", "soundtrack"],
+  "comedy-duo": ["short-form-video", "beat-sync-editing", "soundtrack"],
+  "dark-comedy": ["short-form-video", "beat-sync-editing", "color-motion"],
+  "kinetic-promo": ["kinetic-typography", "beat-sync-editing", "color-motion"],
+  "apple-launch": ["apple-launch-film", "kinetic-typography", "motion-art-direction"],
+  "apple-keynote": ["apple-launch-film", "presentation-video", "kinetic-typography"],
+  "glassmorphism-ui": ["glassmorphism", "motion-art-direction", "shot-composition"],
+  "isometric-3d": ["isometric-animation", "threejs-animation", "shot-composition"],
+  "parallax-depth-3d": ["threejs-animation", "color-motion", "shot-composition"],
+  "swiss-editorial": ["shot-composition", "kinetic-typography", "data-report"],
+  manim: ["manim", "diagram-animation", "explainer-video"],
+  audiogram: ["audiogram", "caption-animation", "soundtrack"],
+  shotcraft: ["video-shotcraft", "beat-sync-editing", "kinetic-typography"],
+  custom: ["shot-composition", "kinetic-typography", "caption-animation"],
+});
+
+export function matchTopicSkills(promptText = "", context = {}) {
+  return rankRegistrySkills(promptText, context, 6);
+}
+
+export function resolveActiveSkills({
+  style = "documentary",
+  prompt = "",
+  custom_style = "",
+  platform = "instagram_reels",
+  aspect_ratio = "",
+  music_mood = "",
+  bpm = 0,
+  sfx_intensity = "",
+  rhythm = "balanced",
+} = {}) {
+  const platformId = normalizePlatformId(platform, aspect_ratio);
+  const styleKey = String(style || "documentary").toLowerCase().trim();
+  const combinedIdea = `${prompt || ""} ${custom_style || ""}`.trim();
+
+  const out = [];
+  const seen = new Set();
+  const push = (id, source, hook_target, rule_summary) => {
+    if (!id || seen.has(id)) return;
+    if (source === "idea" && !REGISTRY_SKILL_IDS.has(id)) return;
+    seen.add(id);
+    const reg = REGISTRY_SKILL_MAP[id];
+    out.push({ id, source, hook_target, rule_summary: reg?.summary || rule_summary });
+  };
+
+  // Layer 0: Director
+  push("master-director", "director", "director", "Supervises visual modes, emotional arc, voice direction, music curves, and SFX cues across every scene.");
+
+  // Layer 1: Style base skills
+  const styleExtras = EXTRA_STYLE_SKILLS[styleKey] || EXTRA_STYLE_SKILLS[resolveStyleSkill(styleKey).id] || [];
+  for (const sid of styleExtras) {
+    push(sid, "style", "visual", `Core visual/motion skill bound to style '${styleKey}'.`);
+  }
+
+  // Layer 2: Dynamic Idea / Topic / Custom Style keyword matcher
+  for (const item of matchTopicSkills(combinedIdea)) {
+    push(item.id, "idea", item.hook_target, item.rule_summary);
+  }
+
+  // Layer 3: Dynamic Platform skills
+  const platRules = PLATFORM_COMPANION_RULES[platformId] || PLATFORM_COMPANION_RULES.instagram_reels;
+  for (const pr of platRules) {
+    push(pr.id, "platform", pr.hook_target, pr.rule_summary);
+  }
+
+  // Layer 4: Dynamic Audio / Music / Rhythm skills
+  const r = String(rhythm || "balanced").toLowerCase();
+  const bpmNum = Number(bpm) || 0;
+  const sfx = String(sfx_intensity || "").toLowerCase();
+  const mood = String(music_mood || "").toLowerCase();
+  if (r === "fast" || r === "dynamic" || bpmNum >= 115) {
+    push("beat-sync-editing", "audio", "director", `Sync cuts and motion hits to ${bpmNum ? bpmNum + " BPM" : r + " pacing"}.`);
+  }
+  if (mood && mood !== "none") {
+    push("soundtrack", "audio", "audio", `Synthesize dynamic stereo score (${mood}${bpmNum ? " @ " + bpmNum + " BPM" : ""}) with ducking & swells.`);
+  } else {
+    push("soundtrack", "audio", "audio", "Synthesize subtle ambient audio bed with per-scene dynamics.");
+  }
+  if (sfx === "high" || sfx === "rich" || sfx === "cinematic") {
+    push("dramatic-sfx", "audio", "audio", `Mix ${sfx}-intensity PCM SFX cues aligned to visual & narrative transitions.`);
+  }
+  if (styleKey === "audiogram" || styleKey === "podcast-studio") {
+    push("audiogram", "audio", "visual", "Sync live audio waveform visualization directly to voice track.");
+  }
+  push("voice-director", "director", "voice", "Enforce curated Arabic persona, speed curve, emotion, and gain per scene.");
+
+  return out;
+}
+
+
+// =========================================================================
+// v8.4 — FULL-CATALOG DYNAMIC SCORING ENGINE (145 real skills, 0 fakes)
+// =========================================================================
+const ARABIC_STOPWORDS = new Set([
+  "في","من","على","علي","إلى","الي","عن","مع","هذا","هذه","ذلك","تلك","التي","الذي",
+  "او","أو","ثم","لكن","بعد","قبل","بين","حتى","حتي","كل","بعض","غير","كان","يكون",
+  "هي","هو","هم","أنا","انا","انت","أنت","نحن","ما","لا","لم","لن","قد","به","بها",
+  "فيه","فيها","عليها","عليه","يا","دي","ده","اللي","بتاع","بتاعت","عشان","علشان","ازاي","إزاي"
+]);
+const ENGLISH_STOPWORDS = new Set([
+  "the","and","for","with","that","this","from","into","your","about","how","why","what",
+  "when","where","will","have","has","are","was","were","can","could","should","would","use"
+]);
+
+export function normalizeArabicText(raw = "") {
+  let s = String(raw || "").toLowerCase();
+  // Strip Arabic diacritics & tatweel
+  s = s.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u0640]/g, "");
+  // Normalize alef, teh marbuta, alef maqsura
+  s = s.replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
+  // Normalize punctuation to spaces
+  s = s.replace(/[^\p{L}\p{N}\s_-]/gu, " ").replace(/\s+/g, " ").trim();
+  return s;
+}
+
+export function tokenizeBilingual(raw = "") {
+  const norm = normalizeArabicText(raw);
+  if (!norm) return [];
+  const rawTokens = norm.split(/\s+/).filter(Boolean);
+  const out = [];
+  for (const t of rawTokens) {
+    if (t.length < 2) continue;
+    if (ARABIC_STOPWORDS.has(t) || ENGLISH_STOPWORDS.has(t)) continue;
+    out.push(t);
+    // Strip common Arabic prefixes (ال, و, ب, ل, ف) for stem matching
+    if (/^[\u0600-\u06FF]{4,}$/.test(t)) {
+      if (t.startsWith("وال") && t.length >= 5) out.push(t.slice(3));
+      else if (t.startsWith("بال") && t.length >= 5) out.push(t.slice(3));
+      else if (t.startsWith("لل") && t.length >= 4) out.push(t.slice(2));
+      else if (t.startsWith("ال") && t.length >= 4) out.push(t.slice(2));
+      else if (/^[وبلف]/.test(t) && t.length >= 4) out.push(t.slice(1));
+    }
+  }
+  return Array.from(new Set(out));
+}
+
+const BILINGUAL_CONCEPT_EXPANSIONS = Object.freeze([
+  { re: /(ستيكمان|ستيك\s*مان|ستك\s*مان|رجل\s*عصا|شخصيه\s*خطيه|stickman|stick\s*man|stick\s*figure)/i, terms: ["whiteboard", "draw", "doodle", "sketch", "explainer", "illustration", "animation", "character", "story"] },
+  { re: /(كيمياء|مخ|دماغ|عقل|اعصاب|أحياء|احياء|علم|علوم|فيزياء|طب|شرح|بيشرح|تشرح|توضيح|brain|chemistry|mind|neuro|biology|science|physics|medical|explain)/i, terms: ["explainer", "diagram", "infographic", "whiteboard", "illustration", "flowchart", "motion"] },
+  { re: /(معادله|معادلات|رياضيات|جبر|تفاضل|تكامل|قانون|هندسه|equation|formula|math|calculus|algebra|theorem)/i, terms: ["manim", "math", "equation", "graph", "diagram", "explainer"] },
+  { re: /(تاريخ|وثائقي|ارشيف|حرب|غزو|دوله|دول|خريطه|خرائط|جغرافيا|انتشار|قهوه|تراث|حضاره|1939|1941|1944|1945|history|documentary|archive|war|invasion|map|border|route|coffee|heritage)/i, terms: ["vox", "documentary", "map", "explainer", "archive", "film", "cinema", "grain", "timeline"] },
+  { re: /(احصائيات|احصاء|مبيعات|مقارنه|ترتيب|نسبه|نمو|ارقام|بيانات|تقرير|هواتف|سنين|سنه|stats|statistics|sales|comparison|ranking|percent|growth|data|report|chart|csv)/i, terms: ["chart", "data", "report", "infographic", "race", "bar", "table", "counter", "editorial"] },
+  { re: /(اعلان|إعلان|حماسي|عرض|عروض|خصم|تخفيض|محل|ورد|متجر|منتج|اطلاق|إطلاق|عد\s*تنازلي|تسويق|promo|ad|commercial|sale|discount|shop|flower|product|launch|countdown|brand|logo)/i, terms: ["promo", "launch", "ad", "countdown", "logo", "brand", "product", "demo", "kinetic", "title"] },
+  { re: /(محادثه|رسائل|رساله|واتساب|شات|تيكست|chat|message|whatsapp|dm|sms|texting)/i, terms: ["text", "message", "chat", "whatsapp", "overlay", "notification"] },
+  { re: /(بودكاست|مقابله|حوار|مايك|راديو|صوت|podcast|interview|mic|radio|waveform|audio)/i, terms: ["audiogram", "waveform", "podcast", "audio", "caption", "soundtrack"] },
+  { re: /(بيكسل|ريترو|العاب|ألعاب|8\s*بت|اركيد|8bit|pixel|retro|game|arcade)/i, terms: ["8-bit", "pixel", "retro", "orbit", "game", "particle"] },
+  { re: /(تيرمينال|كود|برمجه|هاكر|سطر\s*اوامر|تطبيق|سيرفر|ascii|terminal|cli|hacker|code|repo|developer)/i, terms: ["ascii", "terminal", "code", "repo", "glitch", "cli", "cyberpunk"] },
+  { re: /(كوميدي|كوميديا|ضحك|نكته|موقف|ميم|ساخر|comedy|funny|joke|meme|satire)/i, terms: ["short-form", "hook", "retention", "beat-sync", "caption", "kinetic", "loop"] },
+  { re: /(ثلاثي\s*الابعاد|ايزومتريك|عمق|مجسم|3d|isometric|depth|parallax)/i, terms: ["isometric", "3d", "threejs", "parallax", "mockup", "depth"] },
+  { re: /(بلح|تمر|طعام|اكل|وصفه|قهوه|طبيعه|مطر|ليل|هادئ|شاعري|مناخ|طقس|مزاج|mood|rain|night|nature|food|dates|coffee|ambient|poetic|calm)/i, terms: ["ambient", "illustration", "color-motion", "cinematic", "light-leak", "generative", "atmospheric", "motion-art"] },
+  { re: /(موشن\s*جرافيك|موشن|حركه|انتقال|انتقالات|كاميرا|اضاءه|تصوير|الوان|تايبوجرافي|خطوط|motion|animation|transition|camera|lighting|color|typography)/i, terms: ["motion", "animation", "kinetic", "typography", "color", "transition", "composition"] },
+]);
+
+export function expandBilingualConcepts(rawNorm = "") {
+  const expanded = [];
+  for (const c of BILINGUAL_CONCEPT_EXPANSIONS) {
+    if (c.re.test(rawNorm)) expanded.push(...c.terms);
+  }
+  return Array.from(new Set(expanded));
+}
+
+function inferHookTarget(entry) {
+  const cat = String(entry.category || "").toLowerCase();
+  const id = String(entry.id || "").toLowerCase();
+  if (cat === "audio" || id.includes("sound") || id.includes("audio") || id.includes("music")) return "audio";
+  if (cat === "youtube-agent" || cat === "instagram-agent" || id.includes("reel") || id.includes("caption") || id.includes("safe")) return "platform_qa";
+  if (cat === "strategy" || cat === "business" || cat === "pipeline") return "prompt";
+  if (cat === "editing" || id.includes("beat-sync") || id.includes("pacing")) return "director";
+  return "visual";
+}
+
+export function rankRegistrySkills(queryText = "", context = {}, maxResults = 6) {
+  const combined = `${queryText || ""} ${context.custom_style || ""} ${context.style || ""}`.trim();
+  const rawNorm = normalizeArabicText(combined);
+  const tokens = tokenizeBilingual(combined);
+  const concepts = expandBilingualConcepts(rawNorm);
+  const plat = String(context.platform || "").toLowerCase();
+  const hasAnyIdea = String(queryText || context.custom_style || "").trim().length > 0;
+
+  const scored = [];
+  for (const entry of REGISTRY_SKILLS_INDEX) {
+    const idNorm = normalizeArabicText(`${entry.id} ${entry.parent || ""} ${entry.category || ""}`.replace(/[-_]/g, " "));
+    const sumNorm = normalizeArabicText(entry.summary || "");
+    const haystack = `${idNorm} ${sumNorm}`;
+
+    let score = 0;
+    const matchedTerms = [];
+
+    for (const tok of tokens) {
+      if (idNorm.includes(tok)) { score += 9; matchedTerms.push(tok); }
+      else if (sumNorm.includes(tok)) { score += 5; matchedTerms.push(tok); }
+    }
+    for (const term of concepts) {
+      if (entry.id.toLowerCase().includes(term)) { score += 8; matchedTerms.push(term); }
+      else if (idNorm.includes(term)) { score += 6; matchedTerms.push(term); }
+      else if (sumNorm.includes(term)) { score += 3.5; matchedTerms.push(term); }
+    }
+
+    // Platform affinity
+    if (plat.includes("youtube") && (entry.platform === "youtube" || entry.parent === "youtube-agent-skill")) score += 4;
+    if (plat.includes("instagram") && (entry.platform === "instagram" || entry.parent === "instagram-agent-skill")) score += 4;
+    if ((plat.includes("tiktok") || plat.includes("reels") || plat.includes("shorts")) && entry.id.includes("short-form")) score += 4;
+
+    // Gentle evergreen craft prior so even short/abstract words like "بلح" or "مطر بالليل" get strong, real visual/story skills
+    if (["apple-launch-film", "chat-motion-overlay"].includes(entry.id) && !/(apple|mac|keynote|chat|message|whatsapp|dm|شات|رسائل|محادثه|ابل)/i.test(rawNorm)) {
+      score *= 0.25;
+    }
+    if (hasAnyIdea && score === 0) {
+      if (["motion-art-direction", "generative-illustration", "color-motion", "shot-composition", "animation-principles", "explainer-video"].includes(entry.id)) {
+        score = 2.5;
+      }
+    }
+
+    if (score > 0) {
+      scored.push({
+        id: entry.id,
+        score: Number(score.toFixed(2)),
+        source: "idea",
+        hook_target: inferHookTarget(entry),
+        category: entry.category,
+        parent: entry.parent || "",
+        rule_summary: entry.summary,
+        matched_terms: Array.from(new Set(matchedTerms)).slice(0, 6),
+      });
+    }
+  }
+
+  scored.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
+
+  // Diversity cap: max 2 skills from the same parent super-skill so bar stays rich & balanced
+  const picked = [];
+  const parentCounts = {};
+  for (const item of scored) {
+    const pKey = item.parent || item.id;
+    if ((parentCounts[pKey] || 0) >= 2) continue;
+    parentCounts[pKey] = (parentCounts[pKey] || 0) + 1;
+    picked.push(item);
+    if (picked.length >= maxResults) break;
+  }
+  return picked;
+}
+
+export function getCompactRegistryCatalog() {
+  return REGISTRY_SKILLS_INDEX.map((s) => `${s.id} [${s.category}]: ${s.summary}`).join("\n");
 }

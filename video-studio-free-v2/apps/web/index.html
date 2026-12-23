@@ -165,6 +165,19 @@
             </div>
             <div id="activeSkillsChips" class="director-skills-chips"></div>
           </div>
+          <!-- v8.3 Saved Channel Identities -->
+          <div id="identitiesPanel" class="identities-panel" aria-live="polite">
+            <div class="identities-head">
+              <span>🔖 هويات القناة المحفوظة</span>
+              <div class="identities-actions">
+                <button id="btnSaveIdentity" type="button" class="btn btn-secondary btn-xs">+ حفظ الإعدادات الحالية كهوية</button>
+                <button id="btnExportIdentities" type="button" class="btn btn-ghost btn-xs" title="تصدير JSON">تصدير</button>
+                <button id="btnImportIdentities" type="button" class="btn btn-ghost btn-xs" title="استيراد JSON">استيراد</button>
+                <input id="importIdentitiesFile" type="file" accept="application/json,.json" class="hidden" />
+              </div>
+            </div>
+            <div id="savedIdentitiesList" class="identities-chips"></div>
+          </div>
         </div>
 
         <!-- Collapsible Advanced Options Drawer -->
@@ -296,6 +309,9 @@
             <button id="btnDownloadMp4" class="btn btn-primary btn-lg" type="button">
               <span>⬇ تحميل الفيديو (MP4)</span>
             </button>
+            <button id="btnSaveVideoIdentity" class="btn btn-secondary" type="button">
+              <span>🔖 حفظ أسلوب هذا الفيديو كهوية</span>
+            </button>
             <a id="directMp4Link" class="btn btn-secondary hidden" download>رابط تحميل مباشر (MP4)</a>
             <a id="zipFallbackLink" class="btn btn-ghost hidden" download>تحميل نسخة ZIP</a>
           </div>
@@ -374,6 +390,140 @@
 
   <script src="./config.js"></script>
   <script src="./zip-extract.js"></script>
+  <script src="./skills-catalog-index.js"></script>
   <script src="./app.js"></script>
+
+  <!-- v8.3 Save / Rename Identity Modal -->
+  <div id="identityModal" class="identity-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="identityModalTitle">
+    <div class="identity-modal">
+      <div class="identity-modal-head">
+        <h3 id="identityModalTitle">حفظ هوية قناة جديدة</h3>
+        <button id="btnCloseIdentityModal" type="button" class="btn btn-ghost btn-xs" aria-label="إغلاق">×</button>
+      </div>
+      <div class="identity-modal-body">
+        <label class="field-lbl" for="identityNameInput">اسم الهوية</label>
+        <input id="identityNameInput" type="text" placeholder="مثال: قناة يوتيوب الرئيسية أو تيك توك" maxlength="64" />
+        <label class="field-lbl" for="identityNotesInput">ملاحظات الأسلوب / النبرة (اختياري)</label>
+        <textarea id="identityNotesInput" rows="3" placeholder="مثال: فصحى وقورة، خطوات سريعة، بدون أسعار، إيقاع وثائقي هادئ..."></textarea>
+        <div id="identityModalSourceHint" class="helper-txt"></div>
+      </div>
+      <div class="identity-modal-foot">
+        <button id="btnConfirmSaveIdentity" type="button" class="btn btn-primary btn-sm">حفظ الهوية</button>
+        <button id="btnCancelIdentityModal" type="button" class="btn btn-ghost btn-sm">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- v8.3 Full Edit & Compose Identity Modal -->
+  <div id="identityEditModal" class="identity-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="identityEditTitle">
+    <div class="identity-modal identity-modal-wide">
+      <div class="identity-modal-head">
+        <h3 id="identityEditTitle">تعديل هوية القناة</h3>
+        <button id="btnCloseEditIdentityModal" type="button" class="btn btn-ghost btn-xs" aria-label="إغلاق">×</button>
+      </div>
+      <div class="identity-modal-body identity-edit-body">
+        <div class="identity-edit-grid">
+          <div>
+            <label class="field-lbl" for="idEditName">اسم الهوية</label>
+            <input id="idEditName" type="text" maxlength="64" />
+          </div>
+          <div>
+            <label class="field-lbl" for="idEditStyle">الأسلوب (Style)</label>
+            <input id="idEditStyle" type="text" dir="ltr" />
+          </div>
+          <div>
+            <label class="field-lbl" for="idEditPlatform">المنصة (Platform)</label>
+            <input id="idEditPlatform" type="text" dir="ltr" />
+          </div>
+          <div>
+            <label class="field-lbl" for="idEditAspect">المقاس (Aspect)</label>
+            <select id="idEditAspect">
+              <option value="9:16">9:16</option>
+              <option value="16:9">16:9</option>
+              <option value="4:5">4:5</option>
+              <option value="1:1">1:1</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-lbl" for="idEditDialect">اللهجة (Dialect)</label>
+            <input id="idEditDialect" type="text" dir="ltr" />
+          </div>
+          <div>
+            <label class="field-lbl" for="idEditArchetype">نمط الصوت (Archetype)</label>
+            <input id="idEditArchetype" type="text" dir="ltr" />
+          </div>
+          <div>
+            <label class="field-lbl" for="idEditVoicePersona">شخصية الصوت (Persona)</label>
+            <input id="idEditVoicePersona" type="text" dir="ltr" placeholder="ms_doc" />
+          </div>
+          <div>
+            <label class="field-lbl" for="idEditRhythm">الإيقاع (Rhythm)</label>
+            <select id="idEditRhythm">
+              <option value="slow">slow</option>
+              <option value="balanced">balanced</option>
+              <option value="fast">fast</option>
+              <option value="dynamic">dynamic</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-lbl" for="idEditMood">الموسيقى (Mood)</label>
+            <input id="idEditMood" type="text" dir="ltr" />
+          </div>
+          <div>
+            <label class="field-lbl" for="idEditBpm">BPM</label>
+            <input id="idEditBpm" type="number" min="60" max="160" />
+          </div>
+          <div>
+            <label class="field-lbl" for="idEditSfx">كثافة المؤثرات (SFX)</label>
+            <select id="idEditSfx">
+              <option value="off">off</option>
+              <option value="subtle">subtle</option>
+              <option value="cinematic">cinematic</option>
+              <option value="rich">rich</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-lbl" for="idEditAccent">لون التمييز (Accent Hex)</label>
+            <input id="idEditAccent" type="text" dir="ltr" placeholder="#d4a359" />
+          </div>
+          <div>
+            <label class="field-lbl" for="idEditBg">لون الخلفية (BG Hex)</label>
+            <input id="idEditBg" type="text" dir="ltr" placeholder="#0f1217" />
+          </div>
+          <div>
+            <label class="field-lbl" for="idEditFont">الخط (Font)</label>
+            <input id="idEditFont" type="text" dir="ltr" placeholder="Tajawal / Cairo" />
+          </div>
+          <div>
+            <label class="field-lbl" for="idEditGrain">Film Grain (0-0.6)</label>
+            <input id="idEditGrain" type="number" step="0.02" min="0" max="0.6" />
+          </div>
+          <div>
+            <label class="field-lbl" for="idEditCamPool">Camera Pool (comma)</label>
+            <input id="idEditCamPool" type="text" dir="ltr" placeholder="push_in, pan_right" />
+          </div>
+          <div>
+            <label class="field-lbl" for="idEditTransPool">Transitions Pool (comma)</label>
+            <input id="idEditTransPool" type="text" dir="ltr" placeholder="crossfade, whip_pan" />
+          </div>
+        </div>
+        <label class="field-lbl mt-8" for="idEditNotes">ملاحظات الأسلوب والقواعد المخصصة (Writing Notes)</label>
+        <textarea id="idEditNotes" rows="3" placeholder="قواعد النبرة، الهوك، والمحتوى..."></textarea>
+
+        <div class="merged-section mt-8">
+          <div class="field-lbl">العناصر والمشاهد المدمجة (Preferred Elements)</div>
+          <div id="idEditMergedList" class="merged-el-list"></div>
+          <div class="merged-add-row mt-8">
+            <input id="idEditNewRuleInput" type="text" placeholder="أضف قاعدة أو عنصراً مخصصاً..." />
+            <button id="btnAddIdentityRule" type="button" class="btn btn-ghost btn-xs">+ إضافة قاعدة</button>
+          </div>
+        </div>
+      </div>
+      <div class="identity-modal-foot">
+        <button id="btnConfirmEditIdentity" type="button" class="btn btn-primary btn-sm">حفظ التعديلات</button>
+        <button id="btnCancelEditIdentity" type="button" class="btn btn-ghost btn-sm">إلغاء</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

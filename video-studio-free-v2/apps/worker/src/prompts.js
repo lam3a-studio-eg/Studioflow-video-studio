@@ -82,6 +82,7 @@ export function buildSystemPrompt({
   castPreset = "",
   brandPreset = "none",
   customBrand = "",
+  identityDna = null,
   madarNoPrices = false,
   selectedSkillRules = [],
 }) {
@@ -102,6 +103,32 @@ export function buildSystemPrompt({
       : brandPreset === "custom" && customBrand
         ? `\n- OPTIONAL CUSTOM BRAND PRESET: ${customBrand}`
         : "";
+
+  const identityNotes = identityDna && (identityDna.writing_notes || identityDna.name)
+    ? (() => {
+        const vt = identityDna.visual_tokens || {};
+        const vb = identityDna.voice_baseline || identityDna.director_dna?.voice_direction_baseline || {};
+        const parts = [
+          `style=${identityDna.style || style}`,
+          `platform=${identityDna.platform || platform}`,
+          `aspect=${identityDna.aspect || aspectRatio}`,
+          `rhythm=${identityDna.rhythm || rhythm}`,
+          `dialect=${identityDna.dialect || dialect}`,
+          `voice_persona=${identityDna.voice_persona || "auto"}`,
+          vb.speed || vb.avg_speed ? `voice_speed=${vb.speed || vb.avg_speed}x` : "",
+          vb.emotion ? `voice_emotion=${vb.emotion}` : "",
+          `mood=${identityDna.mood || "auto"}`,
+          identityDna.bpm ? `bpm=${identityDna.bpm}` : "",
+          identityDna.sfx_intensity ? `sfx=${identityDna.sfx_intensity}` : "",
+          vt.accent && vt.accent !== "auto" ? `accent=${vt.accent}` : "",
+          vt.grade ? `grade=${vt.grade}` : "",
+          identityDna.hook_style ? `hook_style=${identityDna.hook_style}` : "",
+        ].filter(Boolean).join(", ");
+        const toneRule = identityDna.writing_notes ? ` TONE/WRITING RULES: ${String(identityDna.writing_notes).slice(0, 600)}` : "";
+        const brandRule = identityDna.brand_rules ? ` BRAND RULES: ${String(identityDna.brand_rules).slice(0, 400)}` : "";
+        return `\n- SAVED CHANNEL IDENTITY (${String(identityDna.name || "Custom").slice(0, 64)}) [ENFORCED]: ${parts}.${toneRule}${brandRule}`;
+      })()
+    : "";
 
   const modeClause =
     mode === "script"
@@ -161,7 +188,7 @@ VIRAL & ARABIC QUALITY RULES (NON-NEGOTIABLE):
 12. CONCISE HEADLINES (NO 3x REPETITION): "headline" MUST be a crisp 2–5 word title/chapter label (with real year if historical, e.g. "سقوط برلين 1945"), NEVER the full spoken narration sentence.
 14. MASTER DIRECTOR SKILL (master-director / المخرج): Act as a world-class film director supervising platform + style + motion + audio + voice skills. For EVERY scene, plan a distinct visual_mode (archival_photo | vox_map | timeline_ribbon | dossier_clipping | data_chart | kinetic_quote | whiteboard_draw | keynote_hero | multi-speaker stage only on multi-speaker styles), dynamic emotion (solemn, tense, urgent, sad, excited, dramatic, reflective, sarcastic, neutral), camera_move (push_in, pull_out, pan_left, pan_right, zoom_punch, handheld_subtle, static_hold), and sfx (boom, explosion, distant_artillery, whoosh, riser, heartbeat, typewriter, camera_shutter, paper_tear, glitch, pop, silence_hit).
 
-13. INTERNAL VISUAL DIRECTION: "on_screen" is metadata only (never printed on screen). Keep it brief and factual.${brandClause}${skillBlock}
+13. INTERNAL VISUAL DIRECTION: "on_screen" is metadata only (never printed on screen). Keep it brief and factual.${brandClause}${identityNotes}${skillBlock}
 
 OUTPUT FORMAT:
 Return STRICT valid JSON only (no markdown fences, no commentary) matching this exact schema:

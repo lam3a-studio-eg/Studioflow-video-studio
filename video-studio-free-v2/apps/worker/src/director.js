@@ -199,7 +199,7 @@ function chooseVisualMode(s, idx, total, styleSkill, text, hasRealMedia, mediaTy
   return allowed[0] || "kinetic_quote";
 }
 
-function chooseVoiceDirection({ beat, intensity, text, styleSkill, platformSkill, idx, total }) {
+function chooseVoiceDirection({ beat, intensity, text, styleSkill, platformSkill, idx, total, identityDna = null }) {
   const isDoc = styleSkill.id === "documentary" || styleSkill.id === "vox-map" || styleSkill.id === "parallax-depth-3d";
   const isComedy = styleSkill.id === "dark-comedy";
   const isPromo = styleSkill.id === "kinetic-promo" || styleSkill.id === "apple-launch" || styleSkill.id === "shotcraft";
@@ -257,7 +257,30 @@ function chooseVoiceDirection({ beat, intensity, text, styleSkill, platformSkill
     volume_db = 0.0;
   }
 
-  const persona = resolveCuratedVoicePersona(styleSkill.voice_defaults?.dialect || "ms", styleSkill.voice_defaults?.archetype || "doc");
+  const idVoiceBase = identityDna?.voice_baseline || identityDna?.director_dna?.voice_direction_baseline || null;
+  let idDialect = identityDna?.dialect || styleSkill.voice_defaults?.dialect || "ms";
+  let idArch = identityDna?.archetype || styleSkill.voice_defaults?.archetype || "doc";
+  if (identityDna?.voice_persona && String(identityDna.voice_persona).includes("_")) {
+    const parts = String(identityDna.voice_persona).toLowerCase().trim().split("_");
+    idDialect = normalizeDialectCode(parts[0] || idDialect);
+    idArch = sanitizeArchetype(parts.slice(1).join("_") || idArch);
+  }
+  const persona = resolveCuratedVoicePersona(idDialect, idArch);
+  if (idVoiceBase) {
+    if (Number.isFinite(Number(idVoiceBase.speed || idVoiceBase.avg_speed))) {
+      const baseSpd = Number(idVoiceBase.speed || idVoiceBase.avg_speed);
+      speed = clamp((speed + baseSpd) / 2, 0.85, 1.18);
+      if (idVoiceBase.lock_speed) speed = baseSpd;
+    }
+    if (Number.isFinite(Number(idVoiceBase.target_gain_db))) {
+      volume_db = Number(idVoiceBase.target_gain_db);
+    }
+    if (idVoiceBase.emotion_curve && typeof idVoiceBase.emotion_curve === "object" && idVoiceBase.emotion_curve[beat]) {
+      emotion = String(idVoiceBase.emotion_curve[beat]);
+    } else if (idVoiceBase.emotion && idVoiceBase.lock_emotion) {
+      emotion = String(idVoiceBase.emotion);
+    }
+  }
   return {
     persona: persona.id,
     persona_label_ar: persona.label_ar,
@@ -273,8 +296,9 @@ function chooseVoiceDirection({ beat, intensity, text, styleSkill, platformSkill
   };
 }
 
-function chooseMusicCue({ beat, intensity, platformSkill, idx, total }) {
-  const scale = Number(platformSkill.audio_rules?.music_gain_scale || 1.0);
+function chooseMusicCue({ beat, intensity, platformSkill, idx, total, identityDna = null }) {
+  const idScale = Number(identityDna?.director_dna?.music_cue_profile?.swell_gain_scale || identityDna?.music_gain_scale || 1.0);
+  const scale = Number(platformSkill.audio_rules?.music_gain_scale || 1.0) * (Number.isFinite(idScale) ? idScale : 1.0);
   if (beat === "climax") return { curve: "climax_peak", music_gain: Number(clamp(0.46 * scale, 0.2, 0.62).toFixed(2)), duck_under_voice: true };
   if (beat === "aftermath" || beat === "reflection") {
     return {
@@ -375,27 +399,84 @@ function buildSceneSkillStack({ visualMode, sfxCues, styleSkill, platformSkill }
  */
 export function applyMasterDirector(scene = {}, overrides = {}) {
   const meta = { ...(scene.meta || {}) };
-  const styleId = overrides.style || meta.style || "documentary";
-  const aspectRatio = overrides.aspect_ratio || meta.aspect_ratio || "";
-  const platformId = normalizePlatformId(overrides.platform || meta.platform || "", aspectRatio);
+  const idDna = overrides.identity_dna || meta.identity_dna || scene.identity_dna || null;
+  const idDirDna = idDna?.director_dna || null;
+  const styleId = idDna?.style || overrides.style || meta.style || "documentary";
+  const aspectRatio = idDna?.aspect || idDna?.aspect_ratio || overrides.aspect_ratio || meta.aspect_ratio || "";
+  const platformId = normalizePlatformId(idDna?.platform || overrides.platform || meta.platform || "", aspectRatio);
 
-  const stack = resolveExecutableStack({ platform: platformId, style: styleId, aspect_ratio: aspectRatio });
-  const { platformSkill, styleSkill, activeSkills, promptRules, registryCounts, executableCount } = stack;
+  const scenePromptText = `${meta.title || ""} ${meta.prompt || ""} ${meta.custom_style || ""} ${(Array.isArray(scene.scenes) ? scene.scenes : []).map((x) => `${x.headline || ""} ${x.narration || ""}`).join(" ")}`.trim();
+  const stack = resolveExecutableStack({
+    platform: platformId,
+    style: styleId,
+    aspect_ratio: aspectRatio,
+    prompt: overrides.prompt || scenePromptText,
+    custom_style: overrides.custom_style || meta.custom_style || "",
+    music_mood: idDna?.mood || meta.music_mood || "",
+    bpm: Number(idDna?.bpm || meta.bpm || 0),
+    sfx_intensity: idDna?.sfx_intensity || meta.sfx_intensity || scene.audio?.sfx_intensity || "",
+    rhythm: idDna?.rhythm || meta.rhythm || "balanced",
+  });
+  const { platformSkill, styleSkill, activeSkills, skillSources, skillReasons, promptRules, registryCounts, executableCount } = stack;
 
-  // Enforce platform geometry and solo-style voice/cast hygiene
+  // Enforce platform geometry and locked Saved Channel Identity DNA
   meta.platform = platformSkill.id;
-  meta.aspect_ratio = platformSkill.platform_rules.aspect_ratio;
+  meta.aspect_ratio = idDna?.aspect || idDna?.aspect_ratio || platformSkill.platform_rules.aspect_ratio;
   meta.style = styleSkill.id;
-  meta.music_mood = meta.music_mood || styleSkill.default_music_mood;
-  meta.bpm = Number(meta.bpm || styleSkill.default_bpm);
+  meta.music_mood = idDna?.mood || idDna?.music_mood || scene.audio?.music_mood || meta.music_mood || styleSkill.default_music_mood;
+  meta.bpm = Number(idDna?.bpm || scene.audio?.bpm || meta.bpm || styleSkill.default_bpm);
+  meta.sfx_intensity = idDna?.sfx_intensity || scene.audio?.sfx_intensity || meta.sfx_intensity || (platformSkill.audio_rules?.sfx_density === "punchy" ? "rich" : "cinematic");
+  if (idDna?.rhythm) meta.rhythm = idDna.rhythm;
+  if (idDna?.archive_resources && typeof idDna.archive_resources === "object") {
+    meta.archive_resources = {
+      enabled: Boolean(idDna.archive_resources.enabled),
+      include_photos: Boolean(idDna.archive_resources.include_photos),
+      include_videos: Boolean(idDna.archive_resources.include_videos),
+    };
+  }
+  if (idDna?.visual_tokens && typeof idDna.visual_tokens === "object") {
+    meta.visual_tokens = {
+      bg: idDna.visual_tokens.bg || null,
+      accent: idDna.visual_tokens.accent && idDna.visual_tokens.accent !== "auto" ? idDna.visual_tokens.accent : null,
+      accent2: idDna.visual_tokens.accent2 || null,
+      ink: idDna.visual_tokens.ink || null,
+      font: idDna.visual_tokens.font || null,
+      film_grain: Number.isFinite(Number(idDna.visual_tokens.film_grain)) ? Number(idDna.visual_tokens.film_grain) : null,
+      vignette: Number.isFinite(Number(idDna.visual_tokens.vignette)) ? Number(idDna.visual_tokens.vignette) : null,
+      grade: idDna.visual_tokens.grade || styleSkill.grade || "default",
+      palette: idDna.visual_tokens.palette || styleSkill.id,
+    };
+  }
+  if (idDna) {
+    meta.identity_dna = idDna;
+  }
   if (styleSkill.solo_only) {
     meta.multi_speaker = false;
-    meta.dialect = styleSkill.voice_defaults.dialect;
-    meta.archetype = styleSkill.voice_defaults.archetype;
-    meta.narrator_label_ar = styleSkill.voice_defaults.narrator_label_ar;
+    meta.dialect = idDna?.dialect ? normalizeDialectCode(idDna.dialect) : styleSkill.voice_defaults.dialect;
+    meta.archetype = idDna?.archetype ? sanitizeArchetype(idDna.archetype) : styleSkill.voice_defaults.archetype;
+    if (idDna?.voice_persona && String(idDna.voice_persona).includes("_")) {
+      const vp = String(idDna.voice_persona).toLowerCase().trim().split("_");
+      meta.dialect = normalizeDialectCode(vp[0] || meta.dialect);
+      meta.archetype = sanitizeArchetype(vp.slice(1).join("_") || meta.archetype);
+    }
+    const lockedPersona = resolveCuratedVoicePersona(meta.dialect, meta.archetype);
+    meta.voice_persona = lockedPersona.id;
+    meta.narrator_label_ar = idDna?.narrator_label_ar || lockedPersona.label_ar || styleSkill.voice_defaults.narrator_label_ar;
     delete meta.cast;
     delete meta.cast_preset;
+  } else if (idDna) {
+    if (idDna.dialect) meta.dialect = normalizeDialectCode(idDna.dialect);
+    if (idDna.archetype) meta.archetype = sanitizeArchetype(idDna.archetype);
+    if (idDna.voice_persona) meta.voice_persona = idDna.voice_persona;
   }
+
+  // Deterministic identity pools for camera moves & transitions
+  const idCamPool = Array.isArray(idDirDna?.camera_move_pool) && idDirDna.camera_move_pool.length > 0
+    ? idDirDna.camera_move_pool
+    : (idDirDna?.preferred_camera_move ? [idDirDna.preferred_camera_move] : null);
+  const idTransPool = Array.isArray(idDirDna?.transition_pool) && idDirDna.transition_pool.length > 0
+    ? idDirDna.transition_pool
+    : (idDirDna?.preferred_transition ? [idDirDna.preferred_transition] : null);
 
   const scenes = Array.isArray(scene.scenes) ? scene.scenes : [];
   const total = scenes.length;
@@ -423,11 +504,11 @@ export function applyMasterDirector(scene = {}, overrides = {}) {
 
     const { beat, intensity } = classifyNarrativeBeat(i, total, text, styleSkill.id);
     const visual_mode = chooseVisualMode(s, i, total, styleSkill, text, hasRealMedia, mediaType);
-    const voice_direction = chooseVoiceDirection({ beat, intensity, text, styleSkill, platformSkill, idx: i, total });
-    const music_cue = chooseMusicCue({ beat, intensity, platformSkill, idx: i, total });
+    const voice_direction = chooseVoiceDirection({ beat, intensity, text, styleSkill, platformSkill, idx: i, total, identityDna: idDna });
+    const music_cue = chooseMusicCue({ beat, intensity, platformSkill, idx: i, total, identityDna: idDna });
     const sfx_cues = chooseSfxCues({ beat, visualMode: visual_mode, text, idx: i, durSec, styleId: styleSkill.id });
-    const camera_move = chooseCameraMove(visual_mode, beat, i);
-    const transition_in = chooseTransition(beat, i, platformSkill.id);
+    const camera_move = idCamPool ? idCamPool[i % idCamPool.length] : chooseCameraMove(visual_mode, beat, i);
+    const transition_in = i === 0 ? "hard_cut" : (idTransPool ? idTransPool[(i - 1) % idTransPool.length] : chooseTransition(beat, i, platformSkill.id));
     const skill_stack = buildSceneSkillStack({ visualMode: visual_mode, sfxCues: sfx_cues, styleSkill, platformSkill });
 
     const eraMeta = classifySceneEra(text, meta.title || "", globalIsHistorical, globalAnchor);
@@ -465,7 +546,28 @@ export function applyMasterDirector(scene = {}, overrides = {}) {
   }
 
   const director_plan = {
-    version: "8.1.0",
+    identity_applied: idDna ? {
+      id: idDna.id || null,
+      name: idDna.name || "",
+      source: idDna.source || "manual",
+      style: meta.style,
+      platform: meta.platform,
+      aspect_ratio: meta.aspect_ratio,
+      voice_persona: meta.voice_persona || resolveCuratedVoicePersona(meta.dialect || styleSkill.voice_defaults?.dialect || "ms", meta.archetype || styleSkill.voice_defaults?.archetype || "doc").id,
+      dialect: meta.dialect || styleSkill.voice_defaults?.dialect || "ms",
+      rhythm: meta.rhythm || "balanced",
+      music_mood: meta.music_mood,
+      bpm: meta.bpm,
+      sfx_intensity: meta.sfx_intensity,
+      archive_resources: meta.archive_resources || null,
+      visual_tokens: meta.visual_tokens || null,
+      camera_move_pool: idCamPool || null,
+      transition_pool: idTransPool || null,
+      visual_mode_mix: idDirDna?.visual_mode_mix || null,
+      music_cue_profile: idDirDna?.music_cue_profile || null,
+      voice_baseline: idDna.voice_baseline || idDirDna?.voice_direction_baseline || null,
+    } : null,
+    version: "8.7.0",
     director_skill: "master-director",
     generated_at: new Date().toISOString(),
     platform_skill: {
@@ -485,6 +587,8 @@ export function applyMasterDirector(scene = {}, overrides = {}) {
       music_mood: meta.music_mood,
     },
     active_skills: activeSkills,
+    skill_sources: skillSources,
+    skill_reasons: skillReasons,
     prompt_rules: promptRules,
     emotional_arc: emotionalArc,
     registry_honesty: {
@@ -501,7 +605,7 @@ export function applyMasterDirector(scene = {}, overrides = {}) {
       ...(scene.audio || {}),
       music_mood: scene.audio?.music_mood || meta.music_mood,
       bpm: Number(scene.audio?.bpm || meta.bpm),
-      sfx_intensity: scene.audio?.sfx_intensity || (platformSkill.audio_rules?.sfx_density === "punchy" ? "rich" : "cinematic"),
+      sfx_intensity: idDna?.sfx_intensity || scene.audio?.sfx_intensity || meta.sfx_intensity || (platformSkill.audio_rules?.sfx_density === "punchy" ? "rich" : "cinematic"),
       loudness_target_lufs: platformSkill.platform_rules.loudness_lufs,
     },
     director_plan,

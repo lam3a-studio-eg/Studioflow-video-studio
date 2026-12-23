@@ -1,0 +1,139 @@
+name: Live Arabic Voice & 30s E2E QA
+
+on:
+  workflow_dispatch:
+    inputs:
+      style:
+        description: "Style for the 30s live Arabic-narrated MP4 test"
+        required: false
+        default: "documentary"
+      platform:
+        description: "Target platform"
+        required: false
+        default: "youtube"
+
+permissions:
+  contents: read
+
+jobs:
+  voice-and-mp4-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install FFmpeg & Arabic fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-core fonts-dejavu-core
+
+      - name: Install Chromium (Playwright / system)
+        run: |
+          which google-chrome || which chromium-browser || sudo apt-get install -y -qq chromium-browser || true
+
+      - name: Install renderer dependencies
+        working-directory: video-studio-free-v2/renderer
+        run: npm install --no-audit --no-fund
+
+      - name: Verify STUDIO_API_TOKEN secret is configured (never printed)
+        env:
+          STUDIO_API_TOKEN: ${{ secrets.STUDIO_API_TOKEN }}
+        run: |
+          if [ -z "$STUDIO_API_TOKEN" ]; then
+            echo "::error::STUDIO_API_TOKEN secret is missing. Add it under Repo Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          echo "STUDIO_API_TOKEN is configured (value masked)."
+
+      - name: Live Arabic Voice Studio TTS Probe (ms_doc & eg_comedy)
+        working-directory: video-studio-free-v2
+        env:
+          STUDIO_API_TOKEN: ${{ secrets.STUDIO_API_TOKEN }}
+          STUDIO_API_BASE: https://arabic-voice-studio.pages.dev
+        run: |
+          mkdir -p qa_artifacts/voice
+          node --input-type=module << 'EOF'
+          import fs from "node:fs";
+          import { isValidWavHeader, computeWavRms } from "./renderer/voice.js";
+
+          const token = process.env.STUDIO_API_TOKEN;
+          const base = (process.env.STUDIO_API_BASE || "https://arabic-voice-studio.pages.dev").replace(/\/$/, "");
+          const tests = [
+            { name: "ms_doc", dialect: "ms", character: "ms_doc", text: "أهلاً بكم في اختبار الصوت العربي الفصيح من استوديو فلو." },
+            { name: "eg_comedy", dialect: "eg", character: "eg_comedy", text: "يا جماعة النهاردة هنجرب الصوت المصري الحقيقي جوه استوديو فلو." },
+          ];
+          const results = [];
+          for (const t of tests) {
+            const res = await fetch(`${base}/api/tts`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "x-api-token": token },
+              body: JSON.stringify({ text: t.text, dialect: t.dialect, character: t.character, format: "wav", sfx: false }),
+            });
+            if (!res.ok) {
+              throw new Error(`${t.name} failed with HTTP ${res.status}`);
+            }
+            const buf = Buffer.from(await res.arrayBuffer());
+            if (!isValidWavHeader(buf)) throw new Error(`${t.name} returned invalid RIFF/WAVE header`);
+            const outPath = `qa_artifacts/voice/${t.name}.wav`;
+            fs.writeFileSync(outPath, buf);
+            const rms = computeWavRms(outPath);
+            if (rms < 0.002) throw new Error(`${t.name} WAV RMS too low / silent (${rms})`);
+            results.push({ name: t.name, bytes: buf.length, rms, status: "PASS" });
+          }
+          fs.writeFileSync("qa_artifacts/voice/probe_report.json", JSON.stringify(results, null, 2));
+          console.log("LIVE TTS PROBE PASS:", JSON.stringify(results));
+          EOF
+
+      - name: Render real 30s Arabic-narrated MP4 (--require-voice)
+        working-directory: video-studio-free-v2
+        env:
+          STUDIO_API_TOKEN: ${{ secrets.STUDIO_API_TOKEN }}
+          STUDIO_API_BASE: https://arabic-voice-studio.pages.dev
+        run: |
+          mkdir -p qa_artifacts/mp4
+          cat << 'EOF' > qa_artifacts/scene_30s.json
+          {
+            "meta": {
+              "title": "اختبار صوت عربي حقيقي",
+              "style": "${{ github.event.inputs.style || 'documentary' }}",
+              "platform": "${{ github.event.inputs.platform || 'youtube' }}",
+              "aspect_ratio": "16:9",
+              "width": 1280,
+              "height": 720,
+              "fps": 30,
+              "duration_sec": 30,
+              "dialect": "ms",
+              "archetype": "doc",
+              "rhythm": "balanced",
+              "allow_archival_footage": false,
+              "archive_resources": { "enabled": false, "include_photos": false, "include_videos": false }
+            },
+            "scenes": [
+              { "id": "s1", "start_sec": 0, "end_sec": 6, "headline": "اختبار الصوت الحقيقي", "narration": "مرحباً بكم في الاختبار الحي للصوت العربي داخل استوديو فلو." },
+              { "id": "s2", "start_sec": 6, "end_sec": 12, "headline": "مزامنة الكلمات", "narration": "تتحرك الكلمات العربية الآن بالتزامن الكامل مع نبرة المعلق الصوتي." },
+              { "id": "s3", "start_sec": 12, "end_sec": 18, "headline": "هندسة الصوت", "narration": "تعمل الموسيقى الخلفية والمؤثرات الصوتية بنعومة دون أن تطغى على الكلام." },
+              { "id": "s4", "start_sec": 18, "end_sec": 24, "headline": "فحص الجودة الآلي", "narration": "يتحقق النظام من تزامن الصوت والصورة وعدم وجود أي إطارات سوداء." },
+              { "id": "s5", "start_sec": 24, "end_sec": 30, "headline": "جاهز للإنتاج", "narration": "بذلك نضمن خروج الفيديو النهائي بأعلى جودة احترافية." }
+            ]
+          }
+          EOF
+          node renderer/render.js \
+            --scene qa_artifacts/scene_30s.json \
+            --out qa_artifacts/mp4/live_voice_30s.mp4 \
+            --require-voice \
+            --render-fps 12
+          node renderer/qa.js qa_artifacts/mp4/live_voice_30s.mp4 qa_artifacts/scene_30s.json | tee qa_artifacts/mp4/qa_report.json
+
+      - name: Upload Voice WAVs, 30s MP4 & QA Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: studioflow-live-voice-and-30s-qa
+          path: video-studio-free-v2/qa_artifacts/
+          retention-days: 14

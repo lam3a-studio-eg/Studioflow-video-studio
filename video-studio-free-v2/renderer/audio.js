@@ -349,10 +349,11 @@ export function synthesizeAudioBed(scene, outWavPath) {
   const L = new Float32Array(n);
   const R = new Float32Array(n);
   const mood = resolveMood(scene);
-  const bpm = Math.max(68, Math.min(156, Number(scene.audio?.bpm) || (mood === "upbeat_funk" ? 116 : mood === "tech_pulse" ? 112 : 92)));
+  const idApplied = scene.director_plan?.identity_applied || scene.meta?.identity_dna || null;
+  const bpm = Math.max(60, Math.min(180, Number(idApplied?.bpm || scene.audio?.bpm) || (mood === "upbeat_funk" ? 116 : mood === "tech_pulse" ? 112 : 92)));
   const beatDur = 60 / bpm;
   const barDur = beatDur * 4;
-  const sfxSetting = String(scene.audio?.sfx_intensity || (scene.audio?.sfx_enabled === false ? "off" : "cinematic")).toLowerCase();
+  const sfxSetting = String(idApplied?.sfx_intensity || scene.audio?.sfx_intensity || (scene.audio?.sfx_enabled === false ? "off" : "cinematic")).toLowerCase();
   const sfxScale = sfxSetting === "off" ? 0 : sfxSetting === "rich" ? 1.2 : sfxSetting === "subtle" ? 0.72 : 1.0;
   const scenes = Array.isArray(scene.scenes) ? scene.scenes : [];
 
@@ -396,6 +397,9 @@ export function synthesizeAudioBed(scene, outWavPath) {
         ? s.director.sfx_cues
         : (i > 0 ? [{ type: s.sfx || "whoosh", at_offset_sec: 0, gain: 0.16 }] : []);
       cues.forEach((cue) => {
+        const off = Number(cue?.at_offset_sec ?? cue?.offset_sec ?? 0) || 0;
+        const absAt = st + Math.max(0, off);
+        if (absAt >= dur - 0.05) return;
         dispatchSfx(L, R, cue, st, sfxScale);
         sfxCount++;
       });

@@ -151,7 +151,7 @@ export function normalizeSceneJson(input, fallbackMeta = {}) {
 
   const platformKey = String(metaSrc.platform || fallbackMeta.platform || "instagram-reels");
   const pSpec = getPlatformSpec(platformKey);
-  const rhythm = String(metaSrc.rhythm || fallbackMeta.rhythm || "balanced");
+  const rhythm = String(fallbackMeta.rhythm || metaSrc.rhythm || "balanced");
   const aspect = ["9:16", "16:9", "1:1", "4:5"].includes(metaSrc.aspect_ratio || fallbackMeta.aspect_ratio)
     ? (metaSrc.aspect_ratio || fallbackMeta.aspect_ratio)
     : pSpec.aspect_ratio;

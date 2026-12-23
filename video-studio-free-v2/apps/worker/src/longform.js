@@ -138,6 +138,29 @@ export function applySelectiveRevision(baseSceneJson, patch = {}) {
         ...(u.on_screen !== undefined ? { on_screen: String(u.on_screen) } : {}),
         ...(u.visual_type !== undefined ? { visual_type: String(u.visual_type) } : {}),
         ...(u.expression !== undefined ? { expression: String(u.expression) } : {}),
+        ...(u.emotion !== undefined ? { emotion: String(u.emotion) } : {}),
+        ...(u.visual_mode !== undefined ? { visual_mode: String(u.visual_mode) } : {}),
+        ...(u.camera_move !== undefined ? { camera_move: String(u.camera_move) } : {}),
+        ...(u.transition_in !== undefined ? { transition_in: String(u.transition_in) } : {}),
+        ...(u.music_cue !== undefined ? { music_cue: String(u.music_cue) } : {}),
+        ...(u.speaker !== undefined ? { speaker: String(u.speaker) } : {}),
+        ...(u.broll_query !== undefined ? { broll_query: String(u.broll_query) } : {}),
+        ...(Array.isArray(u.sfx_cues) ? { sfx_cues: u.sfx_cues.map(String).slice(0, 6) } : {}),
+        ...(u.director && typeof u.director === "object"
+          ? { director: { ...(orig.director || {}), ...u.director } }
+          : (u.visual_mode || u.camera_move || u.transition_in || u.music_cue || u.emotion || Array.isArray(u.sfx_cues))
+            ? {
+                director: {
+                  ...(orig.director || {}),
+                  ...(u.visual_mode ? { visual_mode: String(u.visual_mode) } : {}),
+                  ...(u.camera_move ? { camera_move: String(u.camera_move) } : {}),
+                  ...(u.transition_in ? { transition_in: String(u.transition_in) } : {}),
+                  ...(u.music_cue ? { music_cue: String(u.music_cue) } : {}),
+                  ...(Array.isArray(u.sfx_cues) ? { sfx_cues: u.sfx_cues.map(String).slice(0, 6) } : {}),
+                  ...(u.emotion ? { voice_direction: { ...((orig.director && orig.director.voice_direction) || {}), emotion: String(u.emotion) } } : {}),
+                },
+              }
+            : {}),
         start_sec,
         end_sec,
       });
@@ -156,7 +179,15 @@ export function applySelectiveRevision(baseSceneJson, patch = {}) {
       ...baseSceneJson,
       meta: {
         ...baseSceneJson.meta,
-        duration_sec: nextScenes.length > 0 ? Math.max(3, Math.ceil(cursor)) : baseSceneJson.meta?.duration_sec || 15,
+        ...(patch.meta_updates && typeof patch.meta_updates === "object"
+          ? {
+              ...(patch.meta_updates.music_mood ? { music_mood: String(patch.meta_updates.music_mood) } : {}),
+              ...(Number(patch.meta_updates.bpm) >= 60 && Number(patch.meta_updates.bpm) <= 180 ? { bpm: Math.round(Number(patch.meta_updates.bpm)) } : {}),
+              ...(patch.meta_updates.rhythm ? { rhythm: String(patch.meta_updates.rhythm) } : {}),
+              ...(patch.meta_updates.sfx_intensity ? { sfx_intensity: String(patch.meta_updates.sfx_intensity) } : {}),
+            }
+          : {}),
+        duration_sec: nextScenes.length > 0 ? Math.max(3, Math.round(cursor * 100) / 100) : baseSceneJson.meta?.duration_sec || 15,
       },
       scenes: nextScenes,
     },
@@ -172,4 +203,92 @@ export function estimateB64Length(obj) {
 
 export function isPayloadOverDispatchLimit(obj, limit = DISPATCH_SAFE_B64_LIMIT) {
   return estimateB64Length(obj) > limit;
+}
+
+
+export function parseDeterministicRevision(baseSceneJson, feedback = "") {
+  const scenes = Array.isArray(baseSceneJson?.scenes) ? baseSceneJson.scenes : [];
+  if (scenes.length === 0) return { updated_scenes: [], meta_updates: {}, reply_ar: "" };
+  const text = String(feedback || "").trim();
+  const lower = text.toLowerCase();
+
+  // Resolve target scene index (1-based in Arabic/English prompts)
+  let targetIdx = 0;
+  const idxMatch = text.match(/(?:مشهد|المشهد|scene)\s*(?:رقم|#)?\s*(\d+)/i);
+  if (idxMatch) {
+    targetIdx = Math.max(0, Math.min(scenes.length - 1, Number(idxMatch[1]) - 1));
+  } else if (/الأول|الاول|first/i.test(text)) {
+    targetIdx = 0;
+  } else if (/الثاني|التاني|second/i.test(text)) {
+    targetIdx = Math.min(1, scenes.length - 1);
+  } else if (/الثالث|التالت|third/i.test(text)) {
+    targetIdx = Math.min(2, scenes.length - 1);
+  } else if (/الأخير|الاخير|last/i.test(text)) {
+    targetIdx = scenes.length - 1;
+  }
+
+  const target = scenes[targetIdx];
+  const patch = { id: String(target.id) };
+  const metaUpdates = {};
+  const notes = [];
+
+  // Duration change
+  const durMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:ثانية|ثوان|ثواني|ث|s|sec)/i);
+  if (durMatch) {
+    const d = Math.max(2, Math.min(25, Number(durMatch[1])));
+    patch.duration_sec = d;
+    notes.push(`تعديل مدة المشهد ${targetIdx + 1} إلى ${d}ث`);
+  }
+
+  // Headline / caption quote extraction
+  const quoteMatch = text.match(/["'«»“”]([^"'«»“”]{2,120})["'«»“”]/);
+  if (quoteMatch) {
+    const val = quoteMatch[1].trim();
+    if (/نطق|سرد|فويس|narration|صوت/i.test(lower)) {
+      patch.narration = val;
+      notes.push(`تعديل السرد`);
+    } else {
+      patch.headline = val;
+      patch.on_screen = val;
+      notes.push(`تعديل العنوان إلى "${val}"`);
+    }
+  }
+
+  // Transition
+  if (/glitch|جليتش|تشويش/i.test(lower)) { patch.transition_in = "glitch_cut"; notes.push("انتقال glitch_cut"); }
+  else if (/whip|ويب|خاطف/i.test(lower)) { patch.transition_in = "whip_pan"; notes.push("انتقال whip_pan"); }
+  else if (/flash|فلاش|وميض/i.test(lower)) { patch.transition_in = "flash_cut"; notes.push("انتقال flash_cut"); }
+  else if (/fade|تلاشي|ناعم/i.test(lower)) { patch.transition_in = "fade"; notes.push("انتقال fade"); }
+  else if (/slide|انزلاق/i.test(lower)) { patch.transition_in = "slide_left"; notes.push("انتقال slide_left"); }
+
+  // Camera move
+  if (/zoom\s*in|زوم للداخل|تقريب/i.test(lower)) { patch.camera_move = "slow_zoom_in"; notes.push("كاميرا slow_zoom_in"); }
+  else if (/zoom\s*out|زوم للخارج|تبعيد/i.test(lower)) { patch.camera_move = "zoom_out"; notes.push("كاميرا zoom_out"); }
+  else if (/pan\s*left|بان يسار/i.test(lower)) { patch.camera_move = "pan_left"; notes.push("كاميرا pan_left"); }
+  else if (/push\s*in|بوش/i.test(lower)) { patch.camera_move = "push_in"; notes.push("كاميرا push_in"); }
+
+  // SFX cues
+  if (/boom|بوم|انفجار|صدمة/i.test(lower)) { patch.sfx_cues = ["boom", "riser"]; notes.push("إضافة مؤثرات boom/riser"); }
+  else if (/whoosh|ووش|صفير/i.test(lower)) { patch.sfx_cues = ["whoosh", "pop"]; notes.push("إضافة مؤثرات whoosh/pop"); }
+  else if (/بدون مؤثرات|no sfx|mute sfx/i.test(lower)) { patch.sfx_cues = []; metaUpdates.sfx_intensity = "off"; notes.push("كتم المؤثرات الصوتية"); }
+
+  // Tone / emotion
+  if (/excited|حماس|متحمس/i.test(lower)) { patch.emotion = "excited"; notes.push("نبرة حماسية"); }
+  else if (/serious|جاد|درامي/i.test(lower)) { patch.emotion = "serious"; notes.push("نبرة جادة"); }
+  else if (/calm|هادئ|هادي/i.test(lower)) { patch.emotion = "calm"; notes.push("نبرة هادئة"); }
+
+  // Visual mode
+  if (/موشن|motion/i.test(lower)) { patch.visual_mode = "motion_graphic"; notes.push("تحويل إلى motion_graphic"); }
+  else if (/شخصية|character/i.test(lower)) { patch.visual_mode = "character_acting"; notes.push("تحويل إلى character_acting"); }
+
+  // Meta BPM / rhythm
+  const bpmMatch = text.match(/bpm\s*[:=]?\s*(\d{2,3})/i);
+  if (bpmMatch) { metaUpdates.bpm = Number(bpmMatch[1]); notes.push(`ضبط BPM إلى ${bpmMatch[1]}`); }
+
+  const hasScenePatch = Object.keys(patch).length > 1;
+  return {
+    updated_scenes: hasScenePatch ? [patch] : [],
+    meta_updates: metaUpdates,
+    reply_ar: notes.length > 0 ? `تم تطبيق التعديل جراحياً: ${notes.join("، ")}.` : "",
+  };
 }

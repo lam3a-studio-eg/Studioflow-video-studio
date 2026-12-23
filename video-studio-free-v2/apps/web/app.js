@@ -1,31 +1,3 @@
-const PLATFORM_ASPECT_MAP = {
-  youtube: "16:9",
-  x_twitter: "16:9",
-  youtube_shorts: "9:16",
-  tiktok: "9:16",
-  instagram_reels: "9:16",
-  facebook_reels: "9:16",
-  instagram_feed: "4:5",
-  facebook_feed: "4:5",
-  linkedin: "4:5"
-};
-function syncPlatformSelection(plat) {
-  const p = String(plat || state.platform || "tiktok").toLowerCase();
-  const aspect = PLATFORM_ASPECT_MAP[p];
-  if (aspect && state.aspect !== aspect) {
-    state.aspect = aspect;
-    if (typeof renderCustomDropdown === "function") {
-      try { renderCustomDropdown("aspect"); } catch (_) {}
-    }
-  }
-  if (typeof renderActiveSkillsBar === "function") {
-    try { renderActiveSkillsBar(); } catch (_) {}
-  } else if (typeof refreshActiveSkills === "function") {
-    try { refreshActiveSkills(); } catch (_) {}
-  } else if (typeof updateSkillsPreview === "function") {
-    try { updateSkillsPreview(); } catch (_) {}
-  }
-}
 const STYLE_AUTO_PRESETS = {
   "kinetic-promo": {
     "dialect": "eg",
@@ -317,7 +289,7 @@ const STYLE_AUTO_PRESETS = {
   }
 };
 function applyStyleAutoPreset(styleId) {
-  setTimeout(() => renderActiveDirectorSkills(), 0);
+  if (typeof renderActiveDirectorSkills === "function") renderActiveDirectorSkills();
   if (typeof STYLE_AUTO_PRESETS === "undefined" || typeof state === "undefined") return;
   const p = STYLE_AUTO_PRESETS[styleId] || STYLE_AUTO_PRESETS["kinetic-promo"];
   if (!p) return;
@@ -344,6 +316,7 @@ function applyStyleAutoPreset(styleId) {
   document.querySelectorAll(".cast-preset-btn").forEach((b) => {
     b.classList.toggle("active", b.dataset.preset === state.castPreset);
   });
+  if (typeof renderActiveDirectorSkills === "function") renderActiveDirectorSkills();
 }
 
 /**
@@ -422,6 +395,18 @@ const CAST_PRESETS_UI = {
     { id: "expert_a", name_ar: "سارة", role: "guest", dialect: "eg", voice_archetype: "doc", tone: "analytical", avatar_color: "#38BDF8", side: "center" },
     { id: "expert_b", name_ar: "طارق", role: "guest", dialect: "eg", voice_archetype: "comedy", tone: "playful", avatar_color: "#FFD166", side: "left" },
   ],
+};
+
+const PLATFORM_DEFAULT_ASPECT = {
+  tiktok: "9:16",
+  instagram_reels: "9:16",
+  youtube_shorts: "9:16",
+  facebook_reels: "9:16",
+  instagram_feed: "4:5",
+  facebook_feed: "4:5",
+  linkedin: "4:5",
+  youtube: "16:9",
+  x_twitter: "16:9",
 };
 
 const PLATFORM_BRAND_SVGS = {
@@ -534,7 +519,7 @@ const STORAGE_KEYS = {
 const state = {
   mode: "idea",
   style: window.STUDIO_CONFIG?.DEFAULT_STYLE || "kinetic-promo",
-  platform: window.STUDIO_CONFIG?.DEFAULT_PLATFORM || "instagram_reels",
+  platform: ((p) => (p === "instagram" || p === "ig" || p === "reels") ? "instagram_reels" : (p === "facebook" || p === "fb") ? "facebook_feed" : (p || "instagram_reels"))(String(window.STUDIO_CONFIG?.DEFAULT_PLATFORM || "instagram_reels").toLowerCase()),
   dialect: window.STUDIO_CONFIG?.DEFAULT_DIALECT || "eg",
   aspect: "9:16",
   duration: "30",
@@ -547,6 +532,9 @@ const state = {
   secondaryStyles: [],
   castPreset: "host_guest",
   cast: CAST_PRESETS_UI.host_guest.map((c) => ({ ...c })),
+  identities: [],
+  activeIdentityId: null,
+  activeIdentityDna: null,
   workerUrl: (localStorage.getItem(STORAGE_KEYS.workerUrl) || window.STUDIO_CONFIG?.WORKER_BASE_URL || "").replace(/\/$/, ""),
   project: null, // { title, hooks, scene_json, created_at, job_id?, download_mp4_url?, download_url? }
   activeJobId: null,
@@ -719,6 +707,14 @@ function renderCustomDropdown(key) {
       e.stopPropagation();
       state[key] = btn.dataset.value;
       renderCustomDropdown(key);
+      if (key === "platform") {
+        const mappedAspect = PLATFORM_DEFAULT_ASPECT[state.platform];
+        if (mappedAspect && state.aspect !== mappedAspect) {
+          state.aspect = mappedAspect;
+          renderCustomDropdown("aspect");
+        }
+        renderActiveDirectorSkills();
+      }
       if (key === "brand") {
         $("customBrandWrap").classList.toggle("hidden", state.brand !== "custom");
       }
@@ -876,12 +872,20 @@ function renderHistory() {
       </div>
       <div class="row-actions">
         <button type="button" class="btn btn-secondary btn-sm" data-h-open="${escapeHtml(h.id)}">فتح وتعديل</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-h-identity="${escapeHtml(h.id)}">🔖 حفظ كهوية</button>
         ${h.download_mp4_url ? `<a class="btn btn-primary btn-sm" href="${escapeHtml(h.download_mp4_url)}" download>تحميل MP4</a>` : ""}
         <button type="button" class="btn btn-ghost btn-sm" data-h-del="${escapeHtml(h.id)}">حذف</button>
       </div>
     </div>
   `).join("");
 
+  list.querySelectorAll("[data-h-identity]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const item = state.history.find((x) => x.id === btn.dataset.hIdentity);
+      if (!item) return;
+      openIdentityModal("from_video", item);
+    });
+  });
   list.querySelectorAll("[data-h-open]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const item = state.history.find((x) => x.id === btn.dataset.hOpen);
@@ -1013,14 +1017,14 @@ async function checkHealth() {
     label.textContent = "متصل بالـ Worker";
     const c = data.configured || {};
     $("healthCard").innerHTML = [
-      ["الذكاء الاصطناعي (Groq)", c.groq],
-      ["Arabic Voice Studio", c.voice_studio],
-      ["GitHub Actions", c.github_actions],
-      ["تخزين R2", c.r2],
-    ].map(([k, v]) => `
+      ["الذكاء الاصطناعي (Groq)", c.groq, false],
+      ["Arabic Voice Studio", c.voice_studio, false],
+      ["GitHub Actions", c.github_actions, false],
+      ["تخزين R2", c.r2, true],
+    ].map(([k, v, isOptional]) => `
       <div class="health-item">
         <span>${k}</span>
-        <span class="${v ? "health-ok" : "health-off"}">${v ? "✓ جاهز" : "غير مضبوط"}</span>
+        <span class="${v ? "health-ok" : (isOptional ? "health-opt" : "health-off")}">${v ? "✓ جاهز" : (isOptional ? "اختياري (مؤقتاً عبر GitHub Artifacts)" : "غير مضبوط")}</span>
       </div>
     `).join("");
   } catch {
@@ -1141,6 +1145,12 @@ async function generateScript() {
         aspect_ratio: state.aspect,
         fps: Number(state.fps) || 30,
         music_mood: state.mood,
+        bpm: Number(state.bpm) || 100,
+        sfx_intensity: state.sfxIntensity || "subtle",
+        media_mode: state.mediaMode || "auto",
+        allow_archival_footage: state.allowArchival !== false,
+        archive_resources: getArchiveResourcesConfig(),
+        identity_dna: state.activeIdentityDna || null,
         rhythm: state.rhythm,
         auto_mix_styles: state.autoMixStyles,
         multi_speaker: Boolean((STYLES_CATALOG.find((s) => s.id === state.style) || {}).multiSpeaker),
@@ -1354,8 +1364,20 @@ async function startRender() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        scene_json: state.project.scene_json,
+        scene_json: (() => {
+          const cloned = JSON.parse(JSON.stringify(state.project.scene_json));
+          cloned.meta = cloned.meta || {};
+          cloned.meta.archive_resources = getArchiveResourcesConfig();
+          cloned.meta.platform = state.platform;
+          cloned.meta.aspect_ratio = state.aspect;
+          if (state.activeIdentityDna) cloned.meta.identity_dna = state.activeIdentityDna;
+          return cloned;
+        })(),
         style: state.project.scene_json.meta?.style || state.style,
+        platform: state.platform,
+        aspect_ratio: state.aspect,
+        archive_resources: getArchiveResourcesConfig(),
+        identity_dna: state.activeIdentityDna || null,
         dry_run: $("dryRunCheck").checked,
       }),
     });
@@ -1556,8 +1578,13 @@ async function reviseAndRerender() {
     upsertHistory(state.project);
     renderScenesTab();
     renderReviewChat();
-    showToast(`تم تعديل ${(json.changed_scene_ids || []).length} مشهد — جارٍ إعادة الريندر`);
-    await startRender();
+    const changedCount = (json.changed_scene_ids || []).length;
+    if (changedCount === 0) {
+      showToast("لم يتغيّر أي مشهد — وضّح رقم المشهد والتعديل المطلوب");
+    } else {
+      showToast(`تم تعديل ${changedCount} مشهد — جارٍ إعادة الريندر`);
+      await startRender();
+    }
   } catch (err) {
     state.project.chat_history.push({ role: "ai", text: `تعذر التعديل: ${err.message}`, ts: Date.now() });
     renderReviewChat();
@@ -1573,32 +1600,127 @@ document.addEventListener("DOMContentLoaded", init);
 
 // v7.0 Master Director — Live Active Skills Stack transparency
 const DIRECTOR_PLATFORM_SKILLS = {
-  youtube: { label: "YouTube (16:9)", extra: ["shot-composition", "soundtrack", "color-motion", "caption-animation"] },
-  youtube_shorts: { label: "Shorts (9:16)", extra: ["beat-sync-editing", "kinetic-typography", "caption-animation", "dramatic-sfx"] },
-  tiktok: { label: "TikTok (9:16)", extra: ["beat-sync-editing", "kinetic-typography", "caption-animation", "dramatic-sfx"] },
-  instagram_reels: { label: "Reels (9:16)", extra: ["shot-composition", "kinetic-typography", "caption-animation", "color-motion"] },
-  instagram_feed: { label: "IG Feed (4:5)", extra: ["shot-composition", "color-motion", "caption-animation"] },
-  facebook_reels: { label: "FB Reels (9:16)", extra: ["shot-composition", "kinetic-typography", "caption-animation", "color-motion"] },
-  facebook_feed: { label: "FB Feed (4:5)", extra: ["shot-composition", "color-motion", "caption-animation"] },
-  linkedin: { label: "LinkedIn (4:5)", extra: ["shot-composition", "chart-animation", "caption-animation"] },
-  x_twitter: { label: "X (16:9)", extra: ["kinetic-typography", "caption-animation", "soundtrack"] },
+  youtube: { label: "YouTube (16:9)", extra: ["youtube-agent-skill", "youtube-intro-outro", "shot-composition", "color-motion"] },
+  youtube_shorts: { label: "Shorts (9:16)", extra: ["youtube-agent-skill", "short-form-video", "caption-animation"] },
+  instagram_reels: { label: "Reels (9:16)", extra: ["instagram-agent-skill", "short-form-video", "reel-export", "caption-animation"] },
+  instagram_feed: { label: "IG Feed (4:5)", extra: ["instagram-agent-skill", "shot-composition", "caption-animation"] },
+  tiktok: { label: "TikTok (9:16)", extra: ["short-form-video", "caption-animation", "reel-export"] },
+  facebook_reels: { label: "FB Reels (9:16)", extra: ["short-form-video", "caption-animation", "reel-export"] },
+  facebook_feed: { label: "FB Feed (4:5)", extra: ["shot-composition", "caption-animation"] },
+  linkedin: { label: "LinkedIn (4:5)", extra: ["shot-composition", "caption-animation"] },
+  x_twitter: { label: "X (16:9)", extra: ["shot-composition", "caption-animation"] },
 };
 const DIRECTOR_STYLE_SKILLS = {
-  documentary: ["vox-explainer", "archival-ken-burns", "map-animation", "soundtrack", "dramatic-sfx", "voice-director"],
-  "vox-map": ["vox-explainer", "map-animation", "archival-ken-burns", "soundtrack", "dramatic-sfx", "voice-director"],
-  "data-race": ["chart-animation", "kinetic-typography", "beat-sync-editing", "soundtrack", "dramatic-sfx", "voice-director"],
-  "swiss-editorial": ["chart-animation", "kinetic-typography", "color-motion", "soundtrack", "voice-director"],
-  whiteboard: ["whiteboard-animation", "kinetic-typography", "soundtrack", "dramatic-sfx", "voice-director"],
-  stickman: ["whiteboard-animation", "beat-sync-editing", "soundtrack", "dramatic-sfx", "voice-director"],
-  "8bit": ["kinetic-typography", "beat-sync-editing", "soundtrack", "dramatic-sfx", "voice-director"],
-  "dark-comedy": ["kinetic-typography", "beat-sync-editing", "soundtrack", "dramatic-sfx", "voice-director"],
-  "chat-story": ["beat-sync-editing", "soundtrack", "dramatic-sfx", "caption-animation", "voice-director"],
-  "podcast-studio": ["shot-composition", "color-motion", "soundtrack", "dramatic-sfx", "voice-director"],
-  "debate-clash": ["shot-composition", "beat-sync-editing", "soundtrack", "dramatic-sfx", "voice-director"],
+  documentary: ["vox-explainer", "map-animation", "shot-composition", "color-motion", "soundtrack", "caption-animation", "voice-director"],
+  "vox-map": ["vox-explainer", "map-animation", "diagram-animation", "motion-art-direction", "soundtrack", "voice-director"],
+  "data-race": ["chart-animation", "animated-infographic", "data-report", "kinetic-typography", "soundtrack", "voice-director"],
+  "swiss-editorial": ["shot-composition", "kinetic-typography", "data-report", "color-motion", "soundtrack", "voice-director"],
+  whiteboard: ["whiteboard-animation", "diagram-animation", "explainer-video", "soundtrack", "voice-director"],
+  stickman: ["stickman-video-director", "whiteboard-animation", "explainer-video", "animation-principles", "soundtrack", "dramatic-sfx", "voice-director"],
+  "stickman-2d": ["stickman-video-director", "whiteboard-animation", "explainer-video", "animation-principles", "soundtrack", "dramatic-sfx", "voice-director"],
+  "8bit": ["8-bit-orbit-video-template", "particle-system", "soundtrack", "dramatic-sfx", "voice-director"],
+  "ascii-terminal": ["ascii-animation", "kinetic-typography", "soundtrack", "voice-director"],
+  "dark-comedy": ["short-form-video", "beat-sync-editing", "color-motion", "soundtrack", "dramatic-sfx", "voice-director"],
+  "comedy-duo": ["short-form-video", "beat-sync-editing", "soundtrack", "dramatic-sfx", "voice-director"],
+  "chat-story": ["text-message-animation", "short-form-video", "soundtrack", "caption-animation", "voice-director"],
+  "podcast-studio": ["audiogram", "caption-animation", "soundtrack", "voice-director"],
+  "debate-clash": ["shot-composition", "caption-animation", "soundtrack", "dramatic-sfx", "voice-director"],
   "kinetic-promo": ["kinetic-typography", "beat-sync-editing", "color-motion", "soundtrack", "dramatic-sfx", "voice-director"],
-  "apple-launch": ["kinetic-typography", "color-motion", "soundtrack", "dramatic-sfx", "voice-director"],
-  shotcraft: ["kinetic-typography", "beat-sync-editing", "color-motion", "soundtrack", "dramatic-sfx", "voice-director"],
+  "apple-launch": ["apple-launch-film", "kinetic-typography", "motion-art-direction", "soundtrack", "voice-director"],
+  "apple-keynote": ["apple-launch-film", "presentation-video", "kinetic-typography", "soundtrack", "voice-director"],
+  "isometric-3d": ["isometric-animation", "threejs-animation", "shot-composition", "soundtrack", "voice-director"],
+  "parallax-depth-3d": ["threejs-animation", "color-motion", "shot-composition", "soundtrack", "voice-director"],
+  "glassmorphism-ui": ["glassmorphism", "motion-art-direction", "shot-composition", "soundtrack", "voice-director"],
+  manim: ["manim", "diagram-animation", "explainer-video", "soundtrack", "voice-director"],
+  audiogram: ["audiogram", "caption-animation", "soundtrack", "voice-director"],
+  shotcraft: ["video-shotcraft", "beat-sync-editing", "kinetic-typography", "soundtrack", "dramatic-sfx", "voice-director"],
+  custom: ["shot-composition", "kinetic-typography", "caption-animation", "soundtrack", "voice-director"],
 };
+const FRONTEND_TOPIC_SKILL_MATCHERS = [
+  { id: "stickman-video-director", re: /(ستيكمان|ستيك\s*مان|ستك\s*مان|رجل\s*عصا|شخصية\s*خطية|stickman|stick\s*man|stick\s*figure)/i, extra: ["whiteboard-animation"] },
+  { id: "explainer-video", re: /(كيمياء|مخ|دماغ|عقل|أحياء|علم|فيزياء|طب|شرح|بيشرح|تشرح|توضيح|كيف|لماذا|brain|chemistry|mind|neuro|biology|science|physics|medical|explain)/i, extra: ["diagram-animation", "animated-infographic"] },
+  { id: "diagram-animation", re: /(كيمياء|مخ|دماغ|عقل|دورة|تفاعل|مخطط|آلية|هيكل|شبكة|flow|diagram|process|cycle|neuron|brain|chemistry|mind|neuro)/i },
+  { id: "manim", re: /(معادلة|معادلات|رياضيات|جبر|تفاضل|تكامل|قانون|equation|formula|math|calculus|algebra|theorem)/i },
+  { id: "map-animation", re: /(خريطة|خرائط|دولة|حرب|غزو|اجتياح|مسار|حدود|جبهة|أوروبا|بولندا|باريس|برلين|map|country|war|invasion|route|border|front)/i, extra: ["vox-explainer"] },
+  { id: "chart-animation", re: /(إحصائيات|احصائيات|نسبة|ترتيب|بيانات|مبيعات|أرقام|مقارنة|نمو|chart|stats|ranking|percent|growth|data|metric)/i, extra: ["data-report"] },
+  { id: "vox-explainer", re: /(تاريخ|وثائقي|أرشيف|حرب\s*عالمية|1939|1941|1944|1945|history|documentary|archive|wwii|ww2)/i, extra: ["color-motion"] },
+  { id: "text-message-animation", re: /(محادثة|رسائل|رسالة|واتساب|شات|تيكست|chat|message|whatsapp|dm|sms)/i },
+  { id: "audiogram", re: /(بودكاست|مقابلة|حوار|مايك|راديو|podcast|interview|mic|waveform)/i },
+  { id: "8-bit-orbit-video-template", re: /(بيكسل|ريترو|ألعاب|العاب|8\s*بت|أركيد|8bit|8-bit|pixel|retro|game|arcade)/i },
+  { id: "ascii-animation", re: /(تيرمينال|كود|برمجة|هاكر|سطر\s*أوامر|ascii|terminal|cli|hacker|code)/i },
+  { id: "countdown-video", re: /(عد\s*تنازلي|مؤقت|إطلاق|باقي|countdown|timer|launch)/i },
+  { id: "whiteboard-animation", re: /(سبورة|بورد|رسم|قلم|اسكتش|whiteboard|board|draw|sketch)/i },
+  { id: "logo-animation", re: /(براند|لوجو|شعار|هوية\s*بصرية|logo|brand)/i, extra: ["brand-motion-guidelines"] },
+  { id: "isometric-animation", re: /(ثلاثي\s*الأبعاد|أيزومتريك|ايزومتريك|عمق|مجسم|3d|isometric|depth)/i, extra: ["threejs-animation"] },
+  { id: "short-form-video", re: /(كوميدي|كوميديا|ضحك|نكتة|موقف|ميم|comedy|funny|joke|meme)/i, extra: ["beat-sync-editing"] },
+];
+const SKILL_SOURCE_LABELS_AR = { director: "مخرج", platform: "منصة", style: "ستايل", idea: "فكرة", audio: "صوت" };
+function getCombinedIdeaPromptText() {
+  const topic = document.getElementById("topicInput")?.value || "";
+  const custom = document.getElementById("customStyleInput")?.value || "";
+  return `${topic} ${custom}`.trim();
+}
+function normalizeArFE(raw) {
+  return String(raw || "").toLowerCase()
+    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u0640]/g, "")
+    .replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
+    .replace(/[^\p{L}\p{N}\s_-]/gu, " ").replace(/\s+/g, " ").trim();
+}
+const FE_STOP = new Set(["في","من","على","علي","إلى","الي","عن","مع","هذا","هذه","او","أو","ثم","لكن","بعد","قبل","بين","حتى","حتي","كل","بعض","غير","كان","هي","هو","أنا","انا","انت","أنت","ما","لا","دي","ده","اللي","بتاع","عشان","علشان","ازاي","إزاي","the","and","for","with","that","this","from","into","your","about","how","why","what"]);
+const FE_CONCEPTS = [
+  { re: /(ستيكمان|ستيك\s*مان|ستك\s*مان|رجل\s*عصا|شخصيه\s*خطيه|stickman|stick\s*man|stick\s*figure)/i, terms: ["whiteboard","draw","doodle","sketch","explainer","illustration","animation","character"] },
+  { re: /(كيمياء|مخ|دماغ|عقل|اعصاب|أحياء|احياء|علم|علوم|فيزياء|طب|شرح|بيشرح|تشرح|توضيح|brain|chemistry|mind|neuro|biology|science|physics|medical|explain)/i, terms: ["explainer","diagram","infographic","whiteboard","illustration","flowchart","motion"] },
+  { re: /(معادله|معادلات|رياضيات|جبر|تفاضل|تكامل|قانون|equation|formula|math|calculus|algebra|theorem)/i, terms: ["manim","math","equation","graph","diagram","explainer"] },
+  { re: /(تاريخ|وثائقي|ارشيف|حرب|غزو|دوله|دول|خريطه|خرائط|جغرافيا|انتشار|قهوه|تراث|حضاره|1939|1941|1944|1945|history|documentary|archive|war|invasion|map|border|route|coffee|heritage)/i, terms: ["vox","documentary","map","explainer","archive","film","cinema","grain","timeline"] },
+  { re: /(احصائيات|احصاء|مبيعات|مقارنه|ترتيب|نسبه|نمو|ارقام|بيانات|تقرير|هواتف|سنين|سنه|stats|sales|comparison|ranking|percent|growth|data|report|chart|csv)/i, terms: ["chart","data","report","infographic","race","bar","table","counter","editorial"] },
+  { re: /(اعلان|إعلان|حماسي|عرض|عروض|خصم|تخفيض|محل|ورد|متجر|منتج|اطلاق|إطلاق|عد\s*تنازلي|تسويق|promo|ad|commercial|sale|discount|shop|flower|product|launch|countdown|brand|logo)/i, terms: ["promo","launch","ad","countdown","logo","brand","product","demo","kinetic","title"] },
+  { re: /(محادثه|رسائل|رساله|واتساب|شات|تيكست|chat|message|whatsapp|dm|sms)/i, terms: ["text","message","chat","whatsapp","overlay","notification"] },
+  { re: /(بودكاست|مقابله|حوار|مايك|راديو|صوت|podcast|interview|mic|radio|waveform|audio)/i, terms: ["audiogram","waveform","podcast","audio","caption","soundtrack"] },
+  { re: /(بيكسل|ريترو|العاب|ألعاب|8\s*بت|اركيد|8bit|pixel|retro|game|arcade)/i, terms: ["8-bit","pixel","retro","orbit","game","particle"] },
+  { re: /(تيرمينال|كود|برمجه|هاكر|سطر\s*اوامر|ascii|terminal|cli|hacker|code|repo)/i, terms: ["ascii","terminal","code","repo","glitch","cli"] },
+  { re: /(كوميدي|كوميديا|ضحك|نكته|موقف|ميم|ساخر|comedy|funny|joke|meme|satire)/i, terms: ["short-form","hook","retention","beat-sync","caption","kinetic","loop"] },
+  { re: /(ثلاثي\s*الابعاد|ايزومتريك|عمق|مجسم|3d|isometric|depth|parallax)/i, terms: ["isometric","3d","threejs","parallax","mockup","depth"] },
+  { re: /(بلح|تمر|طعام|اكل|وصفه|قهوه|طبيعه|مطر|ليل|هادئ|شاعري|مناخ|طقس|mood|rain|night|nature|food|dates|coffee|ambient|poetic|calm)/i, terms: ["ambient","illustration","color-motion","cinematic","light-leak","generative","atmospheric"] },
+  { re: /(موشن\s*جرافيك|موشن|حركه|انتقال|كاميرا|اضاءه|الوان|تايبوجرافي|motion|animation|transition|camera|lighting|color|typography)/i, terms: ["motion","animation","kinetic","typography","color","transition","composition"] },
+];
+function matchTopicSkillsFrontend(text) {
+  const catalog = Array.isArray(window.STUDIOFLOW_REGISTRY_SKILLS) ? window.STUDIOFLOW_REGISTRY_SKILLS : [];
+  const raw = String(text || "").trim();
+  if (!raw || catalog.length === 0) return [];
+  const norm = normalizeArFE(raw);
+  const toks = [];
+  for (const t of norm.split(/\s+/)) {
+    if (t.length < 2 || FE_STOP.has(t)) continue;
+    toks.push(t);
+    if (/^[\u0600-\u06FF]{4,}$/.test(t) && t.startsWith("ال")) toks.push(t.slice(2));
+  }
+  const concepts = [];
+  for (const c of FE_CONCEPTS) if (c.re.test(norm)) concepts.push(...c.terms);
+  const plat = String(state.platform || "").toLowerCase();
+  const scored = [];
+  for (const e of catalog) {
+    const idNorm = normalizeArFE(`${e.id} ${e.parent || ""} ${e.category || ""}`.replace(/[-_]/g, " "));
+    const sumNorm = normalizeArFE(e.summary || "");
+    let score = 0;
+    for (const tk of toks) { if (idNorm.includes(tk)) score += 9; else if (sumNorm.includes(tk)) score += 5; }
+    for (const ct of concepts) { if (e.id.toLowerCase().includes(ct)) score += 8; else if (idNorm.includes(ct)) score += 6; else if (sumNorm.includes(ct)) score += 3.5; }
+    if (plat.includes("youtube") && (e.platform === "youtube" || e.parent === "youtube-agent-skill")) score += 4;
+    if (plat.includes("instagram") && (e.platform === "instagram" || e.parent === "instagram-agent-skill")) score += 4;
+    if (["apple-launch-film","chat-motion-overlay"].includes(e.id) && !/(apple|mac|keynote|chat|message|whatsapp|dm|شات|رسائل|محادثه|ابل)/i.test(norm)) score *= 0.25;
+    if (score === 0 && ["motion-art-direction","generative-illustration","color-motion","shot-composition","animation-principles","explainer-video"].includes(e.id)) score = 2.5;
+    if (score > 0) scored.push({ id: e.id, score, parent: e.parent || e.id });
+  }
+  scored.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
+  const picked = [];
+  const pCount = {};
+  for (const s of scored) {
+    if ((pCount[s.parent] || 0) >= 2) continue;
+    pCount[s.parent] = (pCount[s.parent] || 0) + 1;
+    picked.push(s.id);
+    if (picked.length >= 6) break;
+  }
+  return picked;
+}
 function renderActiveDirectorSkills() {
   const wrap = document.getElementById("activeSkillsChips");
   const meta = document.getElementById("directorSkillsMeta");
@@ -1607,17 +1729,48 @@ function renderActiveDirectorSkills() {
   const plat = DIRECTOR_PLATFORM_SKILLS[platKey] || DIRECTOR_PLATFORM_SKILLS.instagram_reels;
   const stId = String(state.style || "documentary").toLowerCase();
   const stSkills = DIRECTOR_STYLE_SKILLS[stId] || ["kinetic-typography", "soundtrack", "caption-animation", "voice-director"];
-  const chips = [
-    { id: "master-director", cls: "director", label: "master-director" },
-    { id: platKey, cls: "platform", label: plat.label },
-    { id: stId, cls: "style", label: stId },
-    ...Array.from(new Set([...stSkills, ...plat.extra])).map((id) => ({ id, cls: "", label: id })),
-  ];
-  wrap.innerHTML = chips.map((c) => `<span class="director-skill-chip ${c.cls}">${c.label}</span>`).join("");
+  const ideaSkills = matchTopicSkillsFrontend(getCombinedIdeaPromptText());
+  const audioSkills = [];
+  if (state.rhythm === "fast" || state.rhythm === "dynamic" || Number(state.bpm) >= 115) audioSkills.push("beat-sync-editing");
+  if (state.mood && state.mood !== "none") audioSkills.push("soundtrack");
+  if (state.sfxIntensity === "high" || state.sfxIntensity === "rich" || state.sfxIntensity === "cinematic") audioSkills.push("dramatic-sfx");
+
+  const seen = new Set();
+  const chips = [];
+  const addChip = (id, source, label) => {
+    if (!id || seen.has(id)) return;
+    seen.add(id);
+    chips.push({ id, source, label: label || id });
+  };
+  addChip("master-director", "director", "master-director");
+  addChip(platKey, "platform", plat.label);
+  addChip(stId, "style", stId);
+  for (const s of stSkills) addChip(s, "style", s);
+  for (const s of ideaSkills) addChip(s, "idea", s);
+  for (const s of plat.extra) addChip(s, "platform", s);
+  for (const s of audioSkills) addChip(s, "audio", s);
+
+  wrap.innerHTML = chips.map((c) => {
+    const badge = SKILL_SOURCE_LABELS_AR[c.source] || "";
+    const isMain = c.id === platKey || c.id === stId || c.id === "master-director";
+    return `<span class="director-skill-chip ${c.source}" data-skill-id="${c.id}" data-skill-source="${c.source}">${c.label}${!isMain && badge ? ` <small class="chip-src">${badge}</small>` : ""}</span>`;
+  }).join("");
   if (meta) meta.textContent = `${chips.length} مهارة تنفيذية مفعّلة`;
 }
-
-if (typeof document !== 'undefined') { document.addEventListener('DOMContentLoaded', () => setTimeout(renderActiveDirectorSkills, 80)); }
+let __skillsDebounce = null;
+function scheduleActiveDirectorSkillsRefresh() {
+  clearTimeout(__skillsDebounce);
+  __skillsDebounce = setTimeout(renderActiveDirectorSkills, 180);
+}
+if (typeof document !== "undefined") {
+  document.addEventListener("DOMContentLoaded", () => {
+    setTimeout(renderActiveDirectorSkills, 80);
+    document.getElementById("topicInput")?.addEventListener("input", scheduleActiveDirectorSkillsRefresh);
+    document.getElementById("customStyleInput")?.addEventListener("input", scheduleActiveDirectorSkillsRefresh);
+    document.querySelectorAll(".rhythm-btn").forEach((b) => b.addEventListener("click", () => setTimeout(renderActiveDirectorSkills, 30)));
+    document.getElementById("archiveEnabled")?.addEventListener("change", () => setTimeout(renderActiveDirectorSkills, 30));
+  });
+}
 
 
 // v8.0 Resources from Archive config wired end-to-end
@@ -1635,7 +1788,12 @@ function bindArchiveResourceToggles() {
   const sub = document.getElementById("archiveSubToggles");
   if (!enEl || !sub) return;
   const sync = () => {
-    sub.classList.toggle("hidden", !enEl.checked);
+    const on = Boolean(enEl.checked);
+    sub.classList.toggle("hidden", !on);
+    const phEl = document.getElementById("archivePhotos");
+    const vdEl = document.getElementById("archiveVideos");
+    if (phEl) phEl.disabled = !on;
+    if (vdEl) vdEl.disabled = !on;
     state.archive_resources = getArchiveResourcesConfig();
   };
   enEl.addEventListener("change", sync);
@@ -1645,4 +1803,555 @@ function bindArchiveResourceToggles() {
 }
 if (typeof document !== "undefined") {
   document.addEventListener("DOMContentLoaded", () => setTimeout(bindArchiveResourceToggles, 60));
+}
+
+
+// ==================== v8.3 Saved Channel Identities (Manual + From Video) ====================
+const IDENTITIES_STORAGE_KEY = "studioflow_identities_v1";
+let __identityModalCtx = { mode: "manual", project: null, renameId: null };
+
+function loadIdentitiesFromStorage() {
+  try {
+    const raw = localStorage.getItem(IDENTITIES_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    state.identities = Array.isArray(parsed) ? parsed : [];
+  } catch {
+    state.identities = [];
+  }
+  return state.identities;
+}
+function persistIdentities() {
+  try {
+    localStorage.setItem(IDENTITIES_STORAGE_KEY, JSON.stringify(state.identities || []));
+  } catch {}
+}
+function getCurrentSkillIds() {
+  const platKey = String(state.platform || "instagram_reels").toLowerCase().replace(/[\s-]+/g, "_");
+  const plat = DIRECTOR_PLATFORM_SKILLS[platKey] || DIRECTOR_PLATFORM_SKILLS.instagram_reels;
+  const stId = String(state.style || "documentary").toLowerCase();
+  const stSkills = DIRECTOR_STYLE_SKILLS[stId] || ["kinetic-typography", "soundtrack", "caption-animation", "voice-director"];
+  return Array.from(new Set(["master-director", platKey, stId, ...stSkills, ...plat.extra]));
+}
+function extractCountMap(arr) {
+  const m = {};
+  for (const v of arr) { if (!v) continue; m[v] = (m[v] || 0) + 1; }
+  return m;
+}
+function topKey(mapObj, fallback = "") {
+  let best = fallback, max = -1;
+  for (const [k, c] of Object.entries(mapObj || {})) {
+    if (c > max) { max = c; best = k; }
+  }
+  return best;
+}
+function buildIdentityDnaFromState(name, writingNotes = "") {
+  const stObj = STYLES_CATALOG.find((s) => s.id === state.style) || {};
+  return {
+    id: `id_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    name: String(name || "").trim() || "هوية قناة جديدة",
+    created_at: new Date().toISOString(),
+    source: "manual",
+    style: state.style,
+    platform: state.platform,
+    aspect: state.aspect,
+    dialect: state.dialect,
+    archetype: state.archetype,
+    voice_persona: `${state.dialect || "ms"}_${state.archetype || "doc"}`,
+    mood: state.mood,
+    bpm: Number(state.bpm) || 100,
+    sfx_intensity: state.sfxIntensity || "subtle",
+    rhythm: state.rhythm || "balanced",
+    multi_speaker: Boolean(stObj.multiSpeaker),
+    cast_preset: state.castPreset || "host_guest",
+    cast: Array.isArray(state.cast) ? state.cast.map((c) => ({ ...c })) : [],
+    archive_resources: getArchiveResourcesConfig(),
+    active_skills: getCurrentSkillIds(),
+    visual_tokens: {
+      palette: state.style,
+      bg: state.style === "documentary" ? "#0f1217" : "#080b12",
+      accent: state.style === "documentary" ? "#d4a359" : "auto",
+      accent2: state.style === "documentary" ? "#64748b" : "#38bdf8",
+      ink: "#f8fafc",
+      font: "Tajawal / Cairo",
+      film_grain: state.style === "documentary" ? 0.14 : 0.04,
+      vignette: state.style === "documentary" ? 0.85 : 0.55,
+      grade: state.style === "documentary" ? "warm_archive" : "default",
+    },
+    writing_notes: String(writingNotes || "").trim(),
+    director_dna: null,
+  };
+}
+function buildIdentityDnaFromVideo(project, name, writingNotes = "") {
+  const sj = project?.scene_json || {};
+  const meta = sj.meta || {};
+  const audio = sj.audio || {};
+  const scenes = Array.isArray(sj.scenes) ? sj.scenes : [];
+  const dp = sj.director_plan || meta.director_plan || {};
+  const vs = sj.voice_supervision || dp.voice_supervision || {};
+
+  const cameraMoves = scenes.map((s) => s?.director?.camera_move).filter(Boolean);
+  const transitions = scenes.map((s) => s?.director?.transition_in).filter(Boolean);
+  const visualModes = scenes.map((s) => s?.director?.visual_mode).filter(Boolean);
+  const eraModes = scenes.map((s) => s?.director?.era_mode).filter(Boolean);
+  const musicCurves = scenes.map((s) => s?.director?.music_cue?.curve).filter(Boolean);
+  const sfxTypes = scenes.flatMap((s) => (s?.director?.sfx_cues || []).map((c) => c?.type)).filter(Boolean);
+  const primaryPersona = vs.primary_persona || dp.voice_persona || `${meta.dialect || state.dialect || "ms"}_${meta.archetype || state.archetype || "doc"}`;
+  const platId = meta.platform || state.platform || "instagram_reels";
+  const aspect = meta.aspect_ratio || PLATFORM_DEFAULT_ASPECT[platId] || state.aspect || "9:16";
+
+  const director_dna = {
+    era_mode_distribution: extractCountMap(eraModes),
+    primary_era_mode: topKey(extractCountMap(eraModes), "timeless"),
+    camera_move_distribution: extractCountMap(cameraMoves),
+    preferred_camera_move: topKey(extractCountMap(cameraMoves), "push_in"),
+    camera_move_pool: Object.keys(extractCountMap(cameraMoves)),
+    transition_preferences: extractCountMap(transitions),
+    preferred_transition: topKey(extractCountMap(transitions), "crossfade"),
+    transition_pool: Object.keys(extractCountMap(transitions)).filter((t) => t !== "hard_cut"),
+    preferred_elements: [],
+    custom_rules: [],
+    visual_mode_mix: extractCountMap(visualModes),
+    preferred_visual_mode: topKey(extractCountMap(visualModes), "archival_photo"),
+    music_cue_profile: extractCountMap(musicCurves),
+    sfx_cues_style: extractCountMap(sfxTypes),
+    voice_direction_baseline: {
+      primary_persona: primaryPersona,
+      dynamics: vs.dynamics || dp.voice_dynamics || "balanced",
+      avg_speed: scenes[0]?.director?.voice_direction?.speed || 1.0,
+    },
+  };
+
+  return {
+    id: `id_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    name: String(name || "").trim() || `أسلوب ${project?.title || "فيديو"}`,
+    created_at: new Date().toISOString(),
+    source: "from_video",
+    source_title: project?.title || meta.title || "",
+    style: meta.style || project?.style || state.style,
+    platform: platId,
+    aspect,
+    dialect: meta.dialect || state.dialect || "ms",
+    archetype: meta.archetype || state.archetype || "doc",
+    voice_persona: primaryPersona,
+    mood: audio.music_mood || meta.music_mood || state.mood || "documentary_drone",
+    bpm: Number(audio.bpm || meta.bpm || state.bpm) || 100,
+    sfx_intensity: audio.sfx_intensity || meta.sfx_intensity || state.sfxIntensity || "subtle",
+    rhythm: meta.rhythm || state.rhythm || "balanced",
+    multi_speaker: Boolean(meta.multi_speaker),
+    cast_preset: meta.cast_preset || state.castPreset || "host_guest",
+    cast: Array.isArray(meta.cast) && meta.cast.length ? meta.cast.map((c) => ({ ...c })) : [],
+    archive_resources: meta.archive_resources ? { ...meta.archive_resources } : getArchiveResourcesConfig(),
+    active_skills: Array.isArray(dp.active_skills) && dp.active_skills.length ? dp.active_skills : getCurrentSkillIds(),
+    visual_tokens: meta.visual_tokens || dp.identity_applied?.visual_tokens || {
+      palette: meta.style || state.style,
+      bg: dp.bg || null,
+      accent: dp.accent || "auto",
+      accent2: dp.accent2 || null,
+      ink: dp.ink || null,
+      font: "Tajawal / Cairo",
+      film_grain: Number.isFinite(Number(dp.grain)) ? Number(dp.grain) : 0.12,
+      vignette: Number.isFinite(Number(dp.vignette)) ? Number(dp.vignette) : 0.72,
+      grade: dp.grade || dp.style_skill?.grade || "default",
+    },
+    writing_notes: String(writingNotes || meta.writing_notes || "").trim(),
+    director_dna,
+  };
+}
+function applyIdentity(identityId) {
+  const idObj = (state.identities || []).find((x) => x.id === identityId);
+  if (!idObj) return false;
+  state.activeIdentityId = idObj.id;
+  state.activeIdentityDna = JSON.parse(JSON.stringify(idObj));
+  state.style = idObj.style || state.style;
+  state.platform = idObj.platform || state.platform;
+  state.aspect = idObj.aspect || PLATFORM_DEFAULT_ASPECT[state.platform] || state.aspect;
+  state.dialect = idObj.dialect || state.dialect;
+  state.archetype = idObj.archetype || state.archetype;
+  state.mood = idObj.mood || state.mood;
+  state.bpm = Number(idObj.bpm) || state.bpm || 100;
+  state.sfxIntensity = idObj.sfx_intensity || state.sfxIntensity || "subtle";
+  state.rhythm = idObj.rhythm || state.rhythm || "balanced";
+  if (idObj.cast_preset) state.castPreset = idObj.cast_preset;
+  if (Array.isArray(idObj.cast) && idObj.cast.length) state.cast = idObj.cast.map((c) => ({ ...c }));
+  if (idObj.archive_resources) {
+    state.archive_resources = { ...idObj.archive_resources };
+    const enEl = document.getElementById("archiveEnabled");
+    const phEl = document.getElementById("archivePhotos");
+    const vdEl = document.getElementById("archiveVideos");
+    const sub = document.getElementById("archiveSubToggles");
+    if (enEl) enEl.checked = Boolean(idObj.archive_resources.enabled);
+    if (phEl) { phEl.checked = Boolean(idObj.archive_resources.include_photos); phEl.disabled = !idObj.archive_resources.enabled; }
+    if (vdEl) { vdEl.checked = Boolean(idObj.archive_resources.include_videos); vdEl.disabled = !idObj.archive_resources.enabled; }
+    if (sub) sub.classList.toggle("hidden", !idObj.archive_resources.enabled);
+  }
+  document.querySelectorAll(".style-card").forEach((c) => {
+    c.classList.toggle("active", (c.dataset.style || c.dataset.id) === state.style);
+  });
+  ["platform", "aspect", "dialect", "archetype", "mood"].forEach((k) => {
+    try { renderCustomDropdown(k); } catch (_) {}
+  });
+  if (typeof renderCastPanel === "function") try { renderCastPanel(); } catch (_) {}
+  document.querySelectorAll(".rhythm-btn").forEach((b) => {
+    b.classList.toggle("active", (b.dataset.rhythm || "balanced") === state.rhythm);
+  });
+  if (typeof renderActiveDirectorSkills === "function") renderActiveDirectorSkills();
+  renderSavedIdentities();
+  if (typeof showToast === "function") showToast(`تم تطبيق الهوية: ${idObj.name}`);
+  return true;
+}
+function renameIdentity(identityId, newName) {
+  const clean = String(newName || "").trim();
+  if (!clean) return false;
+  const item = (state.identities || []).find((x) => x.id === identityId);
+  if (!item) return false;
+  item.name = clean;
+  if (state.activeIdentityId === identityId && state.activeIdentityDna) {
+    state.activeIdentityDna.name = clean;
+  }
+  persistIdentities();
+  renderSavedIdentities();
+  return true;
+}
+function deleteIdentity(identityId) {
+  state.identities = (state.identities || []).filter((x) => x.id !== identityId);
+  if (state.activeIdentityId === identityId) {
+    state.activeIdentityId = null;
+    state.activeIdentityDna = null;
+  }
+  persistIdentities();
+  renderSavedIdentities();
+}
+function renderSavedIdentities() {
+  const host = document.getElementById("savedIdentitiesList");
+  if (!host) return;
+  const list = state.identities || [];
+  if (list.length === 0) {
+    host.innerHTML = `<span class="identity-empty">لا توجد هويات محفوظة بعد — احفظ إعداداتك الحالية أو أسلوب أي فيديو بضغطة واحدة.</span>`;
+    return;
+  }
+  host.innerHTML = list.map((idObj) => `
+    <div class="identity-chip ${state.activeIdentityId === idObj.id ? "active" : ""}" data-identity-id="${escapeHtml(idObj.id)}">
+      <button type="button" class="identity-apply-btn" data-id-apply="${escapeHtml(idObj.id)}">${escapeHtml(idObj.name)}</button>
+      <span class="identity-src-tag">${idObj.source === "from_video" ? "🎬" : "⚙"}</span>
+      <button type="button" class="identity-icon-btn" data-id-edit="${escapeHtml(idObj.id)}" title="تعديل كامل">تعديل</button>
+      <button type="button" class="identity-icon-btn" data-id-rename="${escapeHtml(idObj.id)}" title="إعادة تسمية">✎</button>
+      <button type="button" class="identity-icon-btn" data-id-del="${escapeHtml(idObj.id)}" title="حذف">×</button>
+    </div>
+  `).join("");
+
+  host.querySelectorAll("[data-id-apply]").forEach((btn) => {
+    btn.addEventListener("click", () => applyIdentity(btn.dataset.idApply));
+  });
+  host.querySelectorAll("[data-id-edit]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openEditIdentityModal(btn.dataset.idEdit);
+    });
+  });
+  host.querySelectorAll("[data-id-rename]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openIdentityModal("rename", null, btn.dataset.idRename);
+    });
+  });
+  host.querySelectorAll("[data-id-del]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      deleteIdentity(btn.dataset.idDel);
+    });
+  });
+}
+function openIdentityModal(mode = "manual", project = null, renameId = null) {
+  const modal = document.getElementById("identityModal");
+  if (!modal) return;
+  __identityModalCtx = { mode, project, renameId };
+  const titleEl = document.getElementById("identityModalTitle");
+  const nameIn = document.getElementById("identityNameInput");
+  const notesIn = document.getElementById("identityNotesInput");
+  const hint = document.getElementById("identityModalSourceHint");
+  if (mode === "rename") {
+    const existing = (state.identities || []).find((x) => x.id === renameId);
+    if (!existing) return;
+    titleEl.textContent = "إعادة تسمية الهوية";
+    nameIn.value = existing.name || "";
+    notesIn.value = existing.writing_notes || "";
+    hint.textContent = existing.source === "from_video" ? "المصدر: أسلوب فيديو محفوظ" : "المصدر: إعدادات يدوية";
+  } else if (mode === "from_video") {
+    titleEl.textContent = "حفظ أسلوب هذا الفيديو كهوية";
+    nameIn.value = project?.title ? `أسلوب ${project.title}`.slice(0, 48) : "";
+    notesIn.value = project?.scene_json?.meta?.writing_notes || "";
+    hint.textContent = "سيتم حفظ البصمة الكاملة للمخرج (الصوت، الكاميرا، الانتقالات، الإيقاع، الألوان، والمقاس).";
+  } else {
+    titleEl.textContent = "حفظ الإعدادات الحالية كهوية";
+    nameIn.value = "";
+    notesIn.value = "";
+    hint.textContent = `سيتم حفظ: ${state.platform} · ${state.aspect} · ${state.style} · ${state.dialect}`;
+  }
+  modal.classList.remove("hidden");
+  setTimeout(() => nameIn?.focus(), 30);
+}
+function closeIdentityModal() {
+  document.getElementById("identityModal")?.classList.add("hidden");
+}
+function confirmIdentityModal() {
+  const name = (document.getElementById("identityNameInput")?.value || "").trim();
+  const notes = (document.getElementById("identityNotesInput")?.value || "").trim();
+  if (!name) return;
+  if (__identityModalCtx.mode === "rename" && __identityModalCtx.renameId) {
+    const item = (state.identities || []).find((x) => x.id === __identityModalCtx.renameId);
+    if (item) {
+      item.name = name;
+      item.writing_notes = notes;
+      if (state.activeIdentityId === item.id && state.activeIdentityDna) {
+        state.activeIdentityDna.name = name;
+        state.activeIdentityDna.writing_notes = notes;
+      }
+      persistIdentities();
+      renderSavedIdentities();
+    }
+  } else {
+    const dna = __identityModalCtx.mode === "from_video"
+      ? buildIdentityDnaFromVideo(__identityModalCtx.project || state.project, name, notes)
+      : buildIdentityDnaFromState(name, notes);
+    state.identities.unshift(dna);
+    state.activeIdentityId = dna.id;
+    state.activeIdentityDna = JSON.parse(JSON.stringify(dna));
+    persistIdentities();
+    renderSavedIdentities();
+    if (typeof showToast === "function") showToast(`تم حفظ الهوية: ${dna.name}`);
+  }
+  closeIdentityModal();
+}
+function exportIdentitiesJson() {
+  const blob = new Blob([JSON.stringify({ version: 1, exported_at: new Date().toISOString(), identities: state.identities || [] }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "studioflow-identities.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+
+let __editingIdentityId = null;
+
+function ensureDirectorDna(idObj) {
+  if (!idObj.director_dna || typeof idObj.director_dna !== "object") {
+    idObj.director_dna = {
+      era_mode_distribution: {},
+      camera_move_distribution: {},
+      camera_move_pool: [],
+      transition_preferences: {},
+      transition_pool: [],
+      visual_mode_mix: {},
+      music_cue_profile: {},
+      sfx_cues_style: {},
+      preferred_elements: [],
+      custom_rules: [],
+    };
+  }
+  if (!Array.isArray(idObj.director_dna.preferred_elements)) idObj.director_dna.preferred_elements = [];
+  if (!Array.isArray(idObj.director_dna.custom_rules)) idObj.director_dna.custom_rules = [];
+  if (!idObj.director_dna.visual_mode_mix || typeof idObj.director_dna.visual_mode_mix !== "object") idObj.director_dna.visual_mode_mix = {};
+  return idObj.director_dna;
+}
+
+function mergeSceneIntoIdentity(identityId, sceneObj, label = "") {
+  const idObj = (state.identities || []).find((x) => x.id === identityId);
+  if (!idObj || !sceneObj) return false;
+  const dd = ensureDirectorDna(idObj);
+  const d = sceneObj.director || sceneObj;
+  const entry = {
+    id: `el_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    label: String(label || d.visual_mode || "عنصر مدمج").trim(),
+    visual_mode: d.visual_mode || sceneObj.visual_mode || null,
+    camera_move: d.camera_move || null,
+    transition_in: d.transition_in || null,
+    sfx_cues: Array.isArray(d.sfx_cues) ? d.sfx_cues.map((c) => (typeof c === "string" ? c : c?.type)).filter(Boolean) : [],
+    music_cue: d.music_cue?.curve || (typeof d.music_cue === "string" ? d.music_cue : null),
+    added_at: new Date().toISOString(),
+  };
+  dd.preferred_elements.push(entry);
+  if (entry.visual_mode) {
+    dd.visual_mode_mix[entry.visual_mode] = (dd.visual_mode_mix[entry.visual_mode] || 0) + 1;
+  }
+  if (entry.camera_move && !dd.camera_move_pool.includes(entry.camera_move)) dd.camera_move_pool.push(entry.camera_move);
+  if (entry.transition_in && entry.transition_in !== "hard_cut" && !dd.transition_pool.includes(entry.transition_in)) dd.transition_pool.push(entry.transition_in);
+  if (state.activeIdentityId === idObj.id) state.activeIdentityDna = JSON.parse(JSON.stringify(idObj));
+  persistIdentities();
+  renderSavedIdentities();
+  if (__editingIdentityId === idObj.id) renderEditMergedList(idObj);
+  return entry;
+}
+
+function addCustomRuleToIdentity(identityId, ruleText) {
+  const clean = String(ruleText || "").trim();
+  if (!clean) return false;
+  const idObj = (state.identities || []).find((x) => x.id === identityId);
+  if (!idObj) return false;
+  const dd = ensureDirectorDna(idObj);
+  dd.custom_rules.push(clean);
+  if (state.activeIdentityId === idObj.id) state.activeIdentityDna = JSON.parse(JSON.stringify(idObj));
+  persistIdentities();
+  if (__editingIdentityId === idObj.id) renderEditMergedList(idObj);
+  return true;
+}
+
+function removePreferredElementFromIdentity(identityId, elementIdOrIdx, kind = "element") {
+  const idObj = (state.identities || []).find((x) => x.id === identityId);
+  if (!idObj) return false;
+  const dd = ensureDirectorDna(idObj);
+  if (kind === "rule") {
+    const idx = Number(elementIdOrIdx);
+    if (Number.isInteger(idx) && idx >= 0) dd.custom_rules.splice(idx, 1);
+  } else {
+    dd.preferred_elements = dd.preferred_elements.filter((el) => el.id !== elementIdOrIdx);
+  }
+  if (state.activeIdentityId === idObj.id) state.activeIdentityDna = JSON.parse(JSON.stringify(idObj));
+  persistIdentities();
+  if (__editingIdentityId === idObj.id) renderEditMergedList(idObj);
+  return true;
+}
+
+function renderEditMergedList(idObj) {
+  const host = document.getElementById("idEditMergedList");
+  if (!host || !idObj) return;
+  const dd = ensureDirectorDna(idObj);
+  const elHtml = dd.preferred_elements.map((el) => `
+    <span class="merged-el-pill" data-el-id="${escapeHtml(el.id)}">
+      🎬 ${escapeHtml(el.label || el.visual_mode || "مشهد")} (${escapeHtml(el.camera_move || "-")})
+      <button type="button" data-rm-el="${escapeHtml(el.id)}" title="إزالة">×</button>
+    </span>
+  `).join("");
+  const ruleHtml = dd.custom_rules.map((r, i) => `
+    <span class="merged-el-pill" data-rule-idx="${i}">
+      📌 ${escapeHtml(r)}
+      <button type="button" data-rm-rule="${i}" title="إزالة">×</button>
+    </span>
+  `).join("");
+  host.innerHTML = elHtml + ruleHtml || `<span class="identity-empty">لا توجد عناصر أو قواعد مدمجة بعد.</span>`;
+  host.querySelectorAll("[data-rm-el]").forEach((b) => {
+    b.addEventListener("click", () => removePreferredElementFromIdentity(idObj.id, b.dataset.rmEl, "element"));
+  });
+  host.querySelectorAll("[data-rm-rule]").forEach((b) => {
+    b.addEventListener("click", () => removePreferredElementFromIdentity(idObj.id, b.dataset.rmRule, "rule"));
+  });
+}
+
+function openEditIdentityModal(identityId) {
+  const idObj = (state.identities || []).find((x) => x.id === identityId);
+  const modal = document.getElementById("identityEditModal");
+  if (!idObj || !modal) return;
+  __editingIdentityId = idObj.id;
+  const vt = idObj.visual_tokens || {};
+  const dd = ensureDirectorDna(idObj);
+  document.getElementById("idEditName").value = idObj.name || "";
+  document.getElementById("idEditStyle").value = idObj.style || "";
+  document.getElementById("idEditPlatform").value = idObj.platform || "";
+  document.getElementById("idEditAspect").value = idObj.aspect || "9:16";
+  document.getElementById("idEditDialect").value = idObj.dialect || "ms";
+  document.getElementById("idEditArchetype").value = idObj.archetype || "doc";
+  document.getElementById("idEditVoicePersona").value = idObj.voice_persona || `${idObj.dialect || "ms"}_${idObj.archetype || "doc"}`;
+  document.getElementById("idEditRhythm").value = idObj.rhythm || "balanced";
+  document.getElementById("idEditMood").value = idObj.mood || "";
+  document.getElementById("idEditBpm").value = Number(idObj.bpm) || 100;
+  document.getElementById("idEditSfx").value = idObj.sfx_intensity || "subtle";
+  document.getElementById("idEditAccent").value = vt.accent || "";
+  document.getElementById("idEditBg").value = vt.bg || "";
+  document.getElementById("idEditFont").value = vt.font || "Tajawal / Cairo";
+  document.getElementById("idEditGrain").value = Number.isFinite(Number(vt.film_grain)) ? Number(vt.film_grain) : 0.1;
+  document.getElementById("idEditCamPool").value = (dd.camera_move_pool || []).join(", ");
+  document.getElementById("idEditTransPool").value = (dd.transition_pool || []).join(", ");
+  document.getElementById("idEditNotes").value = idObj.writing_notes || "";
+  renderEditMergedList(idObj);
+  modal.classList.remove("hidden");
+}
+
+function closeEditIdentityModal() {
+  document.getElementById("identityEditModal")?.classList.add("hidden");
+  __editingIdentityId = null;
+}
+
+function saveEditIdentityModal() {
+  const idObj = (state.identities || []).find((x) => x.id === __editingIdentityId);
+  if (!idObj) return;
+  const dd = ensureDirectorDna(idObj);
+  idObj.name = (document.getElementById("idEditName").value || "").trim() || idObj.name;
+  idObj.style = (document.getElementById("idEditStyle").value || "").trim() || idObj.style;
+  idObj.platform = (document.getElementById("idEditPlatform").value || "").trim() || idObj.platform;
+  idObj.aspect = document.getElementById("idEditAspect").value || idObj.aspect;
+  idObj.dialect = (document.getElementById("idEditDialect").value || "").trim() || idObj.dialect;
+  idObj.archetype = (document.getElementById("idEditArchetype").value || "").trim() || idObj.archetype;
+  idObj.voice_persona = (document.getElementById("idEditVoicePersona").value || "").trim() || `${idObj.dialect}_${idObj.archetype}`;
+  idObj.rhythm = document.getElementById("idEditRhythm").value || idObj.rhythm;
+  idObj.mood = (document.getElementById("idEditMood").value || "").trim() || idObj.mood;
+  idObj.bpm = Math.max(60, Math.min(160, Number(document.getElementById("idEditBpm").value) || idObj.bpm || 100));
+  idObj.sfx_intensity = document.getElementById("idEditSfx").value || idObj.sfx_intensity;
+  idObj.writing_notes = (document.getElementById("idEditNotes").value || "").trim();
+  idObj.visual_tokens = {
+    ...(idObj.visual_tokens || {}),
+    accent: (document.getElementById("idEditAccent").value || "").trim() || "auto",
+    bg: (document.getElementById("idEditBg").value || "").trim() || null,
+    font: (document.getElementById("idEditFont").value || "").trim() || "Tajawal / Cairo",
+    film_grain: Math.max(0, Math.min(0.6, Number(document.getElementById("idEditGrain").value) || 0)),
+  };
+  dd.camera_move_pool = (document.getElementById("idEditCamPool").value || "").split(",").map((s) => s.trim()).filter(Boolean);
+  dd.transition_pool = (document.getElementById("idEditTransPool").value || "").split(",").map((s) => s.trim()).filter(Boolean);
+  if (state.activeIdentityId === idObj.id) {
+    state.activeIdentityDna = JSON.parse(JSON.stringify(idObj));
+    applyIdentity(idObj.id);
+  }
+  persistIdentities();
+  renderSavedIdentities();
+  closeEditIdentityModal();
+  if (typeof showToast === "function") showToast(`تم تحديث الهوية: ${idObj.name}`);
+}
+
+window.__STUDIOFLOW_IDENTITIES__ = {
+  openEditIdentityModal,
+  saveEditIdentityModal,
+  mergeSceneIntoIdentity,
+  addCustomRuleToIdentity,
+  removePreferredElementFromIdentity,
+};
+
+function bindIdentitiesUI() {
+  loadIdentitiesFromStorage();
+  renderSavedIdentities();
+  document.getElementById("btnSaveIdentity")?.addEventListener("click", () => openIdentityModal("manual"));
+  document.getElementById("btnSaveVideoIdentity")?.addEventListener("click", () => openIdentityModal("from_video", state.project));
+  document.getElementById("btnCloseIdentityModal")?.addEventListener("click", closeIdentityModal);
+  document.getElementById("btnCancelIdentityModal")?.addEventListener("click", closeIdentityModal);
+  document.getElementById("btnConfirmSaveIdentity")?.addEventListener("click", confirmIdentityModal);
+  document.getElementById("btnCloseEditIdentityModal")?.addEventListener("click", closeEditIdentityModal);
+  document.getElementById("btnCancelEditIdentity")?.addEventListener("click", closeEditIdentityModal);
+  document.getElementById("btnConfirmEditIdentity")?.addEventListener("click", saveEditIdentityModal);
+  document.getElementById("btnAddIdentityRule")?.addEventListener("click", () => {
+    const inp = document.getElementById("idEditNewRuleInput");
+    if (inp && inp.value.trim() && __editingIdentityId) {
+      addCustomRuleToIdentity(__editingIdentityId, inp.value.trim());
+      inp.value = "";
+    }
+  });
+  document.getElementById("btnExportIdentities")?.addEventListener("click", exportIdentitiesJson);
+  document.getElementById("btnImportIdentities")?.addEventListener("click", () => document.getElementById("importIdentitiesFile")?.click());
+  document.getElementById("importIdentitiesFile")?.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      const arr = Array.isArray(data) ? data : (Array.isArray(data?.identities) ? data.identities : []);
+      if (arr.length) {
+        const existingIds = new Set(state.identities.map((x) => x.id));
+        for (const item of arr) {
+          if (item && item.id && item.name && !existingIds.has(item.id)) state.identities.push(item);
+        }
+        persistIdentities();
+        renderSavedIdentities();
+        if (typeof showToast === "function") showToast(`تم استيراد ${arr.length} هوية`);
+      }
+    } catch {}
+    e.target.value = "";
+  });
+}
+if (typeof document !== "undefined") {
+  document.addEventListener("DOMContentLoaded", () => setTimeout(bindIdentitiesUI, 70));
 }

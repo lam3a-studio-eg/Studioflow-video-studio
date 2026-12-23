@@ -731,3 +731,141 @@ html, body {
 }
 .archive-sub-row label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .archive-sub-row.hidden { display: none; }
+
+/* v8.3 Saved Channel Identities */
+.identities-panel {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.identities-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.identities-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.btn-xs {
+  padding: 4px 10px;
+  font-size: 11px;
+  border-radius: 8px;
+}
+.identities-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.identity-empty {
+  font-size: 12px;
+  color: var(--muted, #94a3b8);
+}
+.identity-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 12px;
+  color: #f8fafc;
+}
+.identity-chip.active {
+  border-color: rgba(180, 255, 57, 0.85);
+  background: rgba(180, 255, 57, 0.14);
+}
+.identity-apply-btn {
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+}
+.identity-src-tag {
+  font-size: 10px;
+  opacity: 0.78;
+}
+.identity-icon-btn {
+  background: none;
+  border: 0;
+  color: var(--muted, #cbd5e1);
+  cursor: pointer;
+  font-size: 12px;
+  padding: 0 2px;
+}
+.identity-icon-btn:hover { color: #fff; }
+.identity-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  background: rgba(4, 7, 12, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.identity-modal-backdrop.hidden { display: none; }
+.identity-modal {
+  width: 100%;
+  max-width: 440px;
+  border-radius: 18px;
+  background: #0f172a;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  padding: 18px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+}
+.identity-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.identity-modal-head h3 { margin: 0; font-size: 16px; }
+.identity-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.identity-modal-body input,
+.identity-modal-body textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: #f8fafc;
+  padding: 10px 12px;
+  font: inherit;
+}
+.identity-modal-foot {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+.identity-modal-wide { max-width: 680px; width: 94vw; max-height: 88vh; display: flex; flex-direction: column; }
+.identity-edit-body { overflow-y: auto; max-height: 68vh; }
+.identity-edit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+.identity-edit-grid input, .identity-edit-grid select, #idEditNewRuleInput { width: 100%; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); border-radius: 8px; padding: 6px 8px; color: #f8fafc; font-size: 12px; }
+.merged-el-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.merged-el-pill { display: inline-flex; align-items: center; gap: 6px; background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.35); border-radius: 999px; padding: 3px 10px; font-size: 11px; color: #e0f2fe; }
+.merged-el-pill button { background: none; border: none; color: #fca5a5; cursor: pointer; font-weight: 700; padding: 0 2px; }
+.merged-add-row { display: flex; gap: 8px; align-items: center; }
+.mt-8 { margin-top: 8px; }
+
+.director-skill-chip.idea { border-color: rgba(180,255,57,0.55); background: rgba(180,255,57,0.12); color: #eaffb8; }
+.director-skill-chip.audio { border-color: rgba(167,139,250,0.5); background: rgba(167,139,250,0.14); color: #ede9fe; }
+.director-skill-chip .chip-src { font-size: 9px; opacity: 0.72; margin-right: 4px; font-weight: 600; }

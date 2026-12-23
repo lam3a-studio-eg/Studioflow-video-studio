@@ -244,7 +244,7 @@
   body[data-platform="tiktok"] .captions-box { bottom: 26% !important; left: 6% !important; right: 16% !important; width: auto !important; max-width: none !important; }
   body[data-platform="tiktok"] .captions-inner { font-size: 32px !important; padding: 12px 20px !important; line-height: 1.42 !important; max-width: 100% !important; }
   body[data-platform="tiktok"] #docTimeline { bottom: 39.5% !important; left: 6% !important; right: 16% !important; }
-  body[data-platform="tiktok"] #heroStage { padding: 15% 16% 46% 6% !important; }
+  body[data-platform="tiktok"] #heroStage { padding: 14% 16% 44% 6% !important; }
   body[data-platform="tiktok"] .top-bar { top: 11% !important; left: 6% !important; right: 16% !important; }
   body[data-platform="tiktok"] .progress-track { bottom: 24% !important; left: 6% !important; right: 16% !important; }
 
@@ -256,7 +256,7 @@
   body[data-platform="instagram_reels"] #docTimeline,
   body[data-platform="facebook_reels"] #docTimeline { bottom: 37.5% !important; left: 6% !important; right: 15% !important; }
   body[data-platform="instagram_reels"] #heroStage,
-  body[data-platform="facebook_reels"] #heroStage { padding: 15% 15% 44% 6% !important; }
+  body[data-platform="facebook_reels"] #heroStage { padding: 14% 15% 42% 6% !important; }
   body[data-platform="instagram_reels"] .top-bar,
   body[data-platform="facebook_reels"] .top-bar { top: 12% !important; left: 6% !important; right: 15% !important; }
   body[data-platform="instagram_reels"] .progress-track,
@@ -266,18 +266,18 @@
   body[data-platform="youtube_shorts"] .captions-box { bottom: 23% !important; left: 6% !important; right: 15% !important; width: auto !important; max-width: none !important; }
   body[data-platform="youtube_shorts"] .captions-inner { font-size: 32px !important; padding: 12px 20px !important; line-height: 1.42 !important; max-width: 100% !important; }
   body[data-platform="youtube_shorts"] #docTimeline { bottom: 36.5% !important; left: 6% !important; right: 15% !important; }
-  body[data-platform="youtube_shorts"] #heroStage { padding: 14% 15% 43% 6% !important; }
+  body[data-platform="youtube_shorts"] #heroStage { padding: 13% 15% 41% 6% !important; }
   body[data-platform="youtube_shorts"] .top-bar { top: 10% !important; left: 6% !important; right: 15% !important; }
   body[data-platform="youtube_shorts"] .progress-track { bottom: 21% !important; left: 6% !important; right: 15% !important; }
 
   body[data-platform="tiktok"] #visualHost,
   body[data-platform="instagram_reels"] #visualHost,
   body[data-platform="facebook_reels"] #visualHost,
-  body[data-platform="youtube_shorts"] #visualHost { justify-content: flex-end !important; }
+  body[data-platform="youtube_shorts"] #visualHost { justify-content: center !important; }
   body[data-platform="tiktok"] #visualHost > *,
   body[data-platform="instagram_reels"] #visualHost > *,
   body[data-platform="facebook_reels"] #visualHost > *,
-  body[data-platform="youtube_shorts"] #visualHost > * { transform: scale(0.86); transform-origin: center bottom; }
+  body[data-platform="youtube_shorts"] #visualHost > * { transform: scale(0.82); transform-origin: center center; }
 
   /* Feed 4:5: Instagram Feed, Facebook Feed, LinkedIn */
   body[data-platform="instagram_feed"] .top-bar,
@@ -297,7 +297,8 @@
   /* Landscape 16:9: YouTube & X */
   body[data-platform="youtube"] .top-bar { top: 6% !important; left: 5% !important; right: 5% !important; }
   body[data-platform="youtube"] .captions-box { bottom: 8% !important; left: 5% !important; right: 5% !important; }
-  body[data-platform="youtube"] #docTimeline { bottom: 18% !important; left: 5% !important; right: 5% !important; }
+  body[data-platform="youtube"] #docTimeline { bottom: 15.5% !important; left: 5% !important; right: 5% !important; }
+  body[data-platform="youtube"] #heroStage { padding: 10% 6% 24% 6% !important; }
   body[data-platform="youtube"] .progress-track { bottom: 3% !important; left: 5% !important; right: 5% !important; }
 
   body[data-platform="x_twitter"] .top-bar { top: 6% !important; left: 6% !important; right: 6% !important; }
@@ -310,6 +311,76 @@
     background: radial-gradient(ellipse at 48% 44%, transparent 46%, rgba(4, 6, 10, 0.72) 100%) !important;
   }
 
+
+  /* v8.4 Visual QA Gate Polish (verified): clear top-bar & captions, never break Arabic words */
+  .chapter-badge, .pill { white-space: nowrap !important; flex-shrink: 0 !important; }
+  body:not(.landscape) #heroStage {
+    top: 20% !important;
+    bottom: 31% !important;
+    height: auto !important;
+    left: 4% !important;
+    right: 4% !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  body:not(.landscape) #heroStage > div {
+    max-width: 100% !important;
+    transform-origin: center center !important;
+  }
+  @media (max-width: 640px) {
+    body:not(.landscape) #heroStage > div {
+      transform: scale(0.84) !important;
+    }
+  }
+  body[data-style="ascii-terminal"] .chapter-badge {
+    font-size: 11px !important;
+    padding: 5px 10px !important;
+    white-space: nowrap !important;
+  }
+  body[data-style="debate-clash"] #heroStage {
+    font-size: 0.9em !important;
+  }
+
+  /* v8.5 Real MP4 QA Fixes: 16:9 landscape card clearance, 4:5 top-pill clearance, glassmorphism word-fit */
+  body.landscape #heroStage {
+    top: 13% !important;
+    bottom: 26% !important;
+    height: auto !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  body.landscape #heroStage > div {
+    transform: scale(0.70) !important;
+    transform-origin: center center !important;
+    max-width: 90% !important;
+  }
+  body[data-style="swiss-editorial"] #heroStage,
+  body[data-style="data-race"] #heroStage,
+  body[data-style="apple-keynote"] #heroStage {
+    top: 18% !important;
+    bottom: 22% !important;
+  }
+  body[data-style="swiss-editorial"] #heroStage > div,
+  body[data-style="data-race"] #heroStage > div,
+  body[data-style="apple-keynote"] #heroStage > div {
+    transform: scale(0.78) !important;
+    transform-origin: center center !important;
+  }
+  body[data-style="glassmorphism-ui"] #heroStage > div {
+    max-width: 94% !important;
+    transform: scale(0.68) !important;
+    transform-origin: center center !important;
+  }
+  body[data-style="glassmorphism-ui"] #heroStage * {
+    font-size: clamp(18px, 4.5vw, 38px) !important;
+    overflow-wrap: anywhere !important;
+  }
+  body[data-style="glassmorphism-ui"] #heroStage {
+    overflow: visible !important;
+  }
   </style>
 </head>
 <body data-style="documentary">
@@ -401,6 +472,19 @@ window.__STUDIO_INIT__ = function (sceneObj, wordsObj, width, height) {
   H = Number(height || SCENE.meta?.height || 1920);
   document.body.classList.toggle("landscape", W > H);
   document.body.dataset.style = String(SCENE.meta?.style || SCENE.meta?.primary_style || "documentary").toLowerCase();
+  // Enforce Saved Channel Identity visual_tokens as live CSS variable overrides
+  const vt = SCENE.meta?.visual_tokens || SCENE.director_plan?.identity_applied?.visual_tokens || SCENE.meta?.identity_dna?.visual_tokens || null;
+  if (vt && typeof vt === "object") {
+    if (vt.bg) document.body.style.setProperty("--bg", vt.bg);
+    if (vt.accent && vt.accent !== "auto") document.body.style.setProperty("--accent", vt.accent);
+    if (vt.accent2) document.body.style.setProperty("--accent2", vt.accent2);
+    if (vt.ink) document.body.style.setProperty("--ink", vt.ink);
+    if (vt.font && vt.font !== "Tajawal / Cairo") document.body.style.fontFamily = vt.font;
+    const grainEl = document.getElementById("grainOverlay");
+    if (grainEl && Number.isFinite(Number(vt.film_grain))) grainEl.style.opacity = String(Math.max(0, Math.min(0.65, Number(vt.film_grain))));
+    const vigEl = document.querySelector(".vignette");
+    if (vigEl && Number.isFinite(Number(vt.vignette))) vigEl.style.opacity = String(Math.max(0, Math.min(1, Number(vt.vignette))));
+  }
   window.__SCENE__ = SCENE;
   window.__WORDS__ = { words: WORDS };
   window.__STUDIO_READY__ = true;
@@ -726,12 +810,98 @@ function renderModernHeroEngine(styleId, s, sIdx, localT, sDur, colors) {
   const p = Math.min(1, Math.max(0, localT / 0.6));
   const ease = 1 - Math.pow(1 - p, 3);
   const kicker = shortLabel(s, 5);
-  return `<div style="width:100%;max-width:900px;position:relative;text-align:center;">
-    <div style="position:absolute;top:-120px;right:-60px;width:320px;height:320px;border-radius:50%;background:${colors.accent};opacity:0.22;filter:blur(70px);"></div>
-    <div style="position:absolute;bottom:-120px;left:-60px;width:300px;height:300px;border-radius:50%;background:${colors.accent2};opacity:0.22;filter:blur(70px);"></div>
-    <div style="position:relative;padding:56px 46px;border-radius:34px;background:rgba(255,255,255,0.06);border:1.5px solid rgba(255,255,255,0.18);backdrop-filter:blur(22px);box-shadow:0 32px 90px rgba(0,0,0,0.48);transform:translateY(${((1 - ease) * 32).toFixed(1)}px) scale(${(0.95 + ease * 0.05).toFixed(3)});">
-      <div style="width:90px;height:8px;border-radius:999px;background:linear-gradient(90deg,${colors.accent},${colors.accent2});margin:0 auto 28px;"></div>
-      <div style="font-size:66px;font-weight:900;line-height:1.25;color:#FFFFFF;">${esc(kicker)}</div>
+  const id = String(styleId || "").toLowerCase();
+
+  // 1. Dark Comedy / Satire — Punchy pop-poster with comic sticker & tilted yellow/pink card
+  if (id === "dark-comedy") {
+    const tilt = -2.2 + Math.sin(localT * 4.5) * 0.9;
+    return `<div style="width:100%;max-width:860px;position:relative;text-align:center;transform:scale(${(0.92 + ease * 0.08).toFixed(3)}) rotate(${tilt.toFixed(2)}deg);">
+      <div style="display:inline-block;padding:10px 26px;border-radius:999px;background:#FACC15;color:#111827;font-size:24px;font-weight:900;border:4px solid #111827;box-shadow:5px 5px 0 #111827;margin-bottom:-22px;position:relative;z-index:2;transform:rotate(3deg);">موقف مصري 100% 😂</div>
+      <div style="background:#FFF8E7;color:#111827;border:6px solid #111827;border-radius:28px;padding:54px 40px 44px;box-shadow:14px 14px 0 ${colors.accent};position:relative;">
+        <div style="font-size:66px;font-weight:900;line-height:1.25;color:#111827;">${esc(kicker)}</div>
+      </div>
+    </div>`;
+  }
+
+  // 2. Audiogram — Circular podcast cover + pulsing 24-bar audio spectrum + live timer
+  if (id === "audiogram") {
+    const bars = Array.from({ length: 24 }, (_, i) => {
+      const h = 18 + Math.round(Math.abs(Math.sin(localT * 6.5 + i * 0.55)) * 78);
+      return `<div style="flex:1;height:${h}px;border-radius:999px;background:linear-gradient(180deg,${colors.accent},${colors.accent2});"></div>`;
+    }).join("");
+    const mm = String(Math.floor(localT / 60)).padStart(2, "0");
+    const ss = String(Math.floor(localT % 60)).padStart(2, "0");
+    return `<div style="width:100%;max-width:780px;display:flex;flex-direction:column;align-items:center;gap:30px;text-align:center;">
+      <div style="width:210px;height:210px;border-radius:50%;background:radial-gradient(circle at 30% 30%,${colors.accent},${colors.accent2} 72%,#0f172a);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 12px rgba(255,255,255,0.06),0 24px 64px rgba(0,0,0,0.6);transform:scale(${(0.98 + 0.03 * Math.sin(localT * 5)).toFixed(3)});">
+        <div style="width:74px;height:74px;border-radius:50%;background:#0b0e14;border:4px solid rgba(255,255,255,0.3);display:flex;align-items:center;justify-content:center;font-size:32px;">🎙️</div>
+      </div>
+      <div style="font-size:46px;font-weight:900;color:#FFFFFF;line-height:1.25;">${esc(kicker)}</div>
+      <div style="width:100%;height:110px;display:flex;align-items:center;gap:8px;padding:0 12px;">${bars}</div>
+      <div style="font-size:24px;font-weight:700;color:${colors.accent};font-variant-numeric:tabular-nums;letter-spacing:2px;">● REC ${mm}:${ss}</div>
+    </div>`;
+  }
+
+  // 3. Manim — Deep navy math chalkboard + live coordinate axes + animated SVG sine curve + E=mc² badge
+  if (id === "manim" || id === "manim-math") {
+    const dash = Math.round(620 * (1 - Math.min(1, localT / 1.4)));
+    return `<div style="width:100%;max-width:960px;background:#0a1220;border:2px solid rgba(56,189,248,0.35);border-radius:22px;padding:34px 40px;box-shadow:0 28px 80px rgba(0,0,0,0.6);position:relative;">
+      <svg viewBox="0 0 800 240" style="width:100%;height:220px;display:block;margin-bottom:14px;">
+        <line x1="40" y1="120" x2="760" y2="120" stroke="rgba(148,163,184,0.38)" stroke-width="2"/>
+        <line x1="400" y1="18" x2="400" y2="222" stroke="rgba(148,163,184,0.38)" stroke-width="2"/>
+        <path d="M 60 120 Q 150 22, 240 120 T 420 120 T 600 120 T 740 120" fill="none" stroke="${colors.accent}" stroke-width="5" stroke-dasharray="620" stroke-dashoffset="${dash}"/>
+        <circle cx="${Math.round(140 + ((localT * 110) % 520))}" cy="${Math.round(120 - Math.sin(((localT * 110) % 520) / 56) * 52)}" r="10" fill="#FACC15"/>
+      </svg>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:24px;">
+        <div style="font-size:48px;font-weight:900;color:#F8FAFC;">${esc(kicker)}</div>
+        <div style="font-family:Georgia,serif;font-size:44px;font-weight:700;color:#FACC15;background:rgba(250,204,21,0.1);border:1.5px solid rgba(250,204,21,0.45);padding:10px 26px;border-radius:14px;direction:ltr;">E = mc²</div>
+      </div>
+    </div>`;
+  }
+
+  // 4. Isometric 3D — 3-layer exploded isometric architecture stack with depth shadows
+  if (id === "isometric-3d") {
+    const floatY = Math.sin(localT * 2.6) * 8;
+    const layer = (bg, label, tz, idx) => `<div style="position:relative;width:360px;height:120px;margin:${idx === 0 ? "0" : "-46px"} auto 0;transform:rotateX(56deg) rotateZ(-36deg) translateZ(${tz}px) translateY(${(floatY * (idx - 1) * 0.6).toFixed(1)}px);border-radius:20px;background:${bg};border:2px solid rgba(255,255,255,0.4);box-shadow:0 22px 44px rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;color:#FFFFFF;">${label}</div>`;
+    return `<div style="width:100%;max-width:860px;display:flex;flex-direction:column;align-items:center;gap:34px;perspective:980px;">
+      <div style="padding:26px 0 32px;transform-style:preserve-3d;">
+        ${layer(`linear-gradient(135deg,${colors.accent},${colors.accent2})`, "API / Edge", 30, 0)}
+        ${layer("linear-gradient(135deg,#0f172a,#1e293b)", "Core Engine", 10, 1)}
+        ${layer("linear-gradient(135deg,#134e4a,#0f766e)", "Data Store", -10, 2)}
+      </div>
+      <div style="font-size:50px;font-weight:900;color:#FFFFFF;text-align:center;">${esc(kicker)}</div>
+    </div>`;
+  }
+
+  // 5. Apple Launch / Apple Keynote — Frameless obsidian void with silver radial spotlight
+  if (id === "apple-launch" || id === "apple-keynote") {
+    return `<div style="width:100%;max-width:1000px;position:relative;text-align:center;transform:translateY(${((1 - ease) * 26).toFixed(1)}px);opacity:${(0.4 + ease * 0.6).toFixed(2)};">
+      <div style="font-size:24px;font-weight:600;color:${colors.accent};letter-spacing:3px;text-transform:uppercase;margin-bottom:18px;direction:ltr;">PRO SERIES • KEYNOTE</div>
+      <div style="font-size:84px;font-weight:900;line-height:1.18;background:linear-gradient(180deg,#FFFFFF 25%,#94A3B8 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">${esc(kicker)}</div>
+      <div style="width:180px;height:3px;background:linear-gradient(90deg,transparent,${colors.accent},transparent);margin:32px auto 0;"></div>
+    </div>`;
+  }
+
+  // 6. Kinetic Promo / Shotcraft — Frameless dynamic poster with giant background index & accent slash
+  if (id === "kinetic-promo" || id === "shotcraft") {
+    const idxNum = String(sIdx + 1).padStart(2, "0");
+    return `<div style="width:100%;max-width:960px;position:relative;text-align:right;padding:24px 44px;border-right:10px solid ${colors.accent};transform:translateX(${((1 - ease) * 44).toFixed(1)}px);">
+      <div style="position:absolute;left:24px;top:-70px;font-size:210px;font-weight:900;color:${colors.accent};opacity:0.12;line-height:1;pointer-events:none;font-variant-numeric:tabular-nums;">${idxNum}</div>
+      <div style="font-size:24px;font-weight:800;color:${colors.accent};letter-spacing:2px;margin-bottom:14px;direction:ltr;">${id === "shotcraft" ? "CINEMATIC // CUT" : "KINETIC // BEAT"}</div>
+      <div style="font-size:74px;font-weight:900;line-height:1.2;color:#FFFFFF;">${esc(kicker)}</div>
+    </div>`;
+  }
+
+  // 7. Glassmorphism UI — Distinct translucent layered UI window with top traffic lights
+  return `<div style="width:100%;max-width:860px;position:relative;text-align:right;transform:translateY(${((1 - ease) * 28).toFixed(1)}px) scale(${(0.95 + ease * 0.05).toFixed(3)});">
+    <div style="position:absolute;top:-90px;right:-40px;width:280px;height:280px;border-radius:50%;background:${colors.accent};opacity:0.32;filter:blur(64px);"></div>
+    <div style="position:absolute;bottom:-90px;left:-40px;width:260px;height:260px;border-radius:50%;background:${colors.accent2};opacity:0.32;filter:blur(64px);"></div>
+    <div style="position:relative;border-radius:30px;background:rgba(255,255,255,0.09);border:1.5px solid rgba(255,255,255,0.28);backdrop-filter:blur(26px);box-shadow:0 32px 90px rgba(0,0,0,0.48);overflow:hidden;">
+      <div style="display:flex;align-items:center;gap:10px;padding:18px 26px;border-bottom:1px solid rgba(255,255,255,0.14);direction:ltr;">
+        <span style="width:14px;height:14px;border-radius:50%;background:#fb7185;"></span>
+        <span style="width:14px;height:14px;border-radius:50%;background:#fbbf24;"></span>
+        <span style="width:14px;height:14px;border-radius:50%;background:#34d399;"></span>
+      </div>
+      <div style="padding:48px 44px;font-size:62px;font-weight:900;line-height:1.25;color:#FFFFFF;">${esc(kicker)}</div>
     </div>
   </div>`;
 }
@@ -845,7 +1015,7 @@ window.__setTime = function (tSec) {
   }
   const tlSafe = document.getElementById("docTimeline");
   if (tlSafe) {
-    tlSafe.style.bottom = `${isTightVert ? Math.min(41, capBottomPct + 13.5) : isVert ? Math.max(19, capBottomPct + 10) : Math.max(17, capBottomPct + 9.5)}%`;
+    tlSafe.style.bottom = `${isTightVert ? Math.min(41, capBottomPct + 13.5) : isVert ? Math.max(19, capBottomPct + 10) : Math.max(15.5, capBottomPct + 8)}%`;
     tlSafe.style.left = `${leftPct}%`;
     tlSafe.style.right = `${rightPct}%`;
   }
@@ -892,7 +1062,8 @@ window.__setTime = function (tSec) {
   } else if (activeStyle === "8bit" || activeStyle === "ascii-terminal") {
     host.innerHTML = renderRetroEngine(activeStyle, s, sIdx, localT, colors);
   } else if (isDialogue) {
-    host.innerHTML = renderMultiSpeakerEngine(vType || activeStyle, s, sIdx, scenes, localT, colors);
+    const resolvedDlg = activeStyle === "chat-story" ? "chat_thread" : (activeStyle === "debate-clash" || activeStyle === "debate-split") ? "debate_split" : (vType || activeStyle);
+    host.innerHTML = renderMultiSpeakerEngine(resolvedDlg, s, sIdx, scenes, localT, colors);
   } else {
     host.innerHTML = renderModernHeroEngine(activeStyle, s, sIdx, localT, sDur, colors);
   }
