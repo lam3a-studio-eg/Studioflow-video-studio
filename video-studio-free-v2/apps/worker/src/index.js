@@ -15,7 +15,7 @@ import { resolveExecutableStack, REGISTRY_RECIPE_COUNTS, normalizePlatformId } f
 
 import { buildSystemPrompt, proofreadScriptWithLLM, generateSceneSvgWithLLM } from "./prompts.js";
 import { PLATFORM_ROUTING, STYLE_CATALOG, selectActiveSkills } from "./skills-loader.js";
-import { generateWithRouter, getGeminiKeysStatus, getGeminiRoleCounts } from "./llm-router.js";
+import { generateWithRouter, getGeminiKeysStatus, getGeminiRoleCounts, getGeminiRoleModels } from "./llm-router.js";
 import { mapRunProgress } from "./status-mapper.js";
 import { normalizeLinesTiming, normalizeSceneJson } from "./normalize.js";
 import { planChapters, applySelectiveRevision, parseDeterministicRevision, isPayloadOverDispatchLimit, estimateB64Length, DISPATCH_SAFE_B64_LIMIT } from "./longform.js";
@@ -977,27 +977,28 @@ export default {
             // Silent fallback to local full-catalog scoring engine
           }
         }
-        return jsonResponse({ ok: true, version: "9.5.2-gemini-role-pools", selector, total_catalog: REGISTRY_SKILL_IDS.size, skills: finalSkills }, 200, corsHeaders);
+        return jsonResponse({ ok: true, version: "9.5.3-gemini-role-models", selector, total_catalog: REGISTRY_SKILL_IDS.size, skills: finalSkills }, 200, corsHeaders);
       }
       if (path === "/api/skills/plan" && request.method === "GET") {
         const platform = url.searchParams.get("platform") || "instagram_reels";
         const style = url.searchParams.get("style") || "documentary";
         const aspect_ratio = url.searchParams.get("aspect_ratio") || "";
         const plan = resolveExecutableStack({ platform, style, aspect_ratio });
-        return jsonResponse({ ok: true, version: "9.5.2-gemini-role-pools", director_skill: "master-director", ...plan }, 200, corsHeaders);
+        return jsonResponse({ ok: true, version: "9.5.3-gemini-role-models", director_skill: "master-director", ...plan }, 200, corsHeaders);
       }
       if (path === "/api/health" && request.method === "GET") {
         return jsonResponse(
           {
             ok: true,
             service: "studioflow-video-worker",
-            version: "9.5.2-gemini-role-pools",
+            version: "9.5.3-gemini-role-models",
             primary_llm: getGeminiKeysStatus(env).total_distinct > 0 ? "gemini" : "groq",
             gemini_configured: getGeminiKeysStatus(env).total_distinct > 0,
             gemini_keys: getGeminiKeysStatus(env),
             gemini_role_counts: getGeminiRoleCounts(env),
-            gemini_model: env.GEMINI_MODEL || "gemini-2.5-flash",
-            gemini_fallback_model: env.GEMINI_FALLBACK_MODEL || "gemini-2.0-flash",
+            gemini_model: env.GEMINI_MODEL || "gemini-4-hydrogen",
+            gemini_fallback_model: env.GEMINI_FALLBACK_MODEL || "gemini-3.8-flash",
+            gemini_role_models: getGeminiRoleModels(env),
             groq_model: env.GROQ_MODEL || "llama-3.3-70b-versatile",
             groq_fallback_model: env.GROQ_FALLBACK_MODEL || "qwen/qwen3.8-27b",
             cf_ai_model: env.CF_AI_MODEL || "@cf/meta/llama-3.3-70b-instruct-fp8-fast",

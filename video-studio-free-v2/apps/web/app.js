@@ -1019,8 +1019,10 @@ async function checkHealth() {
     $("healthCard").innerHTML = [
       [(() => {
         const rc = data.gemini_role_counts;
+        const rm = data.gemini_role_models;
         if (rc && typeof rc === "object") {
-          return `Gemini — سكريبت: ${rc.script || 0} · تصحيح: ${rc.proofread || 0} · كود: ${rc.code || 0} · مهارات: ${rc.skills || 0}`;
+          const modelsTag = (rm && typeof rm === "object") ? ` [${rm.script || "gemini-4-hydrogen"} / ${rm.proofread || "gemini-3.8-flash"}]` : "";
+          return `Gemini${modelsTag} — سكريبت: ${rc.script || 0} · تصحيح: ${rc.proofread || 0} · كود: ${rc.code || 0} · مهارات: ${rc.skills || 0}`;
         }
         return "Google AI Studio (Gemini — الأساسي)";
       })(), Boolean(data.gemini_configured ?? c.gemini), true],

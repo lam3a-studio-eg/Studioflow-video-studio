@@ -1,6 +1,6 @@
 /**
- * Smart Free-Tier LLM Router (v9.5.2-gemini-role-pools):
- *   0. Google AI Studio Gemini primary (default: gemini-2.5-flash -> gemini-2.0-flash, header x-goog-api-key)
+ * Smart Free-Tier LLM Router (v9.5.3-gemini-role-models):
+ *   0. Google AI Studio Gemini per-role (script/code/skills/default: gemini-4-hydrogen -> gemini-3.8-flash; proofread: gemini-3.8-flash -> gemini-3.5-flash-lite; header x-goog-api-key)
  *   1. Groq primary (default: llama-3.3-70b-versatile)
  *   2. Groq fallback (default: qwen/qwen3.8-27b)
  *   3. OpenRouter (:free models fallback: meta-llama/llama-3.3-70b-instruct:free)
@@ -136,14 +136,16 @@ function readRoleKeys(env = {}, role = "default") {
 
   if (role === "default") {
     for (const k of parseKeyList(env?.GEMINI_KEYS_DEFAULT)) push(k);
-    push(env?.GEMINI_API_KEY);
-    for (let n = 1; n <= 10; n++) push(env?.[`GEMINI_API_KEY_${n}`]);
+    for (const k of parseKeyList(env?.GEMINI_API_KEY)) push(k);
+    for (let n = 1; n <= 10; n++) {
+      for (const k of parseKeyList(env?.[`GEMINI_API_KEY_${n}`])) push(k);
+    }
     return keys;
   }
 
   const upper = String(role || "").toUpperCase();
   for (const k of parseKeyList(env?.[`GEMINI_KEYS_${upper}`])) push(k);
-  push(env?.[`GEMINI_KEY_${upper}`]);
+  for (const k of parseKeyList(env?.[`GEMINI_KEY_${upper}`])) push(k);
   for (let n = 1; n <= 10; n++) push(env?.[`GEMINI_KEY_${upper}_${n}`]);
   return keys;
 }
@@ -217,11 +219,56 @@ export function clearGeminiKeyCooldowns() {
   GEMINI_KEY_COOLDOWNS.clear();
 }
 
+export const GEMINI_ROLE_DEFAULT_MODELS = Object.freeze({
+  script: Object.freeze({ primary: "gemini-4-hydrogen", fallback: "gemini-3.8-flash" }),
+  code: Object.freeze({ primary: "gemini-4-hydrogen", fallback: "gemini-3.8-flash" }),
+  skills: Object.freeze({ primary: "gemini-4-hydrogen", fallback: "gemini-3.8-flash" }),
+  proofread: Object.freeze({ primary: "gemini-3.8-flash", fallback: "gemini-3.5-flash-lite" }),
+  default: Object.freeze({ primary: "gemini-4-hydrogen", fallback: "gemini-3.8-flash" }),
+});
+
+export function resolveGeminiRoleModels(env = {}, role = "default") {
+  const cleanRole = GEMINI_VALID_ROLES.includes(role) ? role : "default";
+  const upper = cleanRole.toUpperCase();
+  const defaults = GEMINI_ROLE_DEFAULT_MODELS[cleanRole] || GEMINI_ROLE_DEFAULT_MODELS.default;
+  const primary = String(
+    env?.[`GEMINI_MODEL_${upper}`] ||
+    (cleanRole === "proofread" ? defaults.primary : (env?.GEMINI_MODEL || defaults.primary))
+  ).trim();
+  const fallback = String(
+    env?.[`GEMINI_FALLBACK_MODEL_${upper}`] ||
+    (cleanRole === "proofread" ? defaults.fallback : (env?.GEMINI_FALLBACK_MODEL || defaults.fallback))
+  ).trim();
+  return { primary: primary || defaults.primary, fallback: fallback || defaults.fallback };
+}
+
+export function getGeminiRoleModels(env = {}) {
+  return {
+    script: resolveGeminiRoleModels(env, "script").primary,
+    code: resolveGeminiRoleModels(env, "code").primary,
+    skills: resolveGeminiRoleModels(env, "skills").primary,
+    proofread: resolveGeminiRoleModels(env, "proofread").primary,
+    default: resolveGeminiRoleModels(env, "default").primary,
+  };
+}
+
+function isHydrogenModel(modelName = "") {
+  return /gemini-4-hydrogen/i.test(String(modelName || ""));
+}
+
 async function callGeminiModel(env, model, systemPrompt, userPrompt, maxTokens = 4096, temperature = 0.42, apiKey = "", keyRole = "default") {
   const key = (apiKey || env.GEMINI_API_KEY || "").trim();
   if (!key) throw new Error("GEMINI_API_KEY not configured");
-  const safeModel = encodeURIComponent(String(model || "gemini-2.5-flash").trim());
+  const resolvedModelName = String(model || "gemini-4-hydrogen").trim();
+  const safeModel = encodeURIComponent(resolvedModelName);
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${safeModel}:generateContent`;
+  const generationConfig = {
+    maxOutputTokens: maxTokens,
+    responseMimeType: "application/json",
+  };
+  if (!isHydrogenModel(resolvedModelName)) {
+    generationConfig.temperature = temperature;
+  }
   const data = await fetchJsonWithTimeout(url, {
     method: "POST",
     headers: {
@@ -231,11 +278,7 @@ async function callGeminiModel(env, model, systemPrompt, userPrompt, maxTokens =
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: String(systemPrompt || "") }] },
       contents: [{ role: "user", parts: [{ text: String(userPrompt || "") }] }],
-      generationConfig: {
-        temperature,
-        maxOutputTokens: maxTokens,
-        responseMimeType: "application/json",
-      },
+      generationConfig,
     }),
   });
   const parts = data?.candidates?.[0]?.content?.parts || [];
@@ -318,8 +361,7 @@ export async function generateWithRouter(env, systemPrompt, userPrompt, options 
   const maxTokens = Number(options.maxTokens) || 4096;
   const temperature = Number.isFinite(Number(options.temperature)) ? Number(options.temperature) : 0.42;
   const role = String(options.role || "default").trim().toLowerCase();
-  const geminiPrimary = env.GEMINI_MODEL || "gemini-2.5-flash";
-  const geminiFallback = env.GEMINI_FALLBACK_MODEL || "gemini-2.0-flash";
+  const { primary: geminiPrimary, fallback: geminiFallback } = resolveGeminiRoleModels(env, role);
   const geminiPool = resolveGeminiKeyPool(env, role);
   const geminiAttempts = [];
   const wrapGeminiAttempt = (entry, modelName) => async () => {
